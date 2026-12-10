@@ -1,32 +1,31 @@
 /*\
-title: $:/core/modules/parsers/wikiparser/rules/html.js
+title: $:/core/modules/parsers/wikiparser/htmlrulebase.js
 type: application/javascript
-module-type: wikirule
+module-type: library
 
-Wiki rule for HTML elements and widgets. For example:
-
-{{{
-<aside>
-This is an HTML5 aside element
-</aside>
-
-<$slider target="MyTiddler">
-This is a widget invocation
-</$slider>
-
-}}}
+Shared implementation for the "htmlelement" and "widget" wiki rules. It is not a rule itself; the rules
+mix these methods in and customise them by providing `reLookahead` and `isLegalTag`.
 
 \*/
 
 "use strict";
 
-exports.name = "html";
-exports.types = {inline: true, block: true};
+/*
+A regexp for finding candidate tags. Rules override this to restrict the kind of tag they look for.
+By default both HTML elements and widgets are candidates
+*/
+exports.reLookahead = /<([a-zA-Z\-\$\.]+)/g;
 
+/*
+Standard rule initialisation
+*/
 exports.init = function(parser) {
 	this.parser = parser;
 };
 
+/*
+Standard rule matching. Rules mix this in unless they need something special
+*/
 exports.findNextMatch = function(startPos) {
 	// Find the next tag
 	this.nextTag = this.findNextTag(this.parser.source,startPos,{
@@ -159,8 +158,8 @@ exports.parseTag = function(source,pos,options) {
 };
 
 exports.findNextTag = function(source,pos,options) {
-	// A regexp for finding candidate HTML tags
-	var reLookahead = /<([a-zA-Z\-\$\.]+)/g;
+	// Use a private copy of the lookahead regexp so that recursive calls cannot disturb its lastIndex
+	var reLookahead = new RegExp(this.reLookahead || exports.reLookahead);
 	// Find the next candidate
 	reLookahead.lastIndex = pos;
 	var match = reLookahead.exec(source);

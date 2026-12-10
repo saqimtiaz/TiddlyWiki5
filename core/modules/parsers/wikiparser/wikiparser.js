@@ -123,11 +123,30 @@ WikiParser.prototype.setupRules = function(proto,configPrefix) {
 	var self = this;
 	if(!$tw.safeMode) {
 		$tw.utils.each(proto,function(object,name) {
-			if(self.wiki.getTiddlerText(configPrefix + name,"enable") !== "enable") {
+			var isDisabled = function(ruleName) {
+				return self.wiki.getTiddlerText(configPrefix + ruleName,"enable") !== "enable";
+			};
+			// A rule is disabled if it is disabled itself, or if any group that it belongs to is disabled
+			var disabled = isDisabled(name);
+			$tw.utils.each(WikiParser.prototype.ruleGroups,function(members,groupName) {
+				if(members.indexOf(name) !== -1 && isDisabled(groupName)) {
+					disabled = true;
+				}
+			});
+			if(disabled) {
 				delete proto[name];
 			}
 		});
 	}
+};
+
+/*
+Rule groups are names that stand for several rules. Disabling the group (either with a config tiddler or the \rules pragma)
+disables all of its members, while the members can still be disabled individually. This keeps the "html" name working
+as it did before the "htmlelement" and "widget" rules were separated
+*/
+WikiParser.prototype.ruleGroups = {
+	html: ["htmlelement","widget"]
 };
 
 /*
@@ -217,7 +236,7 @@ WikiParser.prototype.parsePragmas = function() {
 			// Set the start and end positions of the pragma rule if
 			if(subTree[0].start === undefined) subTree[0].start = start;
 			if(subTree[subTree.length - 1].end === undefined) subTree[subTree.length - 1].end = this.pos;
-			$tw.utils.each(subTree, function (node) { node.rule = nextMatch.rule.name; });
+			$tw.utils.each(subTree, function (node) { node.rule = nextMatch.rule.nodeRuleName || nextMatch.rule.name; });
 			// Quick hack; we only cope with a single parse tree node being returned, which is true at the moment
 			currentTreeBranch.push.apply(currentTreeBranch,subTree);
 			subTree[0].children = [];
@@ -249,7 +268,7 @@ WikiParser.prototype.parseBlock = function(terminatorRegExpString) {
 			if(subTree[0].start === undefined) subTree[0].start = start;
 			if(subTree[subTree.length - 1].end === undefined) subTree[subTree.length - 1].end = this.pos;
 		}
-		$tw.utils.each(subTree, function (node) { node.rule = nextMatch.rule.name; });
+		$tw.utils.each(subTree, function (node) { node.rule = nextMatch.rule.nodeRuleName || nextMatch.rule.name; });
 		return subTree;
 	}
 	// Treat it as a paragraph if we didn't find a block rule
@@ -355,7 +374,7 @@ WikiParser.prototype.parseInlineRunUnterminated = function(options) {
 			if(subTree[0].start === undefined) subTree[0].start = start;
 			if(subTree[subTree.length - 1].end === undefined) subTree[subTree.length - 1].end = this.pos;
 		}
-		$tw.utils.each(subTree, function (node) { node.rule = nextMatch.rule.name; });
+		$tw.utils.each(subTree, function (node) { node.rule = nextMatch.rule.nodeRuleName || nextMatch.rule.name; });
 		tree.push.apply(tree,subTree);
 		// Look for the next run rule
 		nextMatch = this.findNextMatch(this.inlineRules,this.pos);
@@ -414,7 +433,7 @@ WikiParser.prototype.parseInlineRunTerminatedExtended = function(terminatorRegEx
 				if(subTree[0].start === undefined) subTree[0].start = start;
 				if(subTree[subTree.length - 1].end === undefined) subTree[subTree.length - 1].end = this.pos;
 			}
-			$tw.utils.each(subTree, function (node) { node.rule = inlineRuleMatch.rule.name; });
+			$tw.utils.each(subTree, function (node) { node.rule = inlineRuleMatch.rule.nodeRuleName || inlineRuleMatch.rule.name; });
 			tree.push.apply(tree,subTree);
 			// Look for the next inline rule
 			inlineRuleMatch = this.findNextMatch(this.inlineRules,this.pos);
@@ -468,6 +487,13 @@ Amend the rules used by this instance of the parser
 */
 WikiParser.prototype.amendRules = function(type,names) {
 	names = names || [];
+	// Expand any rule groups into the names of their members
+	names = names.slice(0);
+	$tw.utils.each(this.ruleGroups,function(members,groupName) {
+		if(names.indexOf(groupName) !== -1) {
+			Array.prototype.push.apply(names,members);
+		}
+	});
 	// Define the filter function
 	var target;
 	if(type === "only") {

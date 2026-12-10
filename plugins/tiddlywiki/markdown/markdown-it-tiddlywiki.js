@@ -379,7 +379,7 @@ function extendHtmlInline(origRule) {
 		}
 
 		var token, pos = state.pos;
-		var parseTag = $tw.Wiki.parsers["text/vnd.tiddlywiki"].prototype.inlineRuleClasses.html.prototype.parseTag;
+		var parseTag = require("$:/core/modules/parsers/wikiparser/htmlrulebase.js").parseTag;
 		var tag = parseTag(state.src,pos,{});
 		if(tag) {
 			if(!silent) {

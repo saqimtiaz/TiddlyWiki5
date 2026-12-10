@@ -13,7 +13,7 @@ function FakeParser() {
 
 }
 
-$tw.utils.extend(FakeParser.prototype,require("$:/core/modules/parsers/wikiparser/rules/html.js"));
+$tw.utils.extend(FakeParser.prototype,require("$:/core/modules/parsers/wikiparser/htmlrulebase.js"));
 
 describe("HTML tag new parser tests", function() {
 

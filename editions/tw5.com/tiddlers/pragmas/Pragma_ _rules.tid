@@ -23,3 +23,16 @@ Disable CamelCase for just one tiddler:
 ```
 \rules except wikilink
 ```
+
+The name ''html'' refers to both of the rules that parse HTML elements and widgets. Those two rules can also be named individually:
+
+* ''htmlelement'' parses plain HTML elements such as `<aside>`
+* ''widget'' parses widgets such as `<$list>`
+
+For example, to allow widgets but not plain HTML elements:
+
+```
+\rules except htmlelement
+```
+
+The same names can be used to disable the rules globally by setting `$:/config/WikiParserRules/Inline/<rule>` and `$:/config/WikiParserRules/Block/<rule>` to `disable`. Disabling ''html'' disables both ''htmlelement'' and ''widget''.
