@@ -24,15 +24,21 @@ Disable CamelCase for just one tiddler:
 \rules except wikilink
 ```
 
-The name ''html'' refers to both of the rules that parse HTML elements and widgets. Those two rules can also be named individually:
+A parser rule can belong to a group, which is declared by the `group` export of the rule's module. Naming a group selects all of the rules in it. The rules that parse HTML elements and widgets, ''html.element'' and ''html.widget'', are both in the ''html'' group, so ''html'' continues to mean both:
 
-* ''htmlelement'' parses plain HTML elements such as `<aside>`
-* ''widget'' parses widgets such as `<$list>`
+* ''html.element'' parses plain HTML elements such as `<aside>`
+* ''html.widget'' parses widgets such as `<$list>`
 
 For example, to allow widgets but not plain HTML elements:
 
 ```
-\rules except htmlelement
+\rules except html.element
 ```
 
-The same names can be used to disable the rules globally by setting `$:/config/WikiParserRules/Inline/<rule>` and `$:/config/WikiParserRules/Block/<rule>` to `disable`. Disabling ''html'' disables both ''htmlelement'' and ''widget''.
+And to allow plain HTML elements but not widgets:
+
+```
+\rules only html.element
+```
+
+The same names can be used to disable rules globally by setting `$:/config/WikiParserRules/Inline/<rule>` and `$:/config/WikiParserRules/Block/<rule>` to `disable`. Disabling a group disables all of the rules in it.

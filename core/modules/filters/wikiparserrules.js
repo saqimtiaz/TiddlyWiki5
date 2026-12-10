@@ -19,20 +19,12 @@ exports.wikiparserrules = function(source,operator,options) {
 		var exp = mod.exports;
 		if(!operand || exp.types[operand]) {
 			results.push(exp.name);
+			// Also list the group that the rule belongs to
+			if(exp.group) {
+				$tw.utils.pushTop(results,exp.group);
+			}
 		}
 	});
-	// Include the names of rule groups (such as "html") that have at least one member in the results
-	var WikiParser = $tw.Wiki.parsers["text/vnd.tiddlywiki"];
-	if(WikiParser && WikiParser.prototype.ruleGroups) {
-		$tw.utils.each(WikiParser.prototype.ruleGroups,function(members,groupName) {
-			var hasMember = members.some(function(member) {
-				return results.indexOf(member) !== -1;
-			});
-			if(hasMember && results.indexOf(groupName) === -1) {
-				results.push(groupName);
-			}
-		});
-	}
 	results.sort();
 	return results;
 };

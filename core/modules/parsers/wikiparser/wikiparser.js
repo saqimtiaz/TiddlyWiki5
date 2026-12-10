@@ -122,16 +122,10 @@ WikiParser.prototype.loadRemoteTiddler = function(url) {
 WikiParser.prototype.setupRules = function(proto,configPrefix) {
 	var self = this;
 	if(!$tw.safeMode) {
-		$tw.utils.each(proto,function(object,name) {
-			var isDisabled = function(ruleName) {
+		$tw.utils.each(proto,function(RuleClass,name) {
+			// A rule is disabled if it is disabled itself, or if the group that it belongs to is disabled
+			var disabled = WikiParser.getRuleNames(name,RuleClass.prototype.group).some(function(ruleName) {
 				return self.wiki.getTiddlerText(configPrefix + ruleName,"enable") !== "enable";
-			};
-			// A rule is disabled if it is disabled itself, or if any group that it belongs to is disabled
-			var disabled = isDisabled(name);
-			$tw.utils.each(WikiParser.prototype.ruleGroups,function(members,groupName) {
-				if(members.indexOf(name) !== -1 && isDisabled(groupName)) {
-					disabled = true;
-				}
 			});
 			if(disabled) {
 				delete proto[name];
@@ -141,12 +135,12 @@ WikiParser.prototype.setupRules = function(proto,configPrefix) {
 };
 
 /*
-Rule groups are names that stand for several rules. Disabling the group (either with a config tiddler or the \rules pragma)
-disables all of its members, while the members can still be disabled individually. This keeps the "html" name working
-as it did before the "htmlelement" and "widget" rules were separated
+Rules can be organised into groups by giving the wikirule module a "group" export. Naming a group in the \rules pragma or
+in a WikiParserRules config tiddler applies to every rule in the group, while the members can still be named individually.
+Returns the names that can be used to refer to a rule: its own name, followed by the name of its group if it has one
 */
-WikiParser.prototype.ruleGroups = {
-	html: ["htmlelement","widget"]
+WikiParser.getRuleNames = function(ruleName,groupName) {
+	return groupName ? [ruleName,groupName] : [ruleName];
 };
 
 /*
@@ -487,13 +481,6 @@ Amend the rules used by this instance of the parser
 */
 WikiParser.prototype.amendRules = function(type,names) {
 	names = names || [];
-	// Expand any rule groups into the names of their members
-	names = names.slice(0);
-	$tw.utils.each(this.ruleGroups,function(members,groupName) {
-		if(names.indexOf(groupName) !== -1) {
-			Array.prototype.push.apply(names,members);
-		}
-	});
 	// Define the filter function
 	var target;
 	if(type === "only") {
@@ -506,7 +493,12 @@ WikiParser.prototype.amendRules = function(type,names) {
 	// Define a function to process each of our rule arrays
 	var processRuleArray = function(ruleArray) {
 		for(var t=ruleArray.length-1; t>=0; t--) {
-			if((names.indexOf(ruleArray[t].rule.name) === -1) === target) {
+			// A rule is selected by its own name, or by the name of its group
+			var rule = ruleArray[t].rule,
+				isNamed = WikiParser.getRuleNames(rule.name,rule.group).some(function(name) {
+					return names.indexOf(name) !== -1;
+				});
+			if(!isNamed === target) {
 				ruleArray.splice(t,1);
 			}
 		}
