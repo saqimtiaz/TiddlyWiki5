@@ -123,7 +123,7 @@ WikiParser.prototype.setupRules = function(proto,configPrefix) {
 	var self = this;
 	if(!$tw.safeMode) {
 		$tw.utils.each(proto,function(RuleClass,name) {
-			// A rule is disabled if it is disabled itself, or if the group that it belongs to is disabled
+			// A rule is disabled if it is disabled itself or if the group that it belongs to is disabled
 			var disabled = WikiParser.getRuleNames(name,RuleClass.prototype.group).some(function(ruleName) {
 				return self.wiki.getTiddlerText(configPrefix + ruleName,"enable") !== "enable";
 			});
@@ -135,8 +135,7 @@ WikiParser.prototype.setupRules = function(proto,configPrefix) {
 };
 
 /*
-Rules can be organised into groups by giving the wikirule module a "group" export. Naming a group in the \rules pragma or
-in a WikiParserRules config tiddler applies to every rule in the group, while the members can still be named individually.
+Rules can be organised into groups by giving the wikirule module a "group" export
 Returns the names that can be used to refer to a rule: its own name, followed by the name of its group if it has one
 */
 WikiParser.getRuleNames = function(ruleName,groupName) {
