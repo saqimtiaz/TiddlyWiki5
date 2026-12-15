@@ -75,7 +75,9 @@ UpgradeReceiverWidget.prototype.handleMessageEvent = function(event) {
 	}
 	hasOpened = true;
 	// Keep the port for the reply
-	this.port = event.ports && event.ports[0];
+	if(event.ports && event.ports[0]) {
+		$tw.upgradeSender.openReplyPort(event.ports[0]);
+	}
 	// Read the wiki as a file, so that it is imported in the same way as a dropped file
 	var file = new File([data.body],FILENAME,{type: "text/html"});
 	this.wiki.readFiles([file],{

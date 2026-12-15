@@ -1,5 +1,5 @@
 title: $:/changenotes/5.5.0/#XXXX
-description: Wikis only hand their content to trusted host windows
+description: Trusted host windows for saving, and groundwork for in-place upgrades
 release: 5.5.0
 tags: $:/tags/ChangeNote
 change-type: security
@@ -7,8 +7,17 @@ change-category: hackability
 github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/XXXX
 github-contributors: XXXX
 
-A wiki shown in an iframe, or opened by another page, used to send its content to any window that asked for it. It now only responds to hosts with the same origin, hosts listed in $:/config/Messaging/TrustedOrigins, and, for a wiki loaded from a local file, the local page that framed or opened it.
+''Saving through a host window''
 
-An entry of `*` in the setting turns the protection off, and the wiki warns in the browser console when it is used.
+A wiki shown in an iframe, or opened by another page, used to send its content to any window that asked for it. It now only responds to hosts with the same origin, hosts listed in $:/config/Messaging/TrustedOrigins, and, for a wiki loaded from a local file, the local page that framed or opened it. An entry of `*` in the setting turns the protection off, and the wiki warns in the browser console when it is used.
 
-See [[Hidden Setting: Trusted Messaging Origins]].
+See [[Hidden Setting: Trusted Messaging Origins]] and [[Saving through a Host Window]].
+
+''Upgrading from a host page''
+
+When the upgrade page is shown in an iframe, the page that frames it can send it a wiki, and receive the upgraded wiki back. The host page can be on another origin, or loaded from a local file. An encrypted wiki stays encrypted. If the host cannot save the result, the upgrade page offers it as a download. Nothing changes when the upgrade page is opened on its own.
+
+''For developers''
+
+* `BrowserMessagingSubscriber` takes an optional `targetOrigin`, so that a host page can restrict its subscription request to the origin of the wiki. It defaults to `*`
+* The saver handler has a new `saveText()` method that hands already rendered content to the savers. `saveWiki()` behaves as before
