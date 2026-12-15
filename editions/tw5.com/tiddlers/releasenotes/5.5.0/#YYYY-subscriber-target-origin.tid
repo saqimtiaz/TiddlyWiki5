@@ -1,0 +1,12 @@
+title: $:/changenotes/5.5.0/#YYYY
+description: Host pages can pin the origin of the wiki they subscribe to
+release: 5.5.0
+tags: $:/tags/ChangeNote
+change-type: enhancement
+change-category: developer
+github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/YYYY
+github-contributors: XXXX
+
+`BrowserMessagingSubscriber` takes an optional `targetOrigin`, so that a host page can restrict its subscription request to the origin of the wiki. It defaults to `*`, so existing hosts behave as before.
+
+See [[Saving through a Host Window]].

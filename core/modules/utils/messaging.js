@@ -20,6 +20,7 @@ target: Target window (eg iframe.contentWindow)
 type: String indicating type of item for which subscriptions are being provided (eg "SAVING")
 onsubscribe: Function to be invoked with err parameter when the subscription is established, or there is a timeout
 onmessage: Function to be invoked when a new message arrives, invoked with (data,callback). The callback is invoked with the argument (response)
+targetOrigin: Optional origin that the target window must have to receive the subscription request. Defaults to "*", which allows any origin
 */
 function BrowserMessagingSubscriber(options) {
 	var self = this;
@@ -27,6 +28,7 @@ function BrowserMessagingSubscriber(options) {
 	this.type = options.type;
 	this.onsubscribe = options.onsubscribe || function() {};
 	this.onmessage = options.onmessage;
+	this.targetOrigin = options.targetOrigin || "*";
 	this.hasConfirmed = false;
 	this.channel = new MessageChannel();
 	this.channel.port1.addEventListener("message",function(event) {
@@ -54,25 +56,41 @@ function BrowserMessagingSubscriber(options) {
 		}
 	},RESPONSE_TIMEOUT);
 	this.channel.port1.start();
-	this.target.postMessage({verb: "SUBSCRIBE",to: self.type},"*",[this.channel.port2]);
+	this.target.postMessage({verb: "SUBSCRIBE",to: self.type},this.targetOrigin,[this.channel.port2]);
 }
 
 exports.BrowserMessagingSubscriber = BrowserMessagingSubscriber;
+
+/*
+Returns true if the sender of a message event has the same origin as the window that received it. Local files and opaque origins never match
+
+event: Message event
+win: Window that received the event, defaults to the current window
+*/
+function isSameOrigin(event,win) {
+	win = win || window;
+	return win.location.protocol !== "file:" && win.origin !== "null" && event.origin === win.origin;
+}
+
+exports.isSameOrigin = isSameOrigin;
 
 /*
 Class to handle publishing subscriptions
 
 type: String indicating type of item for which subscriptions are being provided (eg "SAVING")
 onsubscribe: Function to be invoked when a subscription occurs
+isTrusted: Optional function invoked with a subscription request event, returning true to accept it. Defaults to accepting the same origin only
 */
 function BrowserMessagingPublisher(options) {
 	var self = this;
 	this.type = options.type;
 	this.hostIsListening = false;
 	this.port = null;
+	var isTrusted = options.isTrusted || isSameOrigin;
 	// Listen to connection requests from the host
 	window.addEventListener("message",function(event) {
-		if(event.data && event.data.verb === "SUBSCRIBE" && event.data.to === self.type) {
+		// Untrusted requests get no reply, and leave any existing subscription in place
+		if(event.data && event.data.verb === "SUBSCRIBE" && event.data.to === self.type && isTrusted(event)) {
 			self.hostIsListening = true;
 			// Acknowledge
 			self.port = event.ports[0];

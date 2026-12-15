@@ -1,0 +1,10 @@
+title: $:/changenotes/5.5.0/#BBBB
+description: A framed upgrade page waits for its wiki and accepts one
+release: 5.5.0
+tags: $:/tags/ChangeNote
+change-type: enhancement
+change-category: plugin
+github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/BBBB
+github-contributors: XXXX
+
+When the upgrade page is shown in an iframe, it says that it is waiting for a wiki in place of showing the file picker, and it accepts only the first wiki that the page that frames it sends. Dropping a file onto it still works. Nothing changes when the upgrade page is opened on its own.

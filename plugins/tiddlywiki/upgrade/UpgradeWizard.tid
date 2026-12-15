@@ -2,6 +2,8 @@ created: 20150228154208000
 title: $:/UpgradeWizard
 tags: $:/tags/AboveStory
 
+<$upgrade-receiver>
+
 <div class="tc-upgrade-wizard-wrapper">
 
 <div class="tc-upgrade-wizard">
@@ -12,11 +14,23 @@ tags: $:/tags/AboveStory
 
 <$list filter="[[$:/Import]is[missing]]">
 
+<$list filter="[<tv-upgrade-framed>match[yes]]">
+
+{{$:/core/images/download-button}}
+
+Waiting for the ~TiddlyWiki file to upgrade from the page that opened this one
+
+</$list>
+
+<$list filter="[<tv-upgrade-framed>match[no]]">
+
 {{$:/core/images/download-button}}
 
 Drag a ~TiddlyWiki file here to upgrade it
 
 or click to pick a file <$browse/>
+
+</$list>
 
 </$list>
 
@@ -57,3 +71,5 @@ For help and support, visit [[the TiddlyWiki discussion forum|https://talk.tiddl
 //Your browser may ask you to accept the download before it begins.//
 
 </div>
+
+</$upgrade-receiver>

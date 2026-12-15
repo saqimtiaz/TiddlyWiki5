@@ -1,0 +1,14 @@
+title: $:/changenotes/5.5.0/#XXXX
+description: Wikis only hand their content to trusted host windows
+release: 5.5.0
+tags: $:/tags/ChangeNote
+change-type: security
+change-category: hackability
+github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/XXXX
+github-contributors: XXXX
+
+A wiki shown in an iframe, or opened by another page, used to send its content to any window that asked for it. It now only responds to hosts with the same origin, hosts listed in $:/config/Messaging/TrustedOrigins, and, for a wiki loaded from a local file, the local page that framed or opened it.
+
+An entry of `*` in the setting turns the protection off, and the wiki warns in the browser console when it is used.
+
+See [[Hidden Setting: Trusted Messaging Origins]].
