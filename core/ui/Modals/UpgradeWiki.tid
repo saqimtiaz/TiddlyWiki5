@@ -1,0 +1,52 @@
+title: $:/core/ui/Modals/UpgradeWiki
+subtitle: {{$:/language/Upgrade/Caption}}
+footer: <$button><$action-sendmessage $message="tm-upgrade-wiki-close"/><$action-sendmessage $message="tm-close-tiddler"/>{{$:/language/Buttons/Close/Caption}}</$button>
+mask-closable: no
+
+\define lingo-base() $:/language/Upgrade/
+
+<%if [<upgrade-origin>!match[]] %>
+
+<<lingo Origin>> ''<$text text=<<upgrade-origin>>/>''
+
+<%endif%>
+
+<%if [{$:/temp/upgrade-host/status}match[connecting]] %>
+
+<<lingo Status/Connecting>>
+
+<%elseif [{$:/temp/upgrade-host/status}match[valid]] %>
+
+<<lingo Status/Valid>>
+
+<%elseif [{$:/temp/upgrade-host/status}match[not-a-wiki]] %>
+
+<<lingo Status/NotAWiki>>
+
+<%elseif [{$:/temp/upgrade-host/status}match[older]] %>
+
+<<lingo Status/Older>>
+
+<%elseif [{$:/temp/upgrade-host/status}match[not-encrypted]] %>
+
+<<lingo Status/NotEncrypted>>
+
+<%elseif [{$:/temp/upgrade-host/status}match[timeout]] %>
+
+<<lingo Status/Timeout>>
+
+<%elseif [{$:/temp/upgrade-host/status}match[invalid-url]] %>
+
+<<lingo Status/InvalidURL>>
+
+<%elseif [{$:/temp/upgrade-host/status}match[unsupported]] %>
+
+<<lingo Status/Unsupported>>
+
+<%endif%>
+
+<%if [<upgrade-url>!match[]] %>
+
+<iframe class="tc-upgrade-frame" src=<<upgrade-url>> style="width: 100%; height: 60vh; border: none;"></iframe>
+
+<%endif%>

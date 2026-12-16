@@ -3,7 +3,7 @@ title: $:/plugins/tiddlywiki/upgrade/sender.js
 type: application/javascript
 module-type: startup
 
-Startup module that sends the upgraded wiki back to the window that sent the original
+Startup module that sends the upgraded wiki, or the reason there will be none, back to the window that sent the original
 
 \*/
 
@@ -17,7 +17,12 @@ exports.synchronous = true;
 
 var RESULT_VERB = "UPGRADE-RESULT",
 	SAVED_VERB = "UPGRADE-SAVED",
-	FAILED_VERB = "UPGRADE-FAILED";
+	FAILED_VERB = "UPGRADE-FAILED",
+	CLOSE_VERB = "UPGRADE-CLOSE",
+	ABORTED_VERB = "UPGRADE-ABORTED";
+
+// States in which the upgrade has ended without a result
+var ABORTED_STATES = ["cancelled","host-cancelled","not-a-wiki","no-wiki"];
 
 /*
 Manage the sending of the upgraded wiki. Options include:
@@ -31,6 +36,10 @@ The state tiddler holds one of:
 * "pending": the upgraded wiki has been sent, and there is no reply yet
 * "complete": the host saved the upgraded wiki
 * "error": the host could not save the upgraded wiki
+* "cancelled": the user cancelled the upgrade
+* "host-cancelled": the host cancelled the upgrade
+* "not-a-wiki": the file sent by the host is not a TiddlyWiki
+* "no-wiki": the host did not send a file
 */
 function UpgradeSender(options) {
 	options = options || {};
@@ -79,8 +88,37 @@ UpgradeSender.prototype.send = function(template) {
 	this.setStatus("pending");
 };
 
+UpgradeSender.prototype.isAborted = function() {
+	return ABORTED_STATES.indexOf(this.status) !== -1;
+};
+
+/*
+End the upgrade without a result, and tell the host unless it was the host that cancelled. The reason is one of the aborted states
+*/
+UpgradeSender.prototype.abort = function(reason) {
+	if(this.isAborted() || this.status === "complete" || this.status === "error") {
+		return;
+	}
+	if(this.port) {
+		if(reason !== "host-cancelled") {
+			this.port.postMessage({verb: ABORTED_VERB, reason: reason});
+		}
+		this.port.close();
+	}
+	this.setStatus(reason);
+	// Remove any password prompt that is still waiting for the file
+	var passwordPrompt = $tw.passwordPrompt;
+	$tw.utils.each(passwordPrompt.passwordPrompts.slice(0),function(promptInfo) {
+		passwordPrompt.removePrompt(promptInfo);
+	});
+};
+
 UpgradeSender.prototype.handleReply = function(event) {
 	var verb = event.data && event.data.verb;
+	if(verb === CLOSE_VERB) {
+		this.abort("host-cancelled");
+		return;
+	}
 	if(this.status !== "pending" || (verb !== SAVED_VERB && verb !== FAILED_VERB)) {
 		return;
 	}
@@ -92,5 +130,8 @@ exports.startup = function() {
 	$tw.upgradeSender = new UpgradeSender();
 	$tw.rootWidget.addEventListener("tm-upgrade-send-wiki",function(event) {
 		$tw.upgradeSender.send(event.param);
+	});
+	$tw.rootWidget.addEventListener("tm-upgrade-cancel",function() {
+		$tw.upgradeSender.abort("cancelled");
 	});
 };

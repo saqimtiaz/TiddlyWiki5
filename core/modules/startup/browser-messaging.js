@@ -31,6 +31,24 @@ function flushCallbacks(iframeInfo, err) {
 	}
 }
 
+/*
+Return the info for the library iframe that sent a message, or null. Both the sending window
+and its origin must match, because an embedding page can navigate our iframes elsewhere
+*/
+function findLibraryIFrame(event) {
+	var result = null;
+	$tw.utils.each($tw.browserMessaging.iframeInfoMap,function(info) {
+		if(info && info.domNode && info.domNode.contentWindow === event.source) {
+			// Messages from file: URLs report their origin as "null"
+			var url = new URL(info.url,document.baseURI);
+			if(event.origin === (url.protocol === "file:" ? "null" : url.origin)) {
+				result = info;
+			}
+		}
+	});
+	return result;
+}
+
 function loadIFrame(url,callback) {
 	// Check if iframe already exists
 	var iframeInfo = $tw.browserMessaging.iframeInfoMap[url];
@@ -159,13 +177,14 @@ exports.startup = function() {
 		// console.log("browser-messaging: ",document.location.toString())
 		// console.log("browser-messaging: Received message from",event.origin);
 		// console.log("browser-messaging: Message content",event.data);
+		// Only accept messages from plugin library iframes that we created
+		var iframeInfo = findLibraryIFrame(event);
+		if(!iframeInfo || !event.data) {
+			return;
+		}
 		switch(event.data.verb) {
 			case "PLUGIN-LIBRARY-READY":
-				$tw.utils.each($tw.browserMessaging.iframeInfoMap, function(info) {
-					if(info && info.domNode && info.domNode.contentWindow === event.source) {
-						flushCallbacks(info);
-					}
-				});
+				flushCallbacks(iframeInfo);
 				break;
 			case "GET-RESPONSE":
 				if(event.data.status.charAt(0) === "2") {

@@ -15,9 +15,11 @@ See [[Hidden Setting: Trusted Messaging Origins]] and [[Saving through a Host Wi
 
 ''Upgrading from a host page''
 
-When the upgrade page is shown in an iframe, the page that frames it can send it a wiki, and receive the upgraded wiki back. The host page can be on another origin, or loaded from a local file. An encrypted wiki stays encrypted. If the host cannot save the result, the upgrade page offers it as a download. Nothing changes when the upgrade page is opened on its own.
+When the upgrade page is shown in an iframe, the page that frames it can send it a wiki, and receive the upgraded wiki back. The host page can be on another origin, or loaded from a local file. An encrypted wiki stays encrypted. If the host cannot save the result, the upgrade page offers it as a download. The upgrade can be cancelled from the upgrade page or by the host, and the upgrade page says so when the host sends something that is not a wiki. Nothing changes when the upgrade page is opened on its own.
 
 ''For developers''
 
 * `BrowserMessagingSubscriber` takes an optional `targetOrigin`, so that a host page can restrict its subscription request to the origin of the wiki. It defaults to `*`
+* `decryptStoreAreaInteractive()`, `readFile()` and `readFiles()` take an optional `cancelCallback`, called if the user cancels the password prompt
+* The `tm-upgrade-wiki` message sends a single file wiki to the upgrade page at $:/config/Upgrade/URL and checks what comes back. It does not yet save the result
 * The saver handler has a new `saveText()` method that hands already rendered content to the savers. `saveWiki()` behaves as before

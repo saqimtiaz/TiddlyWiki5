@@ -24,6 +24,12 @@ function isFramed() {
 	return $tw.browser && window.parent !== window;
 }
 
+// A file with no store area is read as a single HTML tiddler named after the file
+function isWiki(tiddlerFieldsArray) {
+	var first = tiddlerFieldsArray[0];
+	return tiddlerFieldsArray.length > 1 || (!!first && !(first.title === FILENAME && first.type === "text/html"));
+}
+
 var UpgradeReceiverWidget = function(parseTreeNode,options) {
 	this.initialise(parseTreeNode,options);
 };
@@ -65,12 +71,12 @@ UpgradeReceiverWidget.prototype.execute = function() {
 };
 
 /*
-Handle a message event, which must come from the window that frames the page, and carry the HTML of a wiki in its body. Only the first is accepted
+Handle a message event, which must come from the window that frames the page, and carry the HTML of a wiki in its body. Only the first is accepted, even if it carries no wiki
 */
 UpgradeReceiverWidget.prototype.handleMessageEvent = function(event) {
 	var self = this,
 		data = event.data;
-	if(hasOpened || event.source !== window.parent || !data || data.verb !== OPEN_VERB || typeof data.body !== "string") {
+	if(hasOpened || event.source !== window.parent || !data || data.verb !== OPEN_VERB) {
 		return;
 	}
 	hasOpened = true;
@@ -78,11 +84,26 @@ UpgradeReceiverWidget.prototype.handleMessageEvent = function(event) {
 	if(event.ports && event.ports[0]) {
 		$tw.upgradeSender.openReplyPort(event.ports[0]);
 	}
+	if(typeof data.body !== "string" || !data.body) {
+		$tw.upgradeSender.abort("no-wiki");
+		return;
+	}
 	// Read the wiki as a file, so that it is imported in the same way as a dropped file
 	var file = new File([data.body],FILENAME,{type: "text/html"});
 	this.wiki.readFiles([file],{
 		callback: function(tiddlerFieldsArray) {
+			// The host may have cancelled while the file was being read
+			if($tw.upgradeSender.isAborted()) {
+				return;
+			}
+			if(!isWiki(tiddlerFieldsArray)) {
+				$tw.upgradeSender.abort("not-a-wiki");
+				return;
+			}
 			self.dispatchEvent({type: "tm-import-tiddlers", param: JSON.stringify(tiddlerFieldsArray)});
+		},
+		cancelCallback: function() {
+			$tw.upgradeSender.abort("cancelled");
 		}
 	});
 };

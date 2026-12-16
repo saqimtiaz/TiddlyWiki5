@@ -258,6 +258,27 @@ function expectUpgraded(contents) {
 	});
 }
 
+// The message that the host gets when the page gives up, and the message the page shows
+async function expectAborted(page,frame,reason,message) {
+	await expect(frame.getByText(message)).toBeVisible();
+	await expect.poll(() => page.evaluate(() => window.results)).toEqual([{verb: "UPGRADE-ABORTED", reason: reason}]);
+	await expectStopped(frame);
+}
+
+// Nothing is left to carry on the upgrade with
+async function expectStopped(frame) {
+	await expect(frame.locator("input[name=password]")).toHaveCount(0);
+	await expect(frame.locator("input[type=file]")).toHaveCount(0);
+	await expect(frame.getByRole("button",{name: "Upgrade", exact: true})).toHaveCount(0);
+	await expect(sendButton(frame)).toHaveCount(0);
+	await expect(downloadButton(frame)).toHaveCount(0);
+	await expect(cancelButton(frame)).toHaveCount(0);
+}
+
+function cancelButton(frame) {
+	return frame.locator(".tc-upgrade-wizard").getByRole("button",{name: "Cancel", exact: true});
+}
+
 PAIRS.forEach((pair) => {
 	test.describe(pair.name,() => {
 		test("the host page and the upgrade page are loaded as the pair says", async ({ page }) => {
@@ -308,7 +329,7 @@ PAIRS.forEach((pair) => {
 			expect(received).toEqual(dropped);
 		});
 
-		test("a message from any window but the parent is ignored, as is one that does not carry a wiki", async ({ page }) => {
+		test("a message from any window but the parent is ignored, as is one with another verb", async ({ page }) => {
 			const frame = await frameUpgrade(page,pair);
 			await page.evaluate((url) => {
 				const sibling = document.createElement("iframe");
@@ -320,8 +341,6 @@ PAIRS.forEach((pair) => {
 			await sibling.waitForLoadState();
 			await sibling.evaluate((body) => window.parent.frames[0].postMessage({verb: "UPGRADE-OPEN", body: body},"*"),withTitle(wikis.plain,"From sibling"));
 			await page.evaluate(() => {
-				window.upgradeFrame.contentWindow.postMessage({verb: "UPGRADE-OPEN"},window.targetOrigin());
-				window.upgradeFrame.contentWindow.postMessage({verb: "UPGRADE-OPEN", body: 42},window.targetOrigin());
 				window.upgradeFrame.contentWindow.postMessage({verb: "SOMETHING-ELSE", body: "text"},window.targetOrigin());
 			});
 			await flushMessages(frame);
@@ -417,6 +436,68 @@ PAIRS.forEach((pair) => {
 			await upgrade(frame);
 			await expect(downloadButton(frame)).toBeVisible();
 			await expect(sendButton(frame)).toHaveCount(0);
+		});
+		test("cancelling the password prompt ends the upgrade", async ({ page }) => {
+			const frame = await frameUpgrade(page,pair);
+			await sendWiki(page,wikis.encrypted);
+			await expect(frame.locator("input[name=password]")).toBeVisible();
+			await frame.locator("form").getByRole("button",{name: "Cancel"}).click();
+			await expectAborted(page,frame,"cancelled","Upgrade cancelled");
+			expect(await readImport(frame)).toBeNull();
+		});
+
+		test("a wrong password keeps prompting and sends nothing to the host", async ({ page }) => {
+			const frame = await frameUpgrade(page,pair);
+			await sendWiki(page,wikis.encrypted);
+			await enterPassword(frame,"wrong");
+			await expect(frame.locator("input[name=password]")).toHaveValue("");
+			await flushMessages(page);
+			expect(await page.evaluate(() => window.results)).toEqual([]);
+		});
+
+		test("a file that is not a wiki is reported and not imported", async ({ page }) => {
+			const frame = await frameUpgrade(page,pair);
+			await sendWiki(page,"<!doctype html><html><body><p>Not a wiki</p></body></html>");
+			await expectAborted(page,frame,"not-a-wiki","is not a TiddlyWiki file");
+			expect(await readImport(frame)).toBeNull();
+		});
+
+		[undefined,42,""].forEach((body) => {
+			test("an UPGRADE-OPEN with the body " + JSON.stringify(body) + " is reported", async ({ page }) => {
+				const frame = await frameUpgrade(page,pair);
+				await sendWiki(page,body);
+				await expectAborted(page,frame,"no-wiki","did not send a file");
+			});
+		});
+
+		test("the Cancel button ends the upgrade", async ({ page }) => {
+			const frame = await frameUpgrade(page,pair);
+			// There is nothing to cancel before a wiki arrives
+			await expect(cancelButton(frame)).toHaveCount(0);
+			await sendWiki(page,wikis.plain);
+			await waitForPendingImport(frame);
+			await cancelButton(frame).click();
+			await expectAborted(page,frame,"cancelled","Upgrade cancelled");
+		});
+
+		test("the host can cancel while the password is asked for", async ({ page }) => {
+			const frame = await frameUpgrade(page,pair);
+			await sendWiki(page,wikis.encrypted);
+			await expect(frame.locator("input[name=password]")).toBeVisible();
+			await reply(page,"UPGRADE-CLOSE");
+			await expect(frame.getByText("The host wiki cancelled the upgrade")).toBeVisible();
+			await expectStopped(frame);
+			expect(await page.evaluate(() => window.results)).toEqual([]);
+		});
+
+		test("the host can cancel after the upgraded wiki is sent", async ({ page }) => {
+			const frame = await frameUpgrade(page,pair);
+			await sendWiki(page,wikis.plain);
+			await upgrade(frame);
+			await sendBack(page,frame);
+			await reply(page,"UPGRADE-CLOSE");
+			await expect(frame.getByText("The host wiki cancelled the upgrade")).toBeVisible();
+			await expectStopped(frame);
 		});
 	});
 });

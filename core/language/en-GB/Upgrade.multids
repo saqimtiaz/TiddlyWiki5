@@ -1,0 +1,12 @@
+title: $:/language/Upgrade/
+
+Caption: Upgrade this wiki
+Origin: The upgrade page is loaded from
+Status/Connecting: Connecting to the upgrade page
+Status/InvalidURL: The address of the upgrade page must start with `http://` or `https://`
+Status/NotAWiki: The upgrade page did not return a complete ~TiddlyWiki file. Do not use it.
+Status/NotEncrypted: The upgrade page returned a file that is not encrypted. Do not use it.
+Status/Older: The upgrade page returned an older version of ~TiddlyWiki. Do not use it.
+Status/Timeout: The upgrade page did not respond.
+Status/Unsupported: Only single file wikis can be upgraded in this way.
+Status/Valid: The upgraded wiki passed the checks. It cannot yet be saved over this one, so use the download button below before closing.
