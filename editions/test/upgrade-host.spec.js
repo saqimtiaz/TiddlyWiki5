@@ -25,6 +25,9 @@ window.addEventListener("message",function(event) {
 window.parent.postMessage({verb: "UPGRADE-READY"},"*");
 </script>`;
 
+// An upgrade page that never says that it is ready
+const SILENT_PAGE = "<!doctype html>";
+
 let tempDir, servers, origin, otherOrigin;
 
 // Files written by PUT requests, and how the next request for a path under /dav/ is answered
@@ -68,7 +71,7 @@ async function startServer() {
 		}
 		// A name after ~ keeps the files written by different tests apart
 		const file = path.join(tempDir,path.basename(request.url).split("~")[0]);
-		let body = written.get(request.url) || (request.url === "/fake.html" ? FAKE_PAGE : null);
+		let body = written.get(request.url) || ({"/fake.html": FAKE_PAGE, "/silent.html": SILENT_PAGE}[request.url] || null);
 		if(!body && fs.existsSync(file) && fs.statSync(file).isFile()) {
 			body = fs.readFileSync(file);
 		}
@@ -401,4 +404,127 @@ test("a wiki with the TiddlyWeb sync adaptor has no Upgrade tab", async ({ page 
 	const {captions} = await openControlPanel(page);
 	expect(captions).toContain("Saving");
 	expect(captions).not.toContain("Upgrade");
+});
+
+// Open the Upgrade tab and click its button
+async function startFromTab(page) {
+	const {panel} = await openControlPanel(page);
+	await panel.getByRole("tab",{name: "Upgrade", exact: true}).click();
+	await panel.getByRole("button",{name: "Upgrade this wiki"}).click();
+}
+
+function setUpgradeUrl(page,url) {
+	return page.evaluate((url) => window.$tw.wiki.addTiddler({title: "$:/config/Upgrade/URL", text: url}),url);
+}
+
+async function closeModal(page) {
+	await page.locator(".tc-modal-footer").getByRole("button",{name: "Close"}).click();
+	await expect(page.locator(".tc-modal")).toHaveCount(0);
+}
+
+test("an upgrade started from the Upgrade tab can be completed", async ({ page }) => {
+	const url = "/dav/plain.html~tab";
+	await loadDavHost(page,origin + url);
+	await setUpgradeUrl(page,origin + "/upgrade.html");
+	await startFromTab(page);
+	await confirmUpgrade(page);
+	await upgradeAndSend(page);
+	await expect.poll(() => status(page)).toBe("valid");
+	expect(written.has(url)).toBe(false);
+	await saveButton(page).click();
+	await expect.poll(() => status(page)).toBe("saved");
+	expect(written.has(url)).toBe(true);
+});
+
+// The steps at which the user can give up, and how to get to each of them after clicking the button
+[
+	{step: "before confirming", page: "/fake.html", reach: async (page) => {
+		await expect.poll(() => status(page)).toBe("confirm");
+	}},
+	{step: "while connecting", page: "/silent.html", reach: async (page) => {
+		await confirmUpgrade(page);
+		await expect.poll(() => status(page)).toBe("connecting");
+	}},
+	{step: "while upgrading", page: "/fake.html", reach: async (page) => {
+		await confirmUpgrade(page);
+		await fakeFrame(page);
+	}},
+	{step: "before saving the result", page: "/fake.html", reach: async (page) => {
+		await confirmUpgrade(page);
+		await sendResults(await fakeFrame(page),[fakeWiki("99.0.0")]);
+		await expect.poll(() => status(page)).toBe("valid");
+	}},
+	{step: "after a rejected result", page: "/fake.html", reach: async (page) => {
+		await confirmUpgrade(page);
+		await sendResults(await fakeFrame(page),["<html></html>"]);
+		await expect.poll(() => status(page)).toBe("not-a-wiki");
+	}},
+	{step: "after the upgrade page gives up", page: "/fake.html", reach: async (page) => {
+		await confirmUpgrade(page);
+		const frame = await fakeFrame(page);
+		await frame.evaluate(() => {
+			setTimeout(() => window.port.postMessage({verb: "UPGRADE-ABORTED", reason: "cancelled"}),50);
+		});
+		await expect.poll(() => status(page)).toBe("aborted");
+	}},
+	{step: "after a timeout", page: "/silent.html", reach: async (page) => {
+		await confirmUpgrade(page);
+		await expect.poll(() => status(page)).toBe("connecting");
+		await page.clock.fastForward(31000);
+		await expect.poll(() => status(page)).toBe("timeout");
+	}}
+].forEach((cancel,index) => {
+	test("closing " + cancel.step + " writes nothing, and another upgrade can start", async ({ page }) => {
+		const url = "/dav/plain.html~cancel" + index,
+			downloads = [];
+		page.on("download",(download) => downloads.push(download));
+		await page.clock.install();
+		await loadDavHost(page,origin + url);
+		await setUpgradeUrl(page,origin + cancel.page);
+		await startFromTab(page);
+		await cancel.reach(page);
+		await closeModal(page);
+		expect(await status(page)).toBeUndefined();
+		await expect(page.locator("iframe.tc-upgrade-frame")).toHaveCount(0);
+		expect(written.has(url)).toBe(false);
+		expect(downloads).toHaveLength(0);
+		await startFromTab(page);
+		await expect.poll(() => status(page)).toBe("confirm");
+	});
+});
+
+test("closing while connecting stops the wait for the upgrade page", async ({ page }) => {
+	await page.clock.install();
+	await loadHost(page,origin + "/plain.html");
+	await startAndConfirm(page,origin + "/silent.html");
+	await closeModal(page);
+	await startUpgrade(page,origin + "/silent.html");
+	await page.clock.fastForward(31000);
+	expect(await status(page)).toBe("confirm");
+});
+
+test("a save that finishes after the modal is closed does not affect the next upgrade", async ({ page }) => {
+	const url = "/dav/plain.html~slow";
+	let release;
+	const gate = new Promise((resolve) => {
+		release = resolve;
+	});
+	// Hold back the saving of the upgraded wiki
+	await page.route("**" + url,async (route) => {
+		if(route.request().method() === "PUT") {
+			await gate;
+		}
+		await route.continue();
+	});
+	const frame = await startWithFakePage(page,url);
+	await sendResults(frame,[fakeWiki("99.0.0")]);
+	await expect.poll(() => status(page)).toBe("valid");
+	const put = page.waitForRequest((request) => request.method() === "PUT");
+	await saveButton(page).click();
+	await put;
+	await closeModal(page);
+	await startUpgrade(page,origin + "/fake.html");
+	release();
+	await expect(page.locator(".tc-notification").filter({hasText: "Saved wiki"})).toBeVisible();
+	expect(await status(page)).toBe("confirm");
 });

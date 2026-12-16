@@ -37,6 +37,8 @@ One attempt at upgrading the wiki. The state tiddler holds one of:
 * "timeout": the upgrade page did not say that it was ready
 * "invalid-url": the upgrade page address is not an HTTP or HTTPS address
 * "unsupported": this wiki is not a single file wiki
+*
+* The state tiddler is deleted when the modal is closed
 */
 function UpgradeHost() {
 	this.port = null;
@@ -164,8 +166,11 @@ UpgradeHost.prototype.save = function() {
 	$tw.saverHandler.saveText(this.result,{
 		method: "save",
 		callback: function() {
-			self.result = null;
-			self.setStatus("saved");
+			// The modal may have been closed while the saver was still at work
+			if(self.status === "valid") {
+				self.result = null;
+				self.setStatus("saved");
+			}
 		}
 	});
 };
@@ -188,6 +193,7 @@ UpgradeHost.prototype.close = function() {
 		this.port.close({verb: "UPGRADE-CLOSE"});
 		this.port = null;
 	}
+	this.status = "closed";
 	$tw.wiki.deleteTiddler(STATUS_TITLE);
 };
 
