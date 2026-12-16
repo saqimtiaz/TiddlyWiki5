@@ -39,11 +39,14 @@ CreateTiddlerWidget.prototype.execute = function() {
 	this.hasBase = !!this.actionBaseTitle;
 	this.actionSaveTitle = this.getAttribute("$savetitle");
 	this.actionSaveDraftTitle = this.getAttribute("$savedrafttitle");
-	this.actionTimestamp = this.getAttribute("$timestamp","yes") === "yes";
 	//Following params are new since 5.1.22
 	this.actionTemplate = this.getAttribute("$template");
 	this.useTemplate = !!this.actionTemplate;
 	this.actionOverwrite = this.getAttribute("$overwrite","no");
+	var suppressTimestamp = this.getAttribute("$timestamp","yes") !== "yes";
+	if(suppressTimestamp) {
+		this.setVariable("tv-timestamp","no");
+	} 
 	// Construct the child widgets
 	this.makeChildWidgets();
 };
@@ -73,10 +76,9 @@ CreateTiddlerWidget.prototype.invokeAction = function(triggeringWidget,event) {
 			fields[name] = attribute;
 		}
 	});
-	if(this.actionTimestamp) {
-		creationFields = this.wiki.getCreationFields();
-		modificationFields = this.wiki.getModificationFields();
-	}
+
+	var {creationFields, modificationFields} = this.getTimestampFields();
+	
 	if(this.hasBase && this.actionOverwrite === "no") {
 		title = this.wiki.generateNewTitle(this.actionBaseTitle);
 	} else if(this.hasBase && this.actionOverwrite === "yes") {

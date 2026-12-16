@@ -889,6 +889,21 @@ Widget.prototype.removeLocalDomNodes = function() {
 	this.domNodes = [];
 };
 
+Widget.prototype.getTimestampOptions = function(widget) {
+    return {
+        suppressTimestamp: this.getAttribute("$timestamp",
+            this.getVariable("tv-timestamp","yes")) === "no"
+    };
+};
+
+Widget.prototype.getTimestampFields = function() {
+	var options = this.getTimestampOptions();
+	return {
+		creationFields: this.wiki.getCreationFields(options),
+		modificationFields: this.wiki.getModificationFields(options)
+	};
+};
+
 /*
 Invoke the action widgets that are descendents of the current widget.
 */
@@ -921,7 +936,8 @@ Widget.prototype.invokeActions = function(triggeringWidget,event) {
 Invoke the action widgets defined in a string
 */
 Widget.prototype.invokeActionString = function(actions,triggeringWidget,event,variables) {
-	actions = actions || "";
+	actions = actions || "",
+	variables = variables || Object.create(null);
 	var parser = this.wiki.parseText("text/vnd.tiddlywiki",actions,{
 			parentWidget: this,
 			document: this.document
@@ -929,7 +945,7 @@ Widget.prototype.invokeActionString = function(actions,triggeringWidget,event,va
 		widgetNode = this.wiki.makeWidget(parser,{
 			parentWidget: this,
 			document: this.document,
-			variables: variables
+			variables: $tw.utils.extend(variables, {"tv-timestamp": this.getTimestampOptions.suppressTimestamp ? "no" : "yes"})
 		});
 	var container = this.document.createElement("div");
 	widgetNode.render(container,null);

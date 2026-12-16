@@ -83,9 +83,10 @@ RadioWidget.prototype.setValue = function() {
 		this.wiki.setText(this.radioTitle,"",this.radioIndex,this.radioValue);
 	} else {
 		var tiddler = this.wiki.getTiddler(this.radioTitle),
-			addition = {};
+			addition = {},
+			{creationFields, modificationFields} = this.getTimestampFields();
 		addition[this.radioField] = this.radioValue;
-		this.wiki.addTiddler(new $tw.Tiddler(this.wiki.getCreationFields(),{title: this.radioTitle},tiddler,addition,this.wiki.getModificationFields()));
+		this.wiki.addTiddler(new $tw.Tiddler(creationFields,{title: this.radioTitle},tiddler,addition,modificationFields()));
 	}
 };
 
