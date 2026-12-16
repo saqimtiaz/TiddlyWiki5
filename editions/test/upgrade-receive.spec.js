@@ -384,24 +384,19 @@ PAIRS.forEach((pair) => {
 			expect(titles).not.toContain("Second wiki");
 		});
 
-		test("the upgraded wiki is sent back to the host once, and the page shows that it was saved", async ({ page, context }) => {
+		test("the upgraded wiki is sent back to the host once, and the page shows that it was sent", async ({ page, context }) => {
 			const frame = await frameUpgrade(page,pair);
 			await sendWiki(page,wikis.plain);
 			await upgrade(frame);
 			await expect(downloadButton(frame)).toHaveCount(0);
 			const body = await sendBack(page,frame);
-			await expect(sendButton(frame)).toBeDisabled();
-			await expect(frame.getByText("Waiting for the host wiki to save")).toBeVisible();
-			// Anything but the two replies is ignored
-			await reply(page,"SOMETHING-ELSE");
-			await flushMessages(frame);
-			await expect(frame.getByText("Waiting for the host wiki to save")).toBeVisible();
-			await reply(page,"UPGRADE-SAVED");
-			await expect(frame.getByText("The host wiki saved your upgraded")).toBeVisible();
+			await expect(frame.getByText("has been sent to the host wiki")).toBeVisible();
 			await expect(sendButton(frame)).toBeDisabled();
 			await expect(downloadButton(frame)).toHaveCount(0);
+			await expect(cancelButton(frame)).toHaveCount(0);
 			expect(await page.evaluate(() => window.results.length)).toBe(1);
 			expect(body).not.toContain("encryptedStoreArea\" type=");
+			expect(body).not.toContain('{"title":"$:/temp/upgrade/send-status"');
 			expectUpgraded(await openResult(await context.newPage(),body));
 		});
 
@@ -414,20 +409,6 @@ PAIRS.forEach((pair) => {
 			expect(body).not.toContain('<script class="tiddlywiki-tiddler-store" type="application/json">[');
 			expect(body).not.toContain("Hello from the old wiki");
 			expectUpgraded(await openResult(await context.newPage(),body,PASSWORD));
-		});
-
-		test("a failed reply is shown, and the upgraded wiki can then be downloaded", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.plain);
-			await upgrade(frame);
-			await sendBack(page,frame);
-			await reply(page,"UPGRADE-FAILED");
-			await expect(frame.getByText("The host wiki could not save")).toBeVisible();
-			await expect(sendButton(frame)).toBeDisabled();
-			const download = page.waitForEvent("download");
-			await downloadButton(frame).click();
-			const downloaded = fs.readFileSync(await (await download).path(),"utf8");
-			expect(downloaded).not.toContain('{"title":"$:/temp/upgrade/send-status"');
 		});
 
 		test("a wiki dropped on a framed page that got none from its host can only be downloaded", async ({ page }) => {
@@ -488,16 +469,6 @@ PAIRS.forEach((pair) => {
 			await expect(frame.getByText("The host wiki cancelled the upgrade")).toBeVisible();
 			await expectStopped(frame);
 			expect(await page.evaluate(() => window.results)).toEqual([]);
-		});
-
-		test("the host can cancel after the upgraded wiki is sent", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.plain);
-			await upgrade(frame);
-			await sendBack(page,frame);
-			await reply(page,"UPGRADE-CLOSE");
-			await expect(frame.getByText("The host wiki cancelled the upgrade")).toBeVisible();
-			await expectStopped(frame);
 		});
 	});
 });

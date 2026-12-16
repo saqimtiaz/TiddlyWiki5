@@ -16,8 +16,6 @@ exports.after = ["startup"];
 exports.synchronous = true;
 
 var RESULT_VERB = "UPGRADE-RESULT",
-	SAVED_VERB = "UPGRADE-SAVED",
-	FAILED_VERB = "UPGRADE-FAILED",
 	CLOSE_VERB = "UPGRADE-CLOSE",
 	ABORTED_VERB = "UPGRADE-ABORTED";
 
@@ -33,9 +31,7 @@ The state tiddler holds one of:
 
 * "none": there is no port to reply on
 * "ready": the upgraded wiki can be sent
-* "pending": the upgraded wiki has been sent, and there is no reply yet
-* "complete": the host saved the upgraded wiki
-* "error": the host could not save the upgraded wiki
+* "sent": the upgraded wiki has been sent, which ends the upgrade
 * "cancelled": the user cancelled the upgrade
 * "host-cancelled": the host cancelled the upgrade
 * "not-a-wiki": the file sent by the host is not a TiddlyWiki
@@ -69,12 +65,6 @@ Set the port on which to send the upgraded wiki
 UpgradeSender.prototype.openReplyPort = function(port) {
 	var self = this;
 	this.port = new $tw.utils.BrowserMessagingPort(port,{
-		[SAVED_VERB]: function() {
-			self.handleReply("complete");
-		},
-		[FAILED_VERB]: function() {
-			self.handleReply("error");
-		},
 		[CLOSE_VERB]: function() {
 			self.abort("host-cancelled");
 		}
@@ -83,7 +73,7 @@ UpgradeSender.prototype.openReplyPort = function(port) {
 };
 
 /*
-Render the upgraded wiki with the given template and send it. Only one result is sent
+Render the upgraded wiki with the given template and send it. Only one result is sent, and no reply to it is expected
 */
 UpgradeSender.prototype.send = function(template) {
 	if(this.status !== "ready") {
@@ -91,8 +81,8 @@ UpgradeSender.prototype.send = function(template) {
 	}
 	// The host wiki gets the upgraded wiki without the report of what was imported
 	var text = this.wiki.renderTiddler("text/plain",template,{variables: {"tv-upgrade-exclude-title": "$:/Import"}});
-	this.port.send({verb: RESULT_VERB, body: text});
-	this.setStatus("pending");
+	this.port.close({verb: RESULT_VERB, body: text});
+	this.setStatus("sent");
 };
 
 UpgradeSender.prototype.isAborted = function() {
@@ -103,7 +93,7 @@ UpgradeSender.prototype.isAborted = function() {
 End the upgrade without a result, and tell the host unless it was the host that cancelled. The reason is one of the aborted states
 */
 UpgradeSender.prototype.abort = function(reason) {
-	if(this.isAborted() || this.status === "complete" || this.status === "error") {
+	if(this.isAborted() || this.status === "sent") {
 		return;
 	}
 	if(this.port) {
@@ -115,17 +105,6 @@ UpgradeSender.prototype.abort = function(reason) {
 	$tw.utils.each(passwordPrompt.passwordPrompts.slice(0),function(promptInfo) {
 		passwordPrompt.removePrompt(promptInfo);
 	});
-};
-
-/*
-Record whether the host saved the result
-*/
-UpgradeSender.prototype.handleReply = function(status) {
-	if(this.status !== "pending") {
-		return;
-	}
-	this.port.close();
-	this.setStatus(status);
 };
 
 exports.startup = function() {

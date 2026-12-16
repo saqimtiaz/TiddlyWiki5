@@ -1,5 +1,5 @@
 /*
-Tests that a wiki can have itself upgraded by an upgrade page shown in a modal, and checks what comes back
+Tests that a wiki can have itself upgraded by an upgrade page shown in a modal, checks what comes back and saves it when asked
 */
 
 const { test, expect } = require("@playwright/test");
@@ -12,22 +12,23 @@ const { pathToFileURL } = require("url");
 
 const PASSWORD = "secret";
 
-// An upgrade page that returns whatever the test asks it to, and records what it is told
+// An upgrade page that returns whatever the test asks it to
 const FAKE_PAGE = `<!doctype html>
 <meta charset="utf-8">
 <script>
-window.replies = [];
 window.addEventListener("message",function(event) {
 	if(event.data.verb === "UPGRADE-OPEN") {
 		window.wiki = event.data.body;
 		window.port = event.ports[0];
-		window.port.onmessage = function(event) { window.replies.push(event.data.verb); };
 	}
 });
 window.parent.postMessage({verb: "UPGRADE-READY"},"*");
 </script>`;
 
 let tempDir, servers, origin, otherOrigin;
+
+// Files written by PUT requests, and how the next request for a path under /dav/ is answered
+const written = new Map();
 
 function runTiddlyWiki(root,edition,args) {
 	execFileSync(process.execPath,[
@@ -45,8 +46,36 @@ async function startServer() {
 			response.end();
 			return;
 		}
+		// Paths under /dav/ can be overwritten with PUT, except those ending in -readonly
+		const dav = request.url.startsWith("/dav/");
+		if(dav && request.method === "OPTIONS") {
+			response.writeHead(200,{"DAV": "1"});
+			response.end();
+			return;
+		}
+		if(dav && request.method === "PUT") {
+			const chunks = [];
+			request.on("data",(chunk) => chunks.push(chunk));
+			request.on("end",() => {
+				if(request.url.endsWith("-readonly")) {
+					response.writeHead(403);
+				} else {
+					written.set(request.url,Buffer.concat(chunks));
+					response.writeHead(204);
+				}
+				response.end();
+			});
+			return;
+		}
 		response.writeHead(200,{"Content-Type": "text/html; charset=utf-8"});
-		response.end(request.url === "/fake.html" ? FAKE_PAGE : fs.readFileSync(path.join(tempDir,path.basename(request.url))));
+		if(written.has(request.url)) {
+			response.end(written.get(request.url));
+		} else if(request.url === "/fake.html") {
+			response.end(FAKE_PAGE);
+		} else {
+			// A name after ~ keeps the files written by different tests apart
+			response.end(fs.readFileSync(path.join(tempDir,path.basename(request.url).split("~")[0])));
+		}
 	});
 	await new Promise((resolve) => {
 		server.listen(0,"127.0.0.1",resolve);
@@ -90,6 +119,19 @@ function startUpgrade(page,url) {
 	},url);
 }
 
+function confirmUpgrade(page) {
+	return page.locator(".tc-modal-body").getByRole("button",{name: "Continue"}).click();
+}
+
+async function startAndConfirm(page,url) {
+	await startUpgrade(page,url);
+	await confirmUpgrade(page);
+}
+
+function saveButton(page) {
+	return page.locator(".tc-modal-body").getByRole("button",{name: "Save upgraded wiki"});
+}
+
 function status(page) {
 	return page.evaluate(() => window.$tw.wiki.getTiddlerText("$:/temp/upgrade-host/status"));
 }
@@ -105,7 +147,7 @@ async function fakeFrame(page) {
 	return (await page.waitForSelector("iframe.tc-upgrade-frame")).contentFrame();
 }
 
-// Upgrade, send back and return the upgrade frame
+// Upgrade in the frame and send the result back
 async function upgradeAndSend(page,password) {
 	const frame = await upgradeFrame(page);
 	if(password) {
@@ -114,33 +156,145 @@ async function upgradeAndSend(page,password) {
 	}
 	await frame.getByRole("button",{name: "Upgrade", exact: true}).click();
 	await frame.getByRole("button",{name: "Send to host wiki"}).click();
-	await expect.poll(() => status(page)).toBe("valid");
-	// Nothing is saved yet, so the upgrade page offers the download
-	await expect(frame.getByRole("button",{name: "Save upgraded"})).toBeVisible();
-	return frame;
+}
+
+function addTiddler(page,title) {
+	return page.evaluate((title) => window.$tw.wiki.addTiddler({title: title, text: "Not yet saved"}),title);
+}
+
+function isDirty(page) {
+	return page.evaluate(() => window.$tw.saverHandler.isDirty());
+}
+
+// Load the wiki from a server that accepts PUT, once the put saver has found that out
+async function loadDavHost(page,url,password) {
+	const probe = page.waitForResponse((response) => response.request().method() === "OPTIONS");
+	await loadHost(page,url,password);
+	await (await probe).finished();
 }
 
 ["http","file"].forEach((protocol) => {
 	const hostUrl = (name) => (protocol === "file" ? pathToFileURL(path.join(tempDir,name)).href : otherOrigin + "/" + name);
 
-	test.describe(protocol + " host",() => {
-		test("a wiki is sent with its unsaved changes, and the upgraded wiki passes the checks", async ({ page }) => {
+	test.describe(protocol + " host that cannot overwrite itself",() => {
+		test("a wiki is sent with its unsaved changes, and the upgraded wiki is downloaded", async ({ page }) => {
 			await loadHost(page,hostUrl("plain.html"));
-			await page.evaluate(() => window.$tw.wiki.addTiddler({title: "Unsaved tiddler", text: "Not yet saved"}));
+			await addTiddler(page,"Unsaved tiddler");
 			await startUpgrade(page,origin + "/upgrade.html");
 			await expect(page.locator(".tc-modal-header")).toHaveText("Upgrade this wiki");
 			await expect(page.locator(".tc-modal")).toContainText(origin);
-			const frame = await upgradeAndSend(page);
-			expect(await frame.evaluate(() => window.$tw.wiki.getTiddlerText("Unsaved tiddler"))).toBe("Not yet saved");
-			await expect(page.locator(".tc-modal")).toContainText("passed the checks");
-		});
-
-		test("an encrypted wiki comes back encrypted", async ({ page }) => {
-			await loadHost(page,hostUrl("encrypted.html"),PASSWORD);
-			await startUpgrade(page,origin + "/upgrade.html");
-			await upgradeAndSend(page,PASSWORD);
+			// Nothing is loaded until the user has been warned
+			await expect(page.locator(".tc-modal")).toContainText("unsaved changes might be lost");
+			await expect(page.locator("iframe.tc-upgrade-frame")).toHaveCount(0);
+			await confirmUpgrade(page);
+			await upgradeAndSend(page);
+			await expect.poll(() => status(page)).toBe("valid");
+			// The upgrade page is closed as soon as its result arrives
+			await expect(page.locator("iframe.tc-upgrade-frame")).toHaveCount(0);
+			const download = page.waitForEvent("download");
+			await saveButton(page).click();
+			const text = fs.readFileSync(await (await download).path(),"utf8");
+			expect(text).toContain("Unsaved tiddler");
+			await expect.poll(() => status(page)).toBe("saved");
+			await expect(page.locator(".tc-modal")).toContainText("replace this file with the downloaded one");
+			await expect(page.locator(".tc-modal-footer button")).toHaveCount(0);
 		});
 	});
+});
+
+[
+	{name: "a plain wiki", file: "plain.html", password: null},
+	{name: "an encrypted wiki", file: "encrypted.html", password: PASSWORD}
+].forEach((wiki) => {
+	test(wiki.name + " is overwritten with the upgraded wiki and reloaded", async ({ page }) => {
+		const url = "/dav/" + wiki.file + "~" + test.info().workerIndex;
+		await loadDavHost(page,origin + url,wiki.password);
+		await addTiddler(page,"Unsaved tiddler");
+		await startAndConfirm(page,origin + "/upgrade.html");
+		await upgradeAndSend(page,wiki.password);
+		await expect.poll(() => status(page)).toBe("valid");
+		// Nothing is written until the user asks
+		expect(written.has(url)).toBe(false);
+		await saveButton(page).click();
+		await expect.poll(() => status(page)).toBe("saved");
+		const text = written.get(url).toString("utf8");
+		expect(text.includes("Unsaved tiddler")).toBe(!wiki.password);
+		await expect(page.locator(".tc-modal")).toContainText("refresh the page");
+		await expect(page.locator(".tc-modal-footer button")).toHaveCount(0);
+		await expect(page.locator("iframe.tc-upgrade-frame")).toHaveCount(0);
+		// The save clears the unsaved changes, as any save does, and later changes are tracked again
+		expect(await isDirty(page)).toBe(false);
+		await addTiddler(page,"Later tiddler");
+		await expect.poll(() => isDirty(page)).toBe(true);
+		page.on("dialog",(dialog) => dialog.accept());
+		await page.reload();
+		if(wiki.password) {
+			await page.fill("input[name=password]",wiki.password);
+			await page.press("input[name=password]","Enter");
+		}
+		await page.waitForFunction(() => window.$tw && window.$tw.pageContainer);
+		expect(await page.evaluate(() => window.$tw.wiki.getTiddlerText("Unsaved tiddler"))).toBe("Not yet saved");
+	});
+});
+
+// Have the fake upgrade page return results. They are sent later, because the first one removes the frame
+function sendResults(frame,bodies) {
+	return frame.evaluate((bodies) => {
+		setTimeout(() => bodies.forEach((body) => window.port.postMessage({verb: "UPGRADE-RESULT", body: body})),50);
+	},bodies);
+}
+
+// Record what the host sends to the upgrade page
+function recordSent(page) {
+	return page.evaluate(() => {
+		const prototype = window.$tw.utils.BrowserMessagingPort.prototype,
+			send = prototype.send;
+		window.sent = [];
+		prototype.send = function(message) {
+			window.sent.push(message.verb);
+			send.call(this,message);
+		};
+	});
+}
+
+function sent(page) {
+	return page.evaluate(() => window.sent);
+}
+
+async function startWithFakePage(page,url) {
+	await loadDavHost(page,origin + url);
+	await recordSent(page);
+	await startAndConfirm(page,origin + "/fake.html");
+	return fakeFrame(page);
+}
+
+test("a saver error is shown as usual, and saving can be tried again", async ({ page }) => {
+	const messages = [];
+	page.on("dialog",(dialog) => {
+		messages.push(dialog.message());
+		dialog.accept();
+	});
+	const frame = await startWithFakePage(page,"/dav/plain.html~error-readonly");
+	await sendResults(frame,[fakeWiki("99.0.0")]);
+	await saveButton(page).click();
+	await expect.poll(() => messages.length).toBe(1);
+	await saveButton(page).click();
+	await expect.poll(() => messages.length).toBe(2);
+	expect(await status(page)).toBe("valid");
+	expect(await sent(page)).toEqual([]);
+});
+
+test("changes made during the upgrade do not stop the upgraded wiki being saved", async ({ page }) => {
+	const url = "/dav/plain.html~changed",
+		frame = await startWithFakePage(page,url);
+	await addTiddler(page,"Newer tiddler");
+	// A second result does not replace the first
+	await sendResults(frame,[fakeWiki("99.0.0"),fakeWiki("99.0.1")]);
+	await expect.poll(() => status(page)).toBe("valid");
+	await saveButton(page).click();
+	await expect.poll(() => status(page)).toBe("saved");
+	expect(written.get(url).toString("utf8")).toBe(fakeWiki("99.0.0"));
+	expect(await sent(page)).toEqual([]);
 });
 
 const PLAIN_STORE = "<script class=\"tiddlywiki-tiddler-store\" type=\"application/json\">[]<\/script>";
@@ -153,33 +307,34 @@ function fakeWiki(version) {
 	{name: "a file that is not a wiki", body: "<html></html>", reason: "not-a-wiki", message: "complete TiddlyWiki file"},
 	{name: "an older wiki", body: fakeWiki("5.0.0"), reason: "older", message: "older version"}
 ].forEach((bad) => {
-	test(bad.name + " is rejected, and only one result is accepted", async ({ page }) => {
+	test(bad.name + " is rejected and not offered for saving, and only one result is accepted", async ({ page }) => {
 		await loadHost(page,origin + "/plain.html");
-		await startUpgrade(page,origin + "/fake.html");
+		await recordSent(page);
+		await startAndConfirm(page,origin + "/fake.html");
 		const frame = await fakeFrame(page);
-		await frame.evaluate((body) => {
-			window.port.postMessage({verb: "UPGRADE-RESULT", body: body});
-		},bad.body);
+		await sendResults(frame,[bad.body,fakeWiki("99.0.0")]);
 		await expect.poll(() => status(page)).toBe(bad.reason);
 		await expect(page.locator(".tc-modal")).toContainText(bad.message);
-		await frame.evaluate((body) => window.port.postMessage({verb: "UPGRADE-RESULT", body: body}),fakeWiki("99.0.0"));
+		await expect(page.locator("iframe.tc-upgrade-frame")).toHaveCount(0);
+		await expect(saveButton(page)).toHaveCount(0);
 		await page.waitForTimeout(300);
 		expect(await status(page)).toBe(bad.reason);
-		expect(await frame.evaluate(() => window.replies)).toEqual(["UPGRADE-FAILED"]);
+		expect(await sent(page)).toEqual([]);
 	});
 });
 
 test("a plain result for an encrypted wiki is rejected", async ({ page }) => {
 	await loadHost(page,origin + "/encrypted.html",PASSWORD);
-	await startUpgrade(page,origin + "/fake.html");
+	await startAndConfirm(page,origin + "/fake.html");
 	const frame = await fakeFrame(page);
-	await frame.evaluate((body) => window.port.postMessage({verb: "UPGRADE-RESULT", body: body}),fakeWiki("99.0.0"));
+	await sendResults(frame,[fakeWiki("99.0.0")]);
 	await expect.poll(() => status(page)).toBe("not-encrypted");
+	await expect(saveButton(page)).toHaveCount(0);
 });
 
 test("closing the modal tells the upgrade page, and another upgrade can start", async ({ page }) => {
 	await loadHost(page,origin + "/plain.html");
-	await startUpgrade(page,origin + "/fake.html");
+	await startAndConfirm(page,origin + "/fake.html");
 	const frame = await fakeFrame(page);
 	// The frame is removed, so it passes on to the host page what it is told
 	await page.evaluate(() => {
@@ -193,14 +348,14 @@ test("closing the modal tells the upgrade page, and another upgrade can start", 
 	await expect.poll(() => page.evaluate(() => window.told)).toContain("UPGRADE-CLOSE");
 	await expect(page.locator(".tc-modal")).toHaveCount(0);
 	expect(await status(page)).toBeUndefined();
-	await startUpgrade(page,origin + "/fake.html");
+	await startAndConfirm(page,origin + "/fake.html");
 	await fakeFrame(page);
 });
 
 test("an upgrade page at another origin than its address gets no wiki", async ({ page }) => {
 	await page.clock.install();
 	await loadHost(page,origin + "/plain.html");
-	await startUpgrade(page,origin + "/redirect.html");
+	await startAndConfirm(page,origin + "/redirect.html");
 	const frame = await (await page.waitForSelector("iframe.tc-upgrade-frame")).contentFrame();
 	await frame.waitForURL(otherOrigin + "/fake.html");
 	await frame.waitForLoadState();

@@ -1,23 +1,35 @@
 title: $:/core/ui/Modals/UpgradeWiki
 subtitle: {{$:/language/Upgrade/Caption}}
-footer: <$button><$action-sendmessage $message="tm-upgrade-wiki-close"/><$action-sendmessage $message="tm-close-tiddler"/>{{$:/language/Buttons/Close/Caption}}</$button>
+footer: <%if [{$:/temp/upgrade-host/status}!match[saved]] %><$button><$action-sendmessage $message="tm-upgrade-wiki-close"/><$action-sendmessage $message="tm-close-tiddler"/>{{$:/language/Buttons/Close/Caption}}</$button><%endif%>
 mask-closable: no
 
 \define lingo-base() $:/language/Upgrade/
 
-<%if [<upgrade-origin>!match[]] %>
+<%if [<upgrade-origin>!match[]] :filter[{$:/temp/upgrade-host/status}!match[saved]] %>
 
 <<lingo Origin>> ''<$text text=<<upgrade-origin>>/>''
 
 <%endif%>
 
-<%if [{$:/temp/upgrade-host/status}match[connecting]] %>
+<%if [{$:/temp/upgrade-host/status}match[confirm]] %>
+
+<<lingo Status/Confirm>>
+
+<$button message="tm-upgrade-wiki-start"><<lingo Continue/Caption>></$button>
+
+<%elseif [{$:/temp/upgrade-host/status}match[connecting]] %>
 
 <<lingo Status/Connecting>>
 
 <%elseif [{$:/temp/upgrade-host/status}match[valid]] %>
 
 <<lingo Status/Valid>>
+
+<$button message="tm-upgrade-wiki-save"><<lingo Save/Caption>></$button>
+
+<%elseif [{$:/temp/upgrade-host/status}match[saved]] %>
+
+<<lingo Status/Saved>>
 
 <%elseif [{$:/temp/upgrade-host/status}match[not-a-wiki]] %>
 
@@ -45,7 +57,7 @@ mask-closable: no
 
 <%endif%>
 
-<%if [<upgrade-url>!match[]] %>
+<%if [{$:/temp/upgrade-host/status}] :intersection[enlist[connecting upgrading aborted timeout]] :then[[yes]] %>
 
 <iframe class="tc-upgrade-frame" src=<<upgrade-url>> style="width: 100%; height: 60vh; border: none;"></iframe>
 

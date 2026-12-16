@@ -80,17 +80,9 @@ Make sure that you keep a safe copy of your previous ~TiddlyWiki file.
 
 </$reveal>
 
-<%if [{$:/temp/upgrade/send-status}match[pending]] %>
+<%if [{$:/temp/upgrade/send-status}match[sent]] %>
 
-Waiting for the host wiki to save your upgraded ~TiddlyWiki file
-
-<%elseif [{$:/temp/upgrade/send-status}match[complete]] %>
-
-The host wiki saved your upgraded ~TiddlyWiki file
-
-<%elseif [{$:/temp/upgrade/send-status}match[error]] %>
-
-''The host wiki could not save your upgraded ~TiddlyWiki file.'' Click the button below to save it yourself
+The upgraded ~TiddlyWiki file has been sent to the host wiki
 
 <%endif%>
 
@@ -100,7 +92,7 @@ The host wiki saved your upgraded ~TiddlyWiki file
 
 <%endif%>
 
-<%if [{$:/temp/upgrade/send-status}match[none]] [{$:/temp/upgrade/send-status}match[error]] %>
+<%if [{$:/temp/upgrade/send-status}match[none]] %>
 
 {{$:/plugins/tiddlywiki/upgrade/save}}
 

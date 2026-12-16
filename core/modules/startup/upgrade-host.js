@@ -5,7 +5,7 @@ module-type: startup
 
 Upgrade this wiki by way of an upgrade page shown in a modal
 
-The wiki is sent to the upgrade page, which returns it upgraded on the same channel. The returned wiki is checked but not yet saved
+The wiki is sent to the upgrade page, which returns it upgraded on the same channel. That ends the work of the upgrade page: it is sent nothing more and is closed. The returned wiki is checked, and is saved when the user asks
 
 \*/
 
@@ -27,9 +27,11 @@ const URL_TITLE = "$:/config/Upgrade/URL",
 /*
 One attempt at upgrading the wiki. The state tiddler holds one of:
 
+* "confirm": waiting for the user to confirm that the wiki is backed up
 * "connecting": waiting for the upgrade page to say that it is ready
 * "upgrading": the wiki has been sent to the upgrade page
-* "valid": the upgraded wiki has passed the checks
+* "valid": the upgraded wiki has passed the checks, and is waiting for the user to save it
+* "saved": a saver has taken the upgraded wiki, whether it overwrote this file or downloaded a new one
 * "not-a-wiki", "older" or "not-encrypted": the upgraded wiki has been rejected
 * "aborted": the upgrade page ended the upgrade
 * "timeout": the upgrade page did not say that it was ready
@@ -43,18 +45,20 @@ function UpgradeHost() {
 	this.document = null;
 	this.url = "";
 	this.origin = "";
+	// The upgraded wiki that came back
+	this.result = null;
 }
 
 UpgradeHost.prototype.setStatus = function(status) {
+	this.status = status;
 	$tw.wiki.addTiddler({title: STATUS_TITLE, text: status});
 };
 
 /*
-Show the modal and wait for the upgrade page. The event is the tm-upgrade-wiki message
+Show the modal and ask the user to confirm. The event is the tm-upgrade-wiki message
 */
 UpgradeHost.prototype.open = function(event) {
-	const self = this;
-	let status = "connecting",
+	let status = "confirm",
 		url;
 	try {
 		url = new URL($tw.wiki.getTiddlerText(URL_TITLE,"").trim() || DEFAULT_URL);
@@ -76,26 +80,36 @@ UpgradeHost.prototype.open = function(event) {
 	});
 	// The modal is added to the document of the window that sent the message
 	this.document = $tw.modal.srcDocument;
-	if(status === "connecting") {
-		// The wiki is only sent to the frame, and only while it has the origin of the upgrade page
-		this.stopMessages = $tw.utils.listenForMessages({
-			win: this.document.defaultView,
-			source: function() {
-				const frame = self.document.querySelector("iframe." + FRAME_CLASS);
-				return frame && frame.contentWindow;
-			},
-			origin: this.origin,
-			handlers: {
-				"UPGRADE-READY": function(data,event) {
-					self.sendWiki(event.source);
-				}
-			}
-		});
-		this.timer = window.setTimeout(function() {
-			self.stopListening();
-			self.setStatus("timeout");
-		},CONNECT_TIMEOUT);
+};
+
+/*
+Load the upgrade page and wait for it, once the user has confirmed
+*/
+UpgradeHost.prototype.start = function() {
+	const self = this;
+	if(this.status !== "confirm") {
+		return;
 	}
+	// The frame is added by the change of status, so the listener is in place before the page loads
+	this.setStatus("connecting");
+	// The wiki is only sent to the frame, and only while it has the origin of the upgrade page
+	this.stopMessages = $tw.utils.listenForMessages({
+		win: this.document.defaultView,
+		source: function() {
+			const frame = self.document.querySelector("iframe." + FRAME_CLASS);
+			return frame && frame.contentWindow;
+		},
+		origin: this.origin,
+		handlers: {
+			"UPGRADE-READY": function(data,event) {
+				self.sendWiki(event.source);
+			}
+		}
+	});
+	this.timer = window.setTimeout(function() {
+		self.stopListening();
+		self.setStatus("timeout");
+	},CONNECT_TIMEOUT);
 };
 
 UpgradeHost.prototype.stopListening = function() {
@@ -120,12 +134,18 @@ UpgradeHost.prototype.sendWiki = function(target) {
 	// The upgrade page sends one result
 	this.port = new $tw.utils.BrowserMessagingPort(channel.port1,{
 		"UPGRADE-RESULT": function(data) {
+			if(self.status !== "upgrading") {
+				return;
+			}
 			const reason = $tw.utils.checkUpgradedWiki(data.body,{version: $tw.version, encrypted: encrypted});
-			// The upgraded wiki is not saved yet, so the upgrade page is told that saving failed, and offers it as a download
-			self.finish(reason || "valid",{verb: "UPGRADE-FAILED"});
+			// A result that is rejected is not kept, so there is nothing to save
+			self.result = reason ? null : data.body;
+			self.finish(reason || "valid");
 		},
 		"UPGRADE-ABORTED": function() {
-			self.finish("aborted");
+			if(self.status === "upgrading") {
+				self.finish("aborted");
+			}
 		}
 	});
 	// The browser only delivers the wiki if the frame still has the origin of the upgrade page
@@ -134,10 +154,27 @@ UpgradeHost.prototype.sendWiki = function(target) {
 };
 
 /*
-End the exchange with the upgrade page, optionally with a last message to it
+Save the upgraded wiki, at the request of the user. A saver that fails reports the error itself, and the user can try again
 */
-UpgradeHost.prototype.finish = function(status,reply) {
-	this.port.close(reply);
+UpgradeHost.prototype.save = function() {
+	const self = this;
+	if(this.status !== "valid") {
+		return;
+	}
+	$tw.saverHandler.saveText(this.result,{
+		method: "save",
+		callback: function() {
+			self.result = null;
+			self.setStatus("saved");
+		}
+	});
+};
+
+/*
+End the exchange with the upgrade page
+*/
+UpgradeHost.prototype.finish = function(status) {
+	this.port.close();
 	this.port = null;
 	this.setStatus(status);
 };
@@ -161,6 +198,16 @@ exports.startup = function() {
 		if(!upgradeHost) {
 			upgradeHost = new UpgradeHost();
 			upgradeHost.open(event);
+		}
+	});
+	$tw.rootWidget.addEventListener("tm-upgrade-wiki-start",function() {
+		if(upgradeHost) {
+			upgradeHost.start();
+		}
+	});
+	$tw.rootWidget.addEventListener("tm-upgrade-wiki-save",function() {
+		if(upgradeHost) {
+			upgradeHost.save();
 		}
 	});
 	$tw.rootWidget.addEventListener("tm-upgrade-wiki-close",function() {
