@@ -30,12 +30,11 @@ let tempDir, servers, origin, otherOrigin;
 // Files written by PUT requests, and how the next request for a path under /dav/ is answered
 const written = new Map();
 
-function runTiddlyWiki(root,edition,args) {
-	execFileSync(process.execPath,[
-		path.join(root,"tiddlywiki.js"),
+function runTiddlyWiki(root,edition,args,plugins) {
+	execFileSync(process.execPath,[path.join(root,"tiddlywiki.js")].concat(plugins || [],[
 		path.join(root,"editions",edition),
 		"--output",tempDir
-	].concat(args));
+	],args));
 }
 
 async function startServer() {
@@ -67,15 +66,20 @@ async function startServer() {
 			});
 			return;
 		}
-		response.writeHead(200,{"Content-Type": "text/html; charset=utf-8"});
-		if(written.has(request.url)) {
-			response.end(written.get(request.url));
-		} else if(request.url === "/fake.html") {
-			response.end(FAKE_PAGE);
-		} else {
-			// A name after ~ keeps the files written by different tests apart
-			response.end(fs.readFileSync(path.join(tempDir,path.basename(request.url).split("~")[0])));
+		// A name after ~ keeps the files written by different tests apart
+		const file = path.join(tempDir,path.basename(request.url).split("~")[0]);
+		let body = written.get(request.url) || (request.url === "/fake.html" ? FAKE_PAGE : null);
+		if(!body && fs.existsSync(file) && fs.statSync(file).isFile()) {
+			body = fs.readFileSync(file);
 		}
+		// The TiddlyWeb sync adaptor asks for things that this server does not have
+		if(!body) {
+			response.writeHead(404);
+			response.end();
+			return;
+		}
+		response.writeHead(200,{"Content-Type": "text/html; charset=utf-8"});
+		response.end(body);
 	});
 	await new Promise((resolve) => {
 		server.listen(0,"127.0.0.1",resolve);
@@ -91,6 +95,7 @@ test.beforeAll(async () => {
 	fs.writeFileSync(tiddlerPath,"title: User tiddler\n\nHello from the host wiki\n");
 	runTiddlyWiki(root,"empty",["--load",tiddlerPath,"--render","$:/core/save/all","plain.html","text/plain"]);
 	runTiddlyWiki(root,"empty",["--load",tiddlerPath,"--password",PASSWORD,"--render","$:/core/save/all","encrypted.html","text/plain"]);
+	runTiddlyWiki(root,"empty",["--render","$:/core/save/all","server.html","text/plain"],["+plugins/tiddlywiki/tiddlyweb"]);
 	servers = [await startServer(),await startServer()];
 	[origin,otherOrigin] = servers.map((server) => "http://127.0.0.1:" + server.address().port);
 });
@@ -369,4 +374,31 @@ test("an address that is not HTTP or HTTPS is refused", async ({ page }) => {
 	await startUpgrade(page,"file:///tmp/upgrade.html");
 	await expect(page.locator(".tc-modal")).toContainText("must start with");
 	await expect(page.locator("iframe.tc-upgrade-frame")).toHaveCount(0);
+});
+
+// Open the Control Panel and return it, with the captions of its tabs
+async function openControlPanel(page) {
+	await page.evaluate(() => window.$tw.wiki.addTiddler({title: "$:/StoryList", list: "$:/ControlPanel"}));
+	const panel = page.locator("[data-tiddler-title='$:/ControlPanel']"),
+		tabs = panel.locator(".tc-tab-buttons").first().getByRole("tab");
+	await expect(tabs.first()).toBeVisible();
+	return {panel, captions: (await tabs.allTextContents()).map((caption) => caption.trim())};
+}
+
+test("the Upgrade tab follows the Saving tab, and its button starts an upgrade", async ({ page }) => {
+	await loadHost(page,origin + "/plain.html");
+	const {panel, captions} = await openControlPanel(page);
+	expect(captions.indexOf("Upgrade")).toBe(captions.indexOf("Saving") + 1);
+	await panel.getByRole("tab",{name: "Upgrade", exact: true}).click();
+	await panel.getByRole("button",{name: "Upgrade this wiki"}).click();
+	await expect(page.locator(".tc-modal")).toContainText("unsaved changes might be lost");
+});
+
+test("a wiki with the TiddlyWeb sync adaptor has no Upgrade tab", async ({ page }) => {
+	// The sync adaptor is only used over HTTP
+	await loadHost(page,origin + "/server.html");
+	expect(await page.evaluate(() => !!window.$tw.syncadaptor)).toBe(true);
+	const {captions} = await openControlPanel(page);
+	expect(captions).toContain("Saving");
+	expect(captions).not.toContain("Upgrade");
 });
