@@ -50,10 +50,14 @@ UpgradeReceiverWidget.prototype.render = function(parent,nextSibling) {
 	this.renderChildren(parent,nextSibling);
 	// Only a framed page can receive a wiki
 	if(this.framed) {
-		this.messageListener = function(event) {
-			self.handleMessageEvent(event);
-		};
-		window.addEventListener("message",this.messageListener);
+		this.stopMessages = $tw.utils.listenForMessages({
+			source: window.parent,
+			handlers: {
+				[OPEN_VERB]: function(data,event) {
+					self.handleOpen(data,event);
+				}
+			}
+		});
 		if(!hasOpened) {
 			// The message holds nothing private, and a page loaded from a local file has no origin that could be named, so it is sent to any origin
 			window.parent.postMessage({verb: READY_VERB},"*");
@@ -71,12 +75,11 @@ UpgradeReceiverWidget.prototype.execute = function() {
 };
 
 /*
-Handle a message event, which must come from the window that frames the page, and carry the HTML of a wiki in its body. Only the first is accepted, even if it carries no wiki
+Handle a request from the window that frames the page, which carries the HTML of a wiki in its body. Only the first is accepted, even if it carries no wiki
 */
-UpgradeReceiverWidget.prototype.handleMessageEvent = function(event) {
-	var self = this,
-		data = event.data;
-	if(hasOpened || event.source !== window.parent || !data || data.verb !== OPEN_VERB) {
+UpgradeReceiverWidget.prototype.handleOpen = function(data,event) {
+	var self = this;
+	if(hasOpened) {
 		return;
 	}
 	hasOpened = true;
@@ -112,9 +115,9 @@ UpgradeReceiverWidget.prototype.handleMessageEvent = function(event) {
 Remove the message listener when the widget is destroyed
 */
 UpgradeReceiverWidget.prototype.onDestroy = function() {
-	if(this.messageListener) {
-		window.removeEventListener("message",this.messageListener);
-		this.messageListener = null;
+	if(this.stopMessages) {
+		this.stopMessages();
+		this.stopMessages = null;
 	}
 };
 

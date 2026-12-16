@@ -4,7 +4,7 @@ release: 5.5.0
 tags: $:/tags/ChangeNote
 change-type: security
 change-category: hackability
-github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/XXXX
+github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/YYYY
 github-contributors: XXXX
 
 ''Saving through a host window''
@@ -22,4 +22,5 @@ When the upgrade page is shown in an iframe, the page that frames it can send it
 * `BrowserMessagingSubscriber` takes an optional `targetOrigin`, so that a host page can restrict its subscription request to the origin of the wiki. It defaults to `*`
 * `decryptStoreAreaInteractive()`, `readFile()` and `readFiles()` take an optional `cancelCallback`, called if the user cancels the password prompt
 * The `tm-upgrade-wiki` message sends a single file wiki to the upgrade page at $:/config/Upgrade/URL and checks what comes back. It does not yet save the result
+* `$tw.utils.listenForMessages()` and `$tw.utils.BrowserMessagingPort` are shared helpers for window and port messages. They are in $:/core/modules/utils/messaging.js, which still has no dependencies
 * The saver handler has a new `saveText()` method that hands already rendered content to the savers. `saveWiki()` behaves as before

@@ -68,10 +68,17 @@ Set the port on which to send the upgraded wiki
 */
 UpgradeSender.prototype.openReplyPort = function(port) {
 	var self = this;
-	this.port = port;
-	this.port.onmessage = function(event) {
-		self.handleReply(event);
-	};
+	this.port = new $tw.utils.BrowserMessagingPort(port,{
+		[SAVED_VERB]: function() {
+			self.handleReply("complete");
+		},
+		[FAILED_VERB]: function() {
+			self.handleReply("error");
+		},
+		[CLOSE_VERB]: function() {
+			self.abort("host-cancelled");
+		}
+	});
 	this.setStatus("ready");
 };
 
@@ -84,7 +91,7 @@ UpgradeSender.prototype.send = function(template) {
 	}
 	// The host wiki gets the upgraded wiki without the report of what was imported
 	var text = this.wiki.renderTiddler("text/plain",template,{variables: {"tv-upgrade-exclude-title": "$:/Import"}});
-	this.port.postMessage({verb: RESULT_VERB, body: text});
+	this.port.send({verb: RESULT_VERB, body: text});
 	this.setStatus("pending");
 };
 
@@ -100,10 +107,7 @@ UpgradeSender.prototype.abort = function(reason) {
 		return;
 	}
 	if(this.port) {
-		if(reason !== "host-cancelled") {
-			this.port.postMessage({verb: ABORTED_VERB, reason: reason});
-		}
-		this.port.close();
+		this.port.close(reason === "host-cancelled" ? null : {verb: ABORTED_VERB, reason: reason});
 	}
 	this.setStatus(reason);
 	// Remove any password prompt that is still waiting for the file
@@ -113,17 +117,15 @@ UpgradeSender.prototype.abort = function(reason) {
 	});
 };
 
-UpgradeSender.prototype.handleReply = function(event) {
-	var verb = event.data && event.data.verb;
-	if(verb === CLOSE_VERB) {
-		this.abort("host-cancelled");
-		return;
-	}
-	if(this.status !== "pending" || (verb !== SAVED_VERB && verb !== FAILED_VERB)) {
+/*
+Record whether the host saved the result
+*/
+UpgradeSender.prototype.handleReply = function(status) {
+	if(this.status !== "pending") {
 		return;
 	}
 	this.port.close();
-	this.setStatus(verb === SAVED_VERB ? "complete" : "error");
+	this.setStatus(status);
 };
 
 exports.startup = function() {

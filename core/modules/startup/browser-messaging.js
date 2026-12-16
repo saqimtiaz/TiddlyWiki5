@@ -172,21 +172,14 @@ exports.startup = function() {
 			});
 		}
 	});
-	// Listen for window messages from other windows
-	window.addEventListener("message",function listener(event){
-		// console.log("browser-messaging: ",document.location.toString())
-		// console.log("browser-messaging: Received message from",event.origin);
-		// console.log("browser-messaging: Message content",event.data);
-		// Only accept messages from plugin library iframes that we created
-		var iframeInfo = findLibraryIFrame(event);
-		if(!iframeInfo || !event.data) {
-			return;
-		}
-		switch(event.data.verb) {
-			case "PLUGIN-LIBRARY-READY":
+	// Listen for window messages, accepting only those from plugin library iframes that we created
+	$tw.utils.listenForMessages({
+		filter: findLibraryIFrame,
+		handlers: {
+			"PLUGIN-LIBRARY-READY": function(data,event,iframeInfo) {
 				flushCallbacks(iframeInfo);
-				break;
-			case "GET-RESPONSE":
+			},
+			"GET-RESPONSE": function(data,event) {
 				if(event.data.status.charAt(0) === "2") {
 					if(event.data.cookies) {
 						if(event.data.cookies.type === "save-info") {
@@ -213,7 +206,7 @@ exports.startup = function() {
 						}
 					}
 				}
-				break;
+			}
 		}
-	},false);
+	});
 };
