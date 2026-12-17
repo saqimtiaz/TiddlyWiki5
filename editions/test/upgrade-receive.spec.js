@@ -76,6 +76,10 @@ test.beforeAll(async () => {
 	fs.writeFileSync(tiddlerPath,"title: User tiddler\n\nHello from the old wiki\n");
 	runTiddlyWiki(root,"empty",["--load",tiddlerPath,"--render","$:/core/save/all","plain.html","text/plain"]);
 	runTiddlyWiki(root,"empty",["--load",tiddlerPath,"--password",PASSWORD,"--render","$:/core/save/all","encrypted.html","text/plain"]);
+	// A wiki without the upgrade plugin, holding a dropzone that asks to receive one
+	const dropzonePath = path.join(tempDir,"dropzone.tid");
+	fs.writeFileSync(dropzonePath,"title: Dropzone\ntags: $:/tags/AboveStory\n\n<$dropzone receiveUpgrade=\"yes\">Dropzone</$dropzone>\n");
+	runTiddlyWiki(root,"empty",["--load",dropzonePath,"--render","$:/core/save/all","ordinary.html","text/plain"]);
 	wikis = {};
 	["plain","encrypted"].forEach((name) => {
 		wikis[name] = fs.readFileSync(path.join(tempDir,name + ".html"),"utf8");
@@ -181,13 +185,13 @@ function flushMessages(target) {
 	}));
 }
 
-// Drop a wiki on the page of a frame or window
-function dropFile(frame,body) {
-	return frame.evaluate((body) => {
+// Drop a wiki on the page of a frame or window, by default on the dropzone around the whole page
+function dropFile(frame,body,selector = ".tc-dropzone") {
+	return frame.evaluate(([body,selector]) => {
 		const dataTransfer = new DataTransfer();
 		dataTransfer.items.add(new File([body],"wiki.html",{type: "text/html"}));
-		document.querySelector(".tc-dropzone").dispatchEvent(new DragEvent("drop",{dataTransfer: dataTransfer, bubbles: true, cancelable: true}));
-	},body);
+		document.querySelector(selector).dispatchEvent(new DragEvent("drop",{dataTransfer: dataTransfer, bubbles: true, cancelable: true}));
+	},[body,selector]);
 }
 
 // Drop a wiki on an upgrade page that is not framed, entering the password if it has one, and return the import
@@ -303,6 +307,21 @@ PAIRS.forEach((pair) => {
 });
 
 test.describe("the framed upgrade page",() => {
+	test("a wiki without the upgrade plugin takes nothing from its framing page", async ({ page }) => {
+		upgradedWiki = fs.readFileSync(path.join(tempDir,"ordinary.html"),"utf8");
+		await page.goto(hostUrls[MAIN_PAIR.host]);
+		await page.evaluate((url) => window.frameUpgrade(url),origin + "/upgraded.html");
+		await expect.poll(() => page.frames().length).toBe(2);
+		const frame = page.frames()[1];
+		await waitForWiki(frame);
+		await sendWiki(page,wikis.plain);
+		await flushMessages(frame);
+		// Importing is asynchronous, so give it a moment to show up if it was wrongly accepted
+		await page.waitForTimeout(500);
+		expect(await readImport(frame)).toBeNull();
+		expect(await page.evaluate(() => window.readyCount)).toBe(0);
+	});
+
 	test("a wiki sent by the framing page is imported as if it were dropped", async ({ page, context }) => {
 		const frame = await frameUpgrade(page,MAIN_PAIR);
 		await expect.poll(() => page.evaluate(() => window.readyCount)).toBe(1);
@@ -473,6 +492,16 @@ test.describe("the framed upgrade page",() => {
 			await waitForWiki(page);
 			await expect(page.locator("input[type=file]")).toHaveCount(1);
 			await expect(page.getByText("Drag a TiddlyWiki file here to upgrade it")).toBeVisible();
+		});
+
+		test("a file dropped on the wizard is imported", async ({ page }) => {
+			await page.goto(upgradeUrls[protocol]);
+			await waitForWiki(page);
+			// The wizard has its own dropzone inside that of the page
+			await expect(page.locator(".tc-dropzone .tc-dropzone .tc-upgrade-wizard")).toHaveCount(1);
+			await dropFile(page,wikis.plain,".tc-upgrade-wizard");
+			await upgrade(page);
+			await expect(downloadButton(page)).toBeVisible();
 		});
 
 		test("an upgrade page that is not framed offers the download only", async ({ page }) => {

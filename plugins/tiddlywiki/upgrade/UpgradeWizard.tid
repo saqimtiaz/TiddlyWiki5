@@ -2,7 +2,7 @@ created: 20150228154208000
 title: $:/UpgradeWizard
 tags: $:/tags/AboveStory
 
-<$upgrade-receiver>
+<$dropzone receiveUpgrade="yes" enable=<<tv-enable-drag-and-drop>>>
 
 <div class="tc-upgrade-wizard-wrapper">
 
@@ -54,13 +54,13 @@ The following tiddlers will be included in the upgrade <$button message="tm-perf
 
 <$reveal state="$:/Import!!status" type="match" text="complete">
 
-<%if [{$:/temp/upgrade/send-status}match[none]] %>
+<%if [{$:/temp/upgrade/send-status}match[ready]] [{$:/temp/upgrade/send-status}match[sent]] %>
 
-Upgrade completed. Click the button below to save your upgraded ~TiddlyWiki file
+Upgrade completed
 
 <%else%>
 
-Upgrade completed
+Upgrade completed. Click the button below to save your upgraded ~TiddlyWiki file
 
 <%endif%>
 
@@ -78,13 +78,11 @@ The upgraded ~TiddlyWiki file has been sent to the host wiki
 
 <%endif%>
 
-<%if [{$:/temp/upgrade/send-status}!match[none]] %>
+<%if [{$:/temp/upgrade/send-status}match[ready]] [{$:/temp/upgrade/send-status}match[sent]] %>
 
 {{$:/plugins/tiddlywiki/upgrade/send}}
 
-<%endif%>
-
-<%if [{$:/temp/upgrade/send-status}match[none]] %>
+<%else%>
 
 {{$:/plugins/tiddlywiki/upgrade/save}}
 
@@ -108,4 +106,4 @@ For help and support, visit [[the TiddlyWiki discussion forum|https://talk.tiddl
 
 </div>
 
-</$upgrade-receiver>
+</$dropzone>
