@@ -57,7 +57,7 @@ mask-closable: no
 
 <%endif%>
 
-<%if [{$:/temp/upgrade-host/status}] :intersection[enlist[connecting upgrading aborted timeout]] :then[[yes]] %>
+<%if [{$:/temp/upgrade-host/status}] :intersection[enlist[connecting upgrading timeout]] :then[[yes]] %>
 
 <iframe class="tc-upgrade-frame" src=<<upgrade-url>> style="width: 100%; height: 60vh; border: none;"></iframe>
 

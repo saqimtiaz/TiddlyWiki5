@@ -46,10 +46,12 @@ window.sendWiki = function(body) {
 };
 </script>`;
 
-// Where the host page and the upgrade page are loaded from
+// Where the host page and the upgrade page are loaded from. The behaviour of the upgrade page is tested with the first pair, which is how a hosted wiki meets tiddlywiki.com
+const MAIN_PAIR = {name: "HTTP host, HTTP upgrade page on another origin", host: "otherHttp", upgrade: "http"};
+
 const PAIRS = [
+	MAIN_PAIR,
 	{name: "HTTP host, HTTP upgrade page on the same origin", host: "http", upgrade: "http"},
-	{name: "HTTP host, HTTP upgrade page on another origin", host: "otherHttp", upgrade: "http"},
 	{name: "file: host, HTTP upgrade page", host: "file", upgrade: "http"},
 	{name: "file: host, file: upgrade page", host: "file", upgrade: "file"}
 ];
@@ -218,10 +220,6 @@ function downloadButton(frame) {
 	return frame.getByRole("button",{name: "Save upgraded"});
 }
 
-function reply(page,verb) {
-	return page.evaluate((verb) => window.replyPort.postMessage({verb: verb}),verb);
-}
-
 // Click Send to host wiki and return the wiki that the host receives
 async function sendBack(page,frame) {
 	await sendButton(frame).click();
@@ -258,10 +256,11 @@ function expectUpgraded(contents) {
 	});
 }
 
-// The message that the host gets when the page gives up, and the message the page shows
-async function expectAborted(page,frame,reason,message) {
+// The page shows why it gave up, and the host is sent nothing
+async function expectAborted(page,frame,message) {
 	await expect(frame.getByText(message)).toBeVisible();
-	await expect.poll(() => page.evaluate(() => window.results)).toEqual([{verb: "UPGRADE-ABORTED", reason: reason}]);
+	await flushMessages(page);
+	expect(await page.evaluate(() => window.results)).toEqual([]);
 	await expectStopped(frame);
 }
 
@@ -272,11 +271,6 @@ async function expectStopped(frame) {
 	await expect(frame.getByRole("button",{name: "Upgrade", exact: true})).toHaveCount(0);
 	await expect(sendButton(frame)).toHaveCount(0);
 	await expect(downloadButton(frame)).toHaveCount(0);
-	await expect(cancelButton(frame)).toHaveCount(0);
-}
-
-function cancelButton(frame) {
-	return frame.locator(".tc-upgrade-wizard").getByRole("button",{name: "Cancel", exact: true});
 }
 
 PAIRS.forEach((pair) => {
@@ -298,177 +292,166 @@ PAIRS.forEach((pair) => {
 			await expect.poll(() => page.evaluate(() => window.readyCount)).toBe(1);
 		});
 
-		test("a wiki sent by the framing page is imported as if it were dropped", async ({ page, context }) => {
-			const frame = await frameUpgrade(page,pair);
-			await expect.poll(() => page.evaluate(() => window.readyCount)).toBe(1);
-			await sendWiki(page,wikis.plain);
-			await waitForPendingImport(frame);
-			const received = await readImport(frame);
-			expect(importedTitles(received)).toContain("User tiddler");
-			await expect(frame.getByText("The following tiddlers will be included in the upgrade")).toBeVisible();
-			const dropped = await dropWiki(await context.newPage(),upgradeUrls[pair.upgrade],wikis.plain);
-			expect(received).toEqual(dropped);
-			// The page said it was ready once only
-			expect(await page.evaluate(() => window.readyCount)).toBe(1);
-		});
-
-		test("an encrypted wiki asks for its password before it is imported", async ({ page, context }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.encrypted);
-			await expect(frame.locator("input[name=password]")).toBeVisible();
-			// A wrong password keeps the prompt open and imports nothing
-			await enterPassword(frame,"wrong");
-			await expect(frame.locator("input[name=password]")).toBeVisible();
-			expect(await readImport(frame)).toBeNull();
-			await enterPassword(frame,PASSWORD);
-			await waitForPendingImport(frame);
-			const received = await readImport(frame);
-			expect(importedTitles(received)).toContain("User tiddler");
-			expect(await frame.evaluate(() => window.$tw.wiki.getTiddlerText("$:/isEncrypted"))).toBe("yes");
-			const dropped = await dropWiki(await context.newPage(),upgradeUrls[pair.upgrade],wikis.encrypted,PASSWORD);
-			expect(received).toEqual(dropped);
-		});
-
-		test("a message from any window but the parent is ignored, as is one with another verb", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await page.evaluate((url) => {
-				const sibling = document.createElement("iframe");
-				sibling.src = url;
-				document.body.appendChild(sibling);
-			},hostUrls[pair.host]);
-			await expect.poll(() => page.frames().length).toBe(3);
-			const sibling = page.frames()[2];
-			await sibling.waitForLoadState();
-			await sibling.evaluate((body) => window.parent.frames[0].postMessage({verb: "UPGRADE-OPEN", body: body},"*"),withTitle(wikis.plain,"From sibling"));
-			await page.evaluate(() => {
-				window.upgradeFrame.contentWindow.postMessage({verb: "SOMETHING-ELSE", body: "text"},window.targetOrigin());
-			});
-			await flushMessages(frame);
-			expect(await readImport(frame)).toBeNull();
-			// The page still works, and nothing came from the sibling
-			await sendWiki(page,wikis.plain);
-			await waitForPendingImport(frame);
-			const titles = importedTitles(await readImport(frame));
-			expect(titles).toContain("User tiddler");
-			expect(titles).not.toContain("From sibling");
-		});
-
-		test("a framed upgrade page shows a waiting message in place of the file picker", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await expect(frame.getByText("Waiting for the TiddlyWiki file to upgrade")).toBeVisible();
-			await expect(frame.locator("input[type=file]")).toHaveCount(0);
-			await expect(frame.getByText("Drag a TiddlyWiki file here to upgrade it")).toHaveCount(0);
-		});
-
-		test("a framed upgrade page still accepts a dropped wiki", async ({ page, context }) => {
-			const frame = await frameUpgrade(page,pair);
-			await dropFile(frame,wikis.plain);
-			await waitForPendingImport(frame);
-			const received = await readImport(frame);
-			expect(importedTitles(received)).toContain("User tiddler");
-			expect(received).toEqual(await dropWiki(await context.newPage(),upgradeUrls[pair.upgrade],wikis.plain));
-		});
-
-		test("a framed upgrade page accepts one wiki only", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.plain);
-			await waitForPendingImport(frame);
-			await sendWiki(page,withTitle(wikis.plain,"Second wiki"));
-			await flushMessages(frame);
-			// Importing is asynchronous, so give it a moment to show up if it was wrongly accepted
-			await frame.evaluate(() => new Promise((resolve) => {
-				setTimeout(resolve,500);
-			}));
-			const titles = importedTitles(await readImport(frame));
-			expect(titles).toContain("User tiddler");
-			expect(titles).not.toContain("Second wiki");
-		});
-
-		test("the upgraded wiki is sent back to the host once, and the page shows that it was sent", async ({ page, context }) => {
+		test("a wiki makes the round trip", async ({ page, context }) => {
 			const frame = await frameUpgrade(page,pair);
 			await sendWiki(page,wikis.plain);
 			await upgrade(frame);
-			await expect(downloadButton(frame)).toHaveCount(0);
 			const body = await sendBack(page,frame);
-			await expect(frame.getByText("has been sent to the host wiki")).toBeVisible();
-			await expect(sendButton(frame)).toBeDisabled();
-			await expect(downloadButton(frame)).toHaveCount(0);
-			await expect(cancelButton(frame)).toHaveCount(0);
-			expect(await page.evaluate(() => window.results.length)).toBe(1);
-			expect(body).not.toContain("encryptedStoreArea\" type=");
-			expect(body).not.toContain('{"title":"$:/temp/upgrade/send-status"');
 			expectUpgraded(await openResult(await context.newPage(),body));
 		});
+	});
+});
 
-		test("an encrypted wiki is sent back encrypted with its password", async ({ page, context }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.encrypted);
-			await upgrade(frame,PASSWORD);
-			const body = await sendBack(page,frame);
-			expect(body).toContain('<pre id="encryptedStoreArea"');
-			expect(body).not.toContain('<script class="tiddlywiki-tiddler-store" type="application/json">[');
-			expect(body).not.toContain("Hello from the old wiki");
-			expectUpgraded(await openResult(await context.newPage(),body,PASSWORD));
-		});
+test.describe("the framed upgrade page",() => {
+	test("a wiki sent by the framing page is imported as if it were dropped", async ({ page, context }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await expect.poll(() => page.evaluate(() => window.readyCount)).toBe(1);
+		await sendWiki(page,wikis.plain);
+		await waitForPendingImport(frame);
+		const received = await readImport(frame);
+		expect(importedTitles(received)).toContain("User tiddler");
+		await expect(frame.getByText("The following tiddlers will be included in the upgrade")).toBeVisible();
+		const dropped = await dropWiki(await context.newPage(),upgradeUrls[MAIN_PAIR.upgrade],wikis.plain);
+		expect(received).toEqual(dropped);
+		// The page said it was ready once only
+		expect(await page.evaluate(() => window.readyCount)).toBe(1);
+	});
 
-		test("a wiki dropped on a framed page that got none from its host can only be downloaded", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await dropFile(frame,wikis.plain);
-			await upgrade(frame);
-			await expect(downloadButton(frame)).toBeVisible();
-			await expect(sendButton(frame)).toHaveCount(0);
-		});
-		test("cancelling the password prompt ends the upgrade", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.encrypted);
-			await expect(frame.locator("input[name=password]")).toBeVisible();
-			await frame.locator("form").getByRole("button",{name: "Cancel"}).click();
-			await expectAborted(page,frame,"cancelled","Upgrade cancelled");
-			expect(await readImport(frame)).toBeNull();
-		});
+	test("an encrypted wiki asks for its password before it is imported", async ({ page, context }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await sendWiki(page,wikis.encrypted);
+		await expect(frame.locator("input[name=password]")).toBeVisible();
+		// A wrong password keeps the prompt open and imports nothing
+		await enterPassword(frame,"wrong");
+		await expect(frame.locator("input[name=password]")).toBeVisible();
+		expect(await readImport(frame)).toBeNull();
+		await enterPassword(frame,PASSWORD);
+		await waitForPendingImport(frame);
+		const received = await readImport(frame);
+		expect(importedTitles(received)).toContain("User tiddler");
+		expect(await frame.evaluate(() => window.$tw.wiki.getTiddlerText("$:/isEncrypted"))).toBe("yes");
+		const dropped = await dropWiki(await context.newPage(),upgradeUrls[MAIN_PAIR.upgrade],wikis.encrypted,PASSWORD);
+		expect(received).toEqual(dropped);
+	});
 
-		test("a wrong password keeps prompting and sends nothing to the host", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.encrypted);
-			await enterPassword(frame,"wrong");
-			await expect(frame.locator("input[name=password]")).toHaveValue("");
-			await flushMessages(page);
-			expect(await page.evaluate(() => window.results)).toEqual([]);
+	test("a message from any window but the parent is ignored, as is one with another verb", async ({ page }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await page.evaluate((url) => {
+			const sibling = document.createElement("iframe");
+			sibling.src = url;
+			document.body.appendChild(sibling);
+		},hostUrls[MAIN_PAIR.host]);
+		await expect.poll(() => page.frames().length).toBe(3);
+		const sibling = page.frames()[2];
+		await sibling.waitForLoadState();
+		await sibling.evaluate((body) => window.parent.frames[0].postMessage({verb: "UPGRADE-OPEN", body: body},"*"),withTitle(wikis.plain,"From sibling"));
+		await page.evaluate(() => {
+			window.upgradeFrame.contentWindow.postMessage({verb: "SOMETHING-ELSE", body: "text"},window.targetOrigin());
 		});
+		await flushMessages(frame);
+		expect(await readImport(frame)).toBeNull();
+		// The page still works, and nothing came from the sibling
+		await sendWiki(page,wikis.plain);
+		await waitForPendingImport(frame);
+		const titles = importedTitles(await readImport(frame));
+		expect(titles).toContain("User tiddler");
+		expect(titles).not.toContain("From sibling");
+	});
 
-		test("a file that is not a wiki is reported and not imported", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,"<!doctype html><html><body><p>Not a wiki</p></body></html>");
-			await expectAborted(page,frame,"not-a-wiki","is not a TiddlyWiki file");
-			expect(await readImport(frame)).toBeNull();
-		});
+	test("a framed upgrade page shows a waiting message in place of the file picker", async ({ page }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await expect(frame.getByText("Waiting for the TiddlyWiki file to upgrade")).toBeVisible();
+		await expect(frame.locator("input[type=file]")).toHaveCount(0);
+		await expect(frame.getByText("Drag a TiddlyWiki file here to upgrade it")).toHaveCount(0);
+	});
 
-		[undefined,42,""].forEach((body) => {
-			test("an UPGRADE-OPEN with the body " + JSON.stringify(body) + " is reported", async ({ page }) => {
-				const frame = await frameUpgrade(page,pair);
-				await sendWiki(page,body);
-				await expectAborted(page,frame,"no-wiki","did not send a file");
-			});
-		});
+	test("a framed upgrade page still accepts a dropped wiki", async ({ page, context }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await dropFile(frame,wikis.plain);
+		await waitForPendingImport(frame);
+		const received = await readImport(frame);
+		expect(importedTitles(received)).toContain("User tiddler");
+		expect(received).toEqual(await dropWiki(await context.newPage(),upgradeUrls[MAIN_PAIR.upgrade],wikis.plain));
+	});
 
-		test("the Cancel button ends the upgrade", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			// There is nothing to cancel before a wiki arrives
-			await expect(cancelButton(frame)).toHaveCount(0);
-			await sendWiki(page,wikis.plain);
-			await waitForPendingImport(frame);
-			await cancelButton(frame).click();
-			await expectAborted(page,frame,"cancelled","Upgrade cancelled");
-		});
+	test("a framed upgrade page accepts one wiki only", async ({ page }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await sendWiki(page,wikis.plain);
+		await waitForPendingImport(frame);
+		await sendWiki(page,withTitle(wikis.plain,"Second wiki"));
+		await flushMessages(frame);
+		// Importing is asynchronous, so give it a moment to show up if it was wrongly accepted
+		await frame.evaluate(() => new Promise((resolve) => {
+			setTimeout(resolve,500);
+		}));
+		const titles = importedTitles(await readImport(frame));
+		expect(titles).toContain("User tiddler");
+		expect(titles).not.toContain("Second wiki");
+	});
 
-		test("the host can cancel while the password is asked for", async ({ page }) => {
-			const frame = await frameUpgrade(page,pair);
-			await sendWiki(page,wikis.encrypted);
-			await expect(frame.locator("input[name=password]")).toBeVisible();
-			await reply(page,"UPGRADE-CLOSE");
-			await expect(frame.getByText("The host wiki cancelled the upgrade")).toBeVisible();
-			await expectStopped(frame);
-			expect(await page.evaluate(() => window.results)).toEqual([]);
+	test("the upgraded wiki is sent back to the host once, and the page shows that it was sent", async ({ page, context }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await sendWiki(page,wikis.plain);
+		await upgrade(frame);
+		await expect(downloadButton(frame)).toHaveCount(0);
+		const body = await sendBack(page,frame);
+		await expect(frame.getByText("has been sent to the host wiki")).toBeVisible();
+		await expect(sendButton(frame)).toBeDisabled();
+		await expect(downloadButton(frame)).toHaveCount(0);
+		expect(await page.evaluate(() => window.results.length)).toBe(1);
+		expect(body).not.toContain("encryptedStoreArea\" type=");
+		expect(body).not.toContain('{"title":"$:/temp/upgrade/send-status"');
+		expectUpgraded(await openResult(await context.newPage(),body));
+	});
+
+	test("an encrypted wiki is sent back encrypted with its password", async ({ page, context }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await sendWiki(page,wikis.encrypted);
+		await upgrade(frame,PASSWORD);
+		const body = await sendBack(page,frame);
+		expect(body).toContain('<pre id="encryptedStoreArea"');
+		expect(body).not.toContain('<script class="tiddlywiki-tiddler-store" type="application/json">[');
+		expect(body).not.toContain("Hello from the old wiki");
+		expectUpgraded(await openResult(await context.newPage(),body,PASSWORD));
+	});
+
+	test("a wiki dropped on a framed page that got none from its host can only be downloaded", async ({ page }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await dropFile(frame,wikis.plain);
+		await upgrade(frame);
+		await expect(downloadButton(frame)).toBeVisible();
+		await expect(sendButton(frame)).toHaveCount(0);
+	});
+	test("cancelling the password prompt ends the upgrade", async ({ page }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await sendWiki(page,wikis.encrypted);
+		await expect(frame.locator("input[name=password]")).toBeVisible();
+		await frame.locator("form").getByRole("button",{name: "Cancel"}).click();
+		await expectAborted(page,frame,"Upgrade cancelled");
+		expect(await readImport(frame)).toBeNull();
+	});
+
+	test("a wrong password keeps prompting and sends nothing to the host", async ({ page }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await sendWiki(page,wikis.encrypted);
+		await enterPassword(frame,"wrong");
+		await expect(frame.locator("input[name=password]")).toHaveValue("");
+		await flushMessages(page);
+		expect(await page.evaluate(() => window.results)).toEqual([]);
+	});
+
+	test("a file that is not a wiki is reported and not imported", async ({ page }) => {
+		const frame = await frameUpgrade(page,MAIN_PAIR);
+		await sendWiki(page,"<!doctype html><html><body><p>Not a wiki</p></body></html>");
+		await expectAborted(page,frame,"is not a TiddlyWiki file");
+		expect(await readImport(frame)).toBeNull();
+	});
+
+	[undefined,42,""].forEach((body) => {
+		test("an UPGRADE-OPEN with the body " + JSON.stringify(body) + " is reported", async ({ page }) => {
+			const frame = await frameUpgrade(page,MAIN_PAIR);
+			await sendWiki(page,body);
+			await expectAborted(page,frame,"is not a TiddlyWiki file");
 		});
 	});
 });

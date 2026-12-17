@@ -3,7 +3,7 @@ title: $:/plugins/tiddlywiki/upgrade/sender.js
 type: application/javascript
 module-type: startup
 
-Startup module that sends the upgraded wiki, or the reason there will be none, back to the window that sent the original
+Startup module that sends the upgraded wiki back to the window that sent the original
 
 \*/
 
@@ -15,12 +15,7 @@ exports.platforms = ["browser"];
 exports.after = ["startup"];
 exports.synchronous = true;
 
-var RESULT_VERB = "UPGRADE-RESULT",
-	CLOSE_VERB = "UPGRADE-CLOSE",
-	ABORTED_VERB = "UPGRADE-ABORTED";
-
-// States in which the upgrade has ended without a result
-var ABORTED_STATES = ["cancelled","host-cancelled","not-a-wiki","no-wiki"];
+var RESULT_VERB = "UPGRADE-RESULT";
 
 /*
 Manage the sending of the upgraded wiki. Options include:
@@ -32,10 +27,8 @@ The state tiddler holds one of:
 * "none": there is no port to reply on
 * "ready": the upgraded wiki can be sent
 * "sent": the upgraded wiki has been sent, which ends the upgrade
-* "cancelled": the user cancelled the upgrade
-* "host-cancelled": the host cancelled the upgrade
-* "not-a-wiki": the file sent by the host is not a TiddlyWiki
-* "no-wiki": the host did not send a file
+* "cancelled": the user cancelled the password prompt
+* "not-a-wiki": the host did not send a TiddlyWiki file
 */
 function UpgradeSender(options) {
 	options = options || {};
@@ -63,12 +56,8 @@ UpgradeSender.prototype.setStatus = function(status) {
 Set the port on which to send the upgraded wiki
 */
 UpgradeSender.prototype.openReplyPort = function(port) {
-	var self = this;
-	this.port = new $tw.utils.BrowserMessagingPort(port,{
-		[CLOSE_VERB]: function() {
-			self.abort("host-cancelled");
-		}
-	});
+	// Nothing is received on the port
+	this.port = new $tw.utils.BrowserMessagingPort(port,{});
 	this.setStatus("ready");
 };
 
@@ -85,34 +74,19 @@ UpgradeSender.prototype.send = function(template) {
 	this.setStatus("sent");
 };
 
-UpgradeSender.prototype.isAborted = function() {
-	return ABORTED_STATES.indexOf(this.status) !== -1;
-};
-
 /*
-End the upgrade without a result, and tell the host unless it was the host that cancelled. The reason is one of the aborted states
+End the upgrade without a result. The reason is "cancelled" or "not-a-wiki". The host is not told
 */
 UpgradeSender.prototype.abort = function(reason) {
-	if(this.isAborted() || this.status === "sent") {
-		return;
-	}
 	if(this.port) {
-		this.port.close(reason === "host-cancelled" ? null : {verb: ABORTED_VERB, reason: reason});
+		this.port.close();
 	}
 	this.setStatus(reason);
-	// Remove any password prompt that is still waiting for the file
-	var passwordPrompt = $tw.passwordPrompt;
-	$tw.utils.each(passwordPrompt.passwordPrompts.slice(0),function(promptInfo) {
-		passwordPrompt.removePrompt(promptInfo);
-	});
 };
 
 exports.startup = function() {
 	$tw.upgradeSender = new UpgradeSender();
 	$tw.rootWidget.addEventListener("tm-upgrade-send-wiki",function(event) {
 		$tw.upgradeSender.send(event.param);
-	});
-	$tw.rootWidget.addEventListener("tm-upgrade-cancel",function() {
-		$tw.upgradeSender.abort("cancelled");
 	});
 };

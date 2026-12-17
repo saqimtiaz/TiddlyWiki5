@@ -88,17 +88,13 @@ UpgradeReceiverWidget.prototype.handleOpen = function(data,event) {
 		$tw.upgradeSender.openReplyPort(event.ports[0]);
 	}
 	if(typeof data.body !== "string" || !data.body) {
-		$tw.upgradeSender.abort("no-wiki");
+		$tw.upgradeSender.abort("not-a-wiki");
 		return;
 	}
 	// Read the wiki as a file, so that it is imported in the same way as a dropped file
 	var file = new File([data.body],FILENAME,{type: "text/html"});
 	this.wiki.readFiles([file],{
 		callback: function(tiddlerFieldsArray) {
-			// The host may have cancelled while the file was being read
-			if($tw.upgradeSender.isAborted()) {
-				return;
-			}
 			if(!isWiki(tiddlerFieldsArray)) {
 				$tw.upgradeSender.abort("not-a-wiki");
 				return;

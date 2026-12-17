@@ -16,17 +16,9 @@ tags: $:/tags/AboveStory
 
 Upgrade cancelled
 
-<%elseif [{$:/temp/upgrade/send-status}match[host-cancelled]] %>
-
-The host wiki cancelled the upgrade
-
 <%elseif [{$:/temp/upgrade/send-status}match[not-a-wiki]] %>
 
 The file sent by the host wiki is not a ~TiddlyWiki file
-
-<%elseif [{$:/temp/upgrade/send-status}match[no-wiki]] %>
-
-The host wiki did not send a file to upgrade
 
 <%else%>
 
@@ -103,12 +95,6 @@ Close this browser window to prevent others from being able to access your data.
 For help and support, visit [[the TiddlyWiki discussion forum|https://talk.tiddlywiki.org]].
 
 </$reveal>
-
-<%if [{$:/temp/upgrade/send-status}match[ready]] %>
-
-<$button message="tm-upgrade-cancel">Cancel</$button>
-
-<%endif%>
 
 <%endif%>
 

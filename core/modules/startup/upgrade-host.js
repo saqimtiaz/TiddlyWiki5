@@ -33,7 +33,6 @@ One attempt at upgrading the wiki. The state tiddler holds one of:
 * "valid": the upgraded wiki has passed the checks, and is waiting for the user to save it
 * "saved": a saver has taken the upgraded wiki, whether it overwrote this file or downloaded a new one
 * "not-a-wiki", "older" or "not-encrypted": the upgraded wiki has been rejected
-* "aborted": the upgrade page ended the upgrade
 * "timeout": the upgrade page did not say that it was ready
 * "invalid-url": the upgrade page address is not an HTTP or HTTPS address
 * "unsupported": this wiki is not a single file wiki
@@ -143,11 +142,6 @@ UpgradeHost.prototype.sendWiki = function(target) {
 			// A result that is rejected is not kept, so there is nothing to save
 			self.result = reason ? null : data.body;
 			self.finish(reason || "valid");
-		},
-		"UPGRADE-ABORTED": function() {
-			if(self.status === "upgrading") {
-				self.finish("aborted");
-			}
 		}
 	});
 	// The browser only delivers the wiki if the frame still has the origin of the upgrade page
@@ -185,12 +179,12 @@ UpgradeHost.prototype.finish = function(status) {
 };
 
 /*
-Tell the upgrade page that the upgrade is over, if it still expects to hear from this wiki
+End the upgrade when the modal is closed
 */
 UpgradeHost.prototype.close = function() {
 	this.stopListening();
 	if(this.port) {
-		this.port.close({verb: "UPGRADE-CLOSE"});
+		this.port.close();
 		this.port = null;
 	}
 	this.status = "closed";

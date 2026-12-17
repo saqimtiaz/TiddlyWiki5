@@ -252,26 +252,8 @@ function sendResults(frame,bodies) {
 	},bodies);
 }
 
-// Record what the host sends to the upgrade page
-function recordSent(page) {
-	return page.evaluate(() => {
-		const prototype = window.$tw.utils.BrowserMessagingPort.prototype,
-			send = prototype.send;
-		window.sent = [];
-		prototype.send = function(message) {
-			window.sent.push(message.verb);
-			send.call(this,message);
-		};
-	});
-}
-
-function sent(page) {
-	return page.evaluate(() => window.sent);
-}
-
 async function startWithFakePage(page,url) {
 	await loadDavHost(page,origin + url);
-	await recordSent(page);
 	await startAndConfirm(page,origin + "/fake.html");
 	return fakeFrame(page);
 }
@@ -289,7 +271,6 @@ test("a saver error is shown as usual, and saving can be tried again", async ({ 
 	await saveButton(page).click();
 	await expect.poll(() => messages.length).toBe(2);
 	expect(await status(page)).toBe("valid");
-	expect(await sent(page)).toEqual([]);
 });
 
 test("changes made during the upgrade do not stop the upgraded wiki being saved", async ({ page }) => {
@@ -302,7 +283,6 @@ test("changes made during the upgrade do not stop the upgraded wiki being saved"
 	await saveButton(page).click();
 	await expect.poll(() => status(page)).toBe("saved");
 	expect(written.get(url).toString("utf8")).toBe(fakeWiki("99.0.0"));
-	expect(await sent(page)).toEqual([]);
 });
 
 const PLAIN_STORE = "<script class=\"tiddlywiki-tiddler-store\" type=\"application/json\">[]<\/script>";
@@ -317,7 +297,6 @@ function fakeWiki(version) {
 ].forEach((bad) => {
 	test(bad.name + " is rejected and not offered for saving, and only one result is accepted", async ({ page }) => {
 		await loadHost(page,origin + "/plain.html");
-		await recordSent(page);
 		await startAndConfirm(page,origin + "/fake.html");
 		const frame = await fakeFrame(page);
 		await sendResults(frame,[bad.body,fakeWiki("99.0.0")]);
@@ -327,7 +306,6 @@ function fakeWiki(version) {
 		await expect(saveButton(page)).toHaveCount(0);
 		await page.waitForTimeout(300);
 		expect(await status(page)).toBe(bad.reason);
-		expect(await sent(page)).toEqual([]);
 	});
 });
 
@@ -338,26 +316,6 @@ test("a plain result for an encrypted wiki is rejected", async ({ page }) => {
 	await sendResults(frame,[fakeWiki("99.0.0")]);
 	await expect.poll(() => status(page)).toBe("not-encrypted");
 	await expect(saveButton(page)).toHaveCount(0);
-});
-
-test("closing the modal tells the upgrade page, and another upgrade can start", async ({ page }) => {
-	await loadHost(page,origin + "/plain.html");
-	await startAndConfirm(page,origin + "/fake.html");
-	const frame = await fakeFrame(page);
-	// The frame is removed, so it passes on to the host page what it is told
-	await page.evaluate(() => {
-		window.told = [];
-		window.addEventListener("message",(event) => window.told.push(event.data));
-	});
-	await frame.evaluate(() => {
-		window.port.onmessage = (event) => window.parent.postMessage(event.data.verb,"*");
-	});
-	await page.locator(".tc-modal-footer").getByRole("button",{name: "Close"}).click();
-	await expect.poll(() => page.evaluate(() => window.told)).toContain("UPGRADE-CLOSE");
-	await expect(page.locator(".tc-modal")).toHaveCount(0);
-	expect(await status(page)).toBeUndefined();
-	await startAndConfirm(page,origin + "/fake.html");
-	await fakeFrame(page);
 });
 
 test("an upgrade page at another origin than its address gets no wiki", async ({ page }) => {
@@ -458,14 +416,6 @@ test("an upgrade started from the Upgrade tab can be completed", async ({ page }
 		await confirmUpgrade(page);
 		await sendResults(await fakeFrame(page),["<html></html>"]);
 		await expect.poll(() => status(page)).toBe("not-a-wiki");
-	}},
-	{step: "after the upgrade page gives up", page: "/fake.html", reach: async (page) => {
-		await confirmUpgrade(page);
-		const frame = await fakeFrame(page);
-		await frame.evaluate(() => {
-			setTimeout(() => window.port.postMessage({verb: "UPGRADE-ABORTED", reason: "cancelled"}),50);
-		});
-		await expect.poll(() => status(page)).toBe("aborted");
 	}},
 	{step: "after a timeout", page: "/silent.html", reach: async (page) => {
 		await confirmUpgrade(page);
