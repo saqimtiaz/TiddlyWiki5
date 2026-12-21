@@ -34,7 +34,8 @@ async function open(page, file) {
 	const errors = [];
 	page.on("pageerror", (error) => errors.push("pageerror: " + error.message));
 	page.on("console", (message) => {
-		if(message.type() === "error") {
+		// Edge asks for the favicon.ico named in the page head, which these test wikis do not have
+		if(message.type() === "error" && !message.location().url.endsWith("/favicon.ico")) {
 			errors.push("console: " + message.text());
 		}
 	});
