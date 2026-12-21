@@ -1,20 +1,34 @@
 title: $:/core/templates/store.area.template.html
 
 \whitespace trim
+\define compressedStoreEffectiveFilter()
+[subfilter<saveTiddlerFilter>] :intersection[subfilter{$:/config/CompressedStoreFilter}] -[[$:/boot/boot.css]] -[[$:/boot/boot.js]] -[[$:/boot/bootprefix.js]] -[is[system]type[application/javascript]library[yes]]
+\end
 <!-- Unencrypted -->
 <$list filter="[[$:/isEncrypted]get[text]else[no]match[no]]">
     <$list filter="[[storeAreaFormat]is[variable]getvariable[]else[json]match[json]]">
-        <!-- New-style JSON store area, with an old-style store area for compatibility with v5.1.x tooling -->
-        `<script class="tiddlywiki-tiddler-store" type="application/json">[`
-            <$let newline={{{ [charcode[10]] }}} join=`,$(newline)$`>
-                <$text text=<<newline>>/>
-                <$list filter=<<saveTiddlerFilter>> join=<<join>> template="$:/core/templates/html-json-tiddler"/>
-                <$list filter="[subfilter<skinnySaveTiddlerFilter>]"  template="$:/core/templates/html-json-skinny-tiddler"/>
-                <$text text=<<newline>>/>
-            </$let>
-        `]</script>`
-        `<div id="storeArea" style="display:none;">`
-        `</div>`
+        <!--
+            The tiddlers selected by $:/config/CompressedStoreFilter (empty by default, which disables the feature) are taken out of the plain store area
+            and written, gzipped and base64 encoded, to a separate compressed store area after it.
+            They can only be tiddlers that would otherwise be saved, and the boot kernel is never selected.
+        -->
+        <$let compressedStoreFilter={{{ [{$:/config/CompressedStoreFilter}trim[]!match[]then<compressedStoreEffectiveFilter>] }}}>
+            <!-- New-style JSON store area, with an old-style store area for compatibility with v5.1.x tooling -->
+            `<script class="tiddlywiki-tiddler-store" type="application/json">[`
+                <$let newline={{{ [charcode[10]] }}} join=`,$(newline)$`>
+                    <$text text=<<newline>>/>
+                    <$list filter="[subfilter<saveTiddlerFilter>] -[subfilter<compressedStoreFilter>]" join=<<join>> template="$:/core/templates/html-json-tiddler"/>
+                    <$list filter="[subfilter<skinnySaveTiddlerFilter>]"  template="$:/core/templates/html-json-skinny-tiddler"/>
+                    <$text text=<<newline>>/>
+                </$let>
+            `]</script>`
+            `<div id="storeArea" style="display:none;">`
+            `</div>`
+            <!-- Compressed store area. Only written when the filter selects at least one tiddler -->
+            <$list filter="[subfilter<compressedStoreFilter>count[]!match[0]]" variable="compressedCount">
+                `<script class="tiddlywiki-tiddler-store-compressed" type="application/x-tiddlywiki-compressed-store" data-encoding="gzip+base64" data-count="`<$text text=<<compressedCount>>/>`">`<$compressstore filter=<<compressedStoreFilter>>/>`</script>`
+            </$list>
+        </$let>
     </$list>
     <$list filter="[[storeAreaFormat]is[variable]getvariable[]else[json]match[div]]">
         <!-- Old-style DIV/PRE-based store area -->

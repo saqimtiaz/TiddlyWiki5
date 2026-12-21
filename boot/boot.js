@@ -455,6 +455,129 @@ $tw.utils.parseJSONSafe = function(text,defaultJSON) {
 };
 
 /*
+Convert a base64 string to a Uint8Array
+*/
+$tw.utils.base64ToBytes = function(base64) {
+	if($tw.node) {
+		var buffer = Buffer.from(base64,"base64");
+		return new Uint8Array(buffer.buffer,buffer.byteOffset,buffer.length);
+	}
+	var binary = window.atob(base64),
+		length = binary.length,
+		bytes = new Uint8Array(length);
+	for(var index = 0; index < length; index++) {
+		bytes[index] = binary.charCodeAt(index);
+	}
+	return bytes;
+};
+
+/*
+Convert a Uint8Array to a base64 string (without line breaks)
+*/
+$tw.utils.bytesToBase64 = function(bytes) {
+	if($tw.node) {
+		return Buffer.from(bytes.buffer,bytes.byteOffset,bytes.length).toString("base64");
+	}
+	// Convert in chunks to avoid exceeding the maximum number of function arguments
+	var chunks = [],
+		chunkSize = 0x8000;
+	for(var index = 0; index < bytes.length; index += chunkSize) {
+		chunks.push(String.fromCharCode.apply(null,bytes.subarray(index,index + chunkSize)));
+	}
+	return window.btoa(chunks.join(""));
+};
+
+/*
+CRC-32 (the checksum used in the gzip trailer) of a Uint8Array, as an unsigned integer
+*/
+var crc32Table;
+$tw.utils.crc32 = function(bytes) {
+	if(!crc32Table) {
+		crc32Table = new Int32Array(256);
+		for(var n = 0; n < 256; n++) {
+			var c = n;
+			for(var k = 0; k < 8; k++) {
+				c = (c & 1) ? ((c >>> 1) ^ 0xEDB88320) : (c >>> 1);
+			}
+			crc32Table[n] = c;
+		}
+	}
+	var crc = -1;
+	for(var index = 0; index < bytes.length; index++) {
+		crc = crc32Table[(crc ^ bytes[index]) & 0xff] ^ (crc >>> 8);
+	}
+	return (crc ^ -1) >>> 0;
+};
+
+/*
+Synchronously decompress gzip data from a Uint8Array to a Uint8Array. Throws if the data is not valid gzip or is damaged.
+Node uses zlib; the browser uses the inflate library shipped in the bootstrap as $:/library/fflate-inflate.js. That library does not
+check the checksum in the gzip trailer, so it is checked here: without it, damage inside the compressed data could go unnoticed
+*/
+$tw.utils.gunzipSync = function(bytes) {
+	if($tw.node) {
+		var result = require("zlib").gunzipSync(bytes);
+		return new Uint8Array(result.buffer,result.byteOffset,result.length);
+	}
+	if(!window.tiddlywikiInflate) {
+		throw new Error("Inflate library not available");
+	}
+	var output = window.tiddlywikiInflate.gunzipSync(bytes),
+		end = bytes.length,
+		expectedCrc = ((bytes[end - 8] | (bytes[end - 7] << 8) | (bytes[end - 6] << 16) | (bytes[end - 5] << 24)) >>> 0),
+		expectedSize = ((bytes[end - 4] | (bytes[end - 3] << 8) | (bytes[end - 2] << 16) | (bytes[end - 1] << 24)) >>> 0);
+	if(output.length >>> 0 !== expectedSize || $tw.utils.crc32(output) !== expectedCrc) {
+		throw new Error("checksum mismatch, the data is damaged");
+	}
+	return output;
+};
+
+/*
+Decode the contents of a compressed store area: base64 encoded gzip data holding a JSON array of tiddler field objects.
+Returns the array. Throws an Error with a readable message if the data is damaged or is not what was expected.
+	base64: the text content of the compressed store element (whitespace is ignored)
+	attributes: optional object with the "encoding" and "count" attributes of the element, which are checked if present
+*/
+$tw.utils.decodeCompressedStore = function(base64,attributes) {
+	attributes = attributes || {};
+	if(attributes.encoding && attributes.encoding !== "gzip+base64") {
+		throw new Error("unsupported encoding \"" + attributes.encoding + "\"");
+	}
+	var bytes,
+		text,
+		tiddlers;
+	try {
+		bytes = $tw.utils.base64ToBytes(base64.replace(/\s+/g,""));
+	} catch(e) {
+		throw new Error("the data is not valid base64");
+	}
+	try {
+		var unzipped = $tw.utils.gunzipSync(bytes);
+		text = $tw.node ? Buffer.from(unzipped.buffer,unzipped.byteOffset,unzipped.length).toString("utf8") : new TextDecoder("utf-8").decode(unzipped);
+	} catch(e) {
+		throw new Error("the data could not be decompressed (" + (e && e.message ? e.message : e) + ")");
+	}
+	try {
+		tiddlers = JSON.parse(text);
+	} catch(e) {
+		throw new Error("the decompressed data is not valid JSON");
+	}
+	if(!Array.isArray(tiddlers)) {
+		throw new Error("the decompressed data is not a list of tiddlers");
+	}
+	for(var index = 0; index < tiddlers.length; index++) {
+		var fields = tiddlers[index];
+		if(!fields || typeof fields !== "object" || typeof fields.title !== "string" || fields.title === "") {
+			throw new Error("tiddler " + (index + 1) + " has no title");
+		}
+	}
+	if(attributes.count !== undefined && attributes.count !== null && attributes.count !== "" && parseInt(attributes.count,10) !== tiddlers.length) {
+		throw new Error("expected " + attributes.count + " tiddlers but found " + tiddlers.length);
+	}
+	return tiddlers;
+};
+
+/*
 Resolves a source filepath delimited with `/` relative to a specified absolute root filepath.
 In relative paths, the special folder name `..` refers to immediate parent directory, and the
 name `.` refers to the current directory
@@ -1925,6 +2048,19 @@ $tw.modules.define("$:/boot/tiddlerdeserializer/dom","tiddlerdeserializer",{
 });
 
 $tw.loadTiddlersBrowser = function() {
+	// Compressed store areas (gzipped, base64 encoded JSON) are loaded first so that tiddlers in the plain store areas win if a title is in both
+	var compressedErrors = [],
+		compressedNodes = document.querySelectorAll("script.tiddlywiki-tiddler-store-compressed");
+	for(var c=0; c<compressedNodes.length; c++) {
+		try {
+			$tw.wiki.addTiddlers($tw.utils.decodeCompressedStore(compressedNodes[c].textContent,{
+				encoding: compressedNodes[c].getAttribute("data-encoding"),
+				count: compressedNodes[c].getAttribute("data-count")
+			}));
+		} catch(e) {
+			compressedErrors.push(e.message || String(e));
+		}
+	}
 	// In the browser, we load tiddlers from certain elements
 	var containerSelectors = [
 		// IDs for old-style v5.1.x tiddler stores
@@ -1943,6 +2079,13 @@ $tw.loadTiddlersBrowser = function() {
 		for(var n=0; n<nodes.length; n++) {
 			$tw.wiki.addTiddlers($tw.wiki.deserializeTiddlers("(DOM)",nodes[n]));
 		}
+	}
+	// A damaged compressed store area means the core plugin is missing, so TiddlyWiki cannot start. The plain tiddlers have
+	// been loaded above so that the download button in the error message (shown by the window.onerror handler) can still recover them
+	if(compressedErrors.length > 0) {
+		throw new Error("Cannot read the compressed store area of this file (" + compressedErrors.join("; ") + "). " +
+			"The plugins stored in it, including the TiddlyWiki core, are unavailable, so TiddlyWiki cannot start. " +
+			"Your own tiddlers can still be saved with the download button above.");
 	}
 };
 

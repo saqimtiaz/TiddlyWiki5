@@ -1,0 +1,14 @@
+{
+	"tiddlers": [
+		{
+			"file": "fflate-deflate.js",
+			"fields": {
+				"type": "application/javascript",
+				"title": "$:/core/modules/utils/fflate/fflate-deflate.js",
+				"module-type": "library"
+			},
+			"prefix": "(function(Math) {\n",
+			"suffix": "\nexports.gzipSync = twFflateDeflate.gzipSync;\n}).call(exports,Math);\n"
+		}
+	]
+}

@@ -1,0 +1,3 @@
+title: $:/config/CompressedStoreFilter
+description: Tiddlers to store gzip-compressed in a separate area of the saved HTML file. Leave empty to disable.
+

@@ -29,8 +29,10 @@ export default defineConfig([{
     ignores: [
         // Ignore "third party" code whose style we will not change.
         "boot/sjcl.js",
+        "boot/fflate-inflate.js",
         "core/modules/utils/base64-utf8/base64-utf8.module.js",
         "core/modules/utils/base64-utf8/base64-utf8.module.min.js",
+        "core/modules/utils/fflate/fflate-deflate.js",
         "core/modules/utils/diff-match-patch/diff_match_patch.js",
         "core/modules/utils/diff-match-patch/diff_match_patch_uncompressed.js",
         "core/modules/utils/dom/csscolorparser.js",

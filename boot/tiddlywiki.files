@@ -11,6 +11,16 @@
 			"suffix": "\n})(function (_,defined){window.sjcl = defined()})\n"
 		},
 		{
+			"file": "fflate-inflate.js",
+			"fields": {
+				"title": "$:/library/fflate-inflate.js",
+				"type": "application/javascript",
+				"library": "yes"
+			},
+			"prefix": "(function() {\n",
+			"suffix": "\nif(typeof window !== \"undefined\") {\n\twindow.tiddlywikiInflate = twFflateInflate;\n}\n})();\n"
+		},
+		{
 			"file": "boot.js",
 			"fields": {
 				"title": "$:/boot/boot.js",
