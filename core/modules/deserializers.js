@@ -45,6 +45,9 @@ Parse an HTML file into tiddlers. There are three possibilities:
 */
 exports["text/html"] = function(text,fields) {
 	var results = [];
+	// Check for compressed store areas. They are read first so that, as when booting in the browser, a tiddler in a plain store area wins if a title is in both
+	var compressedResults = deserializeCompressedStoreAreas(text),
+		haveHadCompressedStoreArea = compressedResults !== null;
 	// Check if we've got an old-style store area
 	var storeAreaMarkerRegExp = /<div id=["']?storeArea['"]?( style=["']?display:none;["']?)?>/gi,
 		storeAreaMatch = storeAreaMarkerRegExp.exec(text);
@@ -60,9 +63,9 @@ exports["text/html"] = function(text,fields) {
 		results.push.apply(results,deserializeNewStoreArea(text,newStoreAreaMarkerRegExp.lastIndex,newStoreAreaMatch[1],fields));
 		newStoreAreaMatch = newStoreAreaMarkerRegExp.exec(text);
 	}
-	// Return if we had either an old-style or a new-style store area
-	if(storeAreaMatch || haveHadNewStoreArea) {
-		return results;
+	// Return if we had an old-style, a new-style or a compressed store area
+	if(storeAreaMatch || haveHadNewStoreArea || haveHadCompressedStoreArea) {
+		return haveHadCompressedStoreArea ? compressedResults.concat(results) : results;
 	}
 	// Otherwise, check whether we've got an encrypted file
 	var encryptedStoreArea = $tw.utils.extractEncryptedStoreArea(text);
@@ -83,6 +86,53 @@ function deserializeHtmlFile(text,fields) {
 	result.text = text;
 	result.type = "text/html";
 	return [result];
+}
+
+/*
+Extract the tiddlers from any compressed store areas (<script class="tiddlywiki-tiddler-store-compressed" data-encoding="gzip+base64" data-count="N">).
+Returns null if there are none, otherwise an array of tiddler fields. As with the application/json deserializer, a damaged
+block does not throw: it adds a tiddler titled "Compressed store error: ..." so that the problem is visible in the import list
+and the tiddlers from the other store areas can still be imported. The codec is defined in the boot kernel so it is available
+here both in Node and in the browser
+*/
+function deserializeCompressedStoreAreas(text) {
+	// The class can be anywhere among the attributes, as with the script.tiddlywiki-tiddler-store-compressed selector the browser uses when booting
+	var markerRegExp = /<script((?:\s[^>]*?)?\sclass=["']tiddlywiki-tiddler-store-compressed["'][^>]*)>/gi,
+		endOfScriptRegExp = /<\/script>/gi,
+		results = null,
+		match = markerRegExp.exec(text);
+	function getAttribute(attributes,name) {
+		var attributeMatch = new RegExp("(?:^|\\s)" + name + "=[\"']([^\"']*)[\"']","i").exec(attributes);
+		return attributeMatch ? attributeMatch[1] : undefined;
+	}
+	function reportError(message) {
+		results.push({
+			title: "Compressed store error: " + message,
+			text: ""
+		});
+	}
+	while(match) {
+		results = results || [];
+		endOfScriptRegExp.lastIndex = markerRegExp.lastIndex;
+		var endMatch = endOfScriptRegExp.exec(text);
+		if(endMatch) {
+			try {
+				results.push.apply(results,$tw.utils.decodeCompressedStore(text.substring(markerRegExp.lastIndex,endMatch.index),{
+					encoding: getAttribute(match[1],"data-encoding"),
+					count: getAttribute(match[1],"data-count")
+				}));
+			} catch(e) {
+				reportError(e && e.message ? e.message : String(e));
+			}
+			// Continue after the end of this block
+			markerRegExp.lastIndex = endOfScriptRegExp.lastIndex;
+		} else {
+			reportError("the compressed store area is not closed, the file may be truncated");
+			break;
+		}
+		match = markerRegExp.exec(text);
+	}
+	return results;
 }
 
 function deserializeNewStoreArea(text,storeAreaEnd,type,fields) {
