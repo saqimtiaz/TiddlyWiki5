@@ -1,110 +1,88 @@
 #!/usr/bin/env node
 /*
-Measure how much the compressed store area adds to saving a single file wiki in the browser.
+Measure how long saving a single file wiki takes in the browser, by timing $tw.saverHandler.saveWiki(), which renders
+the save template and hands the result to the download saver.
 
-Builds the empty edition with and without compression, then times $tw.saverHandler.saveWiki(), which renders the
-save template and hands the result to the download saver.
+	S1: first save after load, nothing changed
+	S2: repeat save, nothing changed
+	S3: save after changing the smallest plugin, theme or language
+	S4: save after changing the largest one
 
-Usage: node bin/measure-save-time.js [--large dir] [--copies 0,5,20] [--pages n] [--repeats n]
+Usage: node bin/measure-save-time.js [--large dir] [--payloads empty,full,full+5,full+20] [--also label=dir] [--pages n] [--repeats n]
 
-With --large, times the files that bin/measure-large-payload.js built in that directory, for each number of copies
-(or those given by --copies). Fewer pages and repeats are used by default, as large files take much longer.
+Build the files first with bin/measure-large-payload.js. See bin/measure-common.js for --also.
 Needs the playwright package. Set CHROMIUM_PATH to use a particular Chromium binary.
 */
 /* eslint-disable no-await-in-loop -- measurements must run one at a time */
 "use strict";
 
-const { chromium } = require("playwright");
-const { execFileSync } = require("child_process");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { pathToFileURL } = require("url");
+const { option, getPayloads, openWiki, launch, report } = require("./measure-common");
 
-const root = path.resolve(__dirname,"..");
-function option(name,fallback) {
-	const index = process.argv.indexOf("--" + name);
-	return index === -1 ? fallback : process.argv[index + 1];
-}
+const PAGES = Number(option("pages",5)),
+	REPEATS = Number(option("repeats",3));
 
-const largeDir = option("large",""),
-	PAGES = Number(option("pages",largeDir ? 3 : 7)),
-	REPEATS = Number(option("repeats",largeDir ? 3 : 7));
-
-function build(workDir,name,filter) {
-	const dir = path.join(workDir,name);
-	fs.mkdirSync(path.join(dir,"tiddlers"),{recursive: true});
-	fs.copyFileSync(path.join(root,"editions","empty","tiddlywiki.info"),path.join(dir,"tiddlywiki.info"));
-	fs.writeFileSync(path.join(dir,"tiddlers","config.tid"),"title: $:/config/CompressedStoreFilter\n\n" + filter + "\n");
-	execFileSync(process.execPath,[path.join(root,"tiddlywiki.js"),dir,"--output",path.join(dir,"output"),"--build","empty"],{stdio: "pipe"});
-	return path.join(dir,"output","empty.html");
-}
-
-const median = (values) => values.slice().sort((a,b) => a - b)[Math.floor(values.length / 2)];
-
-// Time the saves of a plain and a compressed build of the same wiki, and print the medians
-async function measure(browser,files) {
-	const first = {plain: [], compressed: []}, repeat = {plain: [], compressed: []};
-	// Alternate between the two files, so that drift on the machine affects both alike
-	for(let i = 0; i < PAGES; i++) {
-		for(const name of Object.keys(files)) {
-			const page = await browser.newPage({acceptDownloads: false});
-			await page.goto(pathToFileURL(files[name]).href,{timeout: 180000});
-			await page.locator(".tc-site-title").waitFor({timeout: 180000});
-			const times = await page.evaluate(async (count) => {
-				const result = [];
-				for(let n = 0; n < count; n++) {
-					const start = performance.now();
-					if(!$tw.saverHandler.saveWiki()) {
-						throw new Error("Nothing saved the wiki");
-					}
-					result.push(performance.now() - start);
-					await new Promise((resolve) => {
-						setTimeout(resolve,50);
-					});
-				}
-				return result;
-			},REPEATS + 1);
-			first[name].push(times[0]);
-			repeat[name].push(...times.slice(1));
-			await page.close();
+// Runs in the page
+async function timeSaves(repeats) {
+	const pause = () => new Promise((resolve) => {
+		setTimeout(resolve,200);
+	});
+	const save = () => {
+		const start = performance.now();
+		if(!$tw.saverHandler.saveWiki()) {
+			throw new Error("Nothing saved the wiki");
+		}
+		return performance.now() - start;
+	};
+	const size = (title) => $tw.wiki.getTiddler(title).fields.text.length,
+		plugins = $tw.wiki.filterTiddlers("[has[plugin-type]!prefix[$:/temp/]]").sort((a,b) => size(a) - size(b)),
+		smallest = plugins[0],
+		largest = $tw.wiki.getTiddler("$:/core") ? "$:/core" : plugins[plugins.length - 1],
+		times = {S1: [save()], S2: [], S3: [], S4: []};
+	let revision = 0;
+	for(let n = 0; n < repeats; n++) {
+		await pause();
+		times.S2.push(save());
+	}
+	for(const [scenario,title] of[["S3",smallest],["S4",largest]]) {
+		for(let n = 0; n < repeats; n++) {
+			// A new field gives a new tiddler object with different JSON, without altering the plugin's contents
+			$tw.wiki.addTiddler(new $tw.Tiddler($tw.wiki.getTiddler(title),{"measure-revision": String(++revision)}));
+			// Let the refresh that follows the change finish before timing the save
+			await pause();
+			times[scenario].push(save());
 		}
 	}
-	for(const [label,times] of[["first save after load",first],["repeat save",repeat]]) {
-		const plain = median(times.plain), compressed = median(times.compressed);
-		console.log(label.padEnd(22) + " plain " + plain.toFixed(1) + "  compressed " + compressed.toFixed(1) + "  added " + (compressed - plain).toFixed(1));
-	}
+	return {times: times, smallest: smallest, largest: largest};
 }
 
 (async () => {
-	let workDir;
-	const sets = [];
-	if(largeDir) {
-		const dir = path.resolve(largeDir);
-		const found = fs.readdirSync(dir).map((file) => /^compressed-(\d+)\.html$/.exec(file)).filter(Boolean).map((match) => match[1]);
-		const counts = option("copies","") ? option("copies","").split(",") : found.sort((a,b) => a - b);
-		if(counts.length === 0) {
-			throw new Error("No files from measure-large-payload.js in " + dir);
+	const payloads = getPayloads(),
+		browser = await launch();
+	console.log("Chromium " + browser.version() + ", median ms over " + PAGES + " pages, " + REPEATS + " saves per page for S2 to S4");
+	for(const payload of payloads) {
+		const samples = {S1: {}, S2: {}, S3: {}, S4: {}};
+		let changed;
+		// Variants alternate, so that drift on the machine affects them alike
+		for(let i = 0; i < PAGES; i++) {
+			for(const [name,file] of Object.entries(payload.files)) {
+				const page = await openWiki(browser,file),
+					result = await page.evaluate(timeSaves,REPEATS);
+				await page.close();
+				changed = result;
+				for(const scenario of Object.keys(samples)) {
+					(samples[scenario][name] = samples[scenario][name] || []).push(...result.times[scenario]);
+				}
+			}
 		}
-		for(const count of counts) {
-			const files = {plain: path.join(dir,"plain-" + count + ".html"), compressed: path.join(dir,"compressed-" + count + ".html")};
-			const megabytes = (fs.statSync(files.plain).size / 1e6).toFixed(1);
-			sets.push({label: "copies: " + count + " (" + megabytes + " MB plain)", files: files});
-		}
-	} else {
-		workDir = fs.mkdtempSync(path.join(os.tmpdir(),"tw-save-time-"));
-		sets.push({label: "empty edition", files: {plain: build(workDir,"plain",""), compressed: build(workDir,"compressed","[has[plugin-type]]")}});
-	}
-	const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--no-sandbox"]});
-	console.log("Chromium " + browser.version() + ", median ms of " + PAGES + " first saves and " + PAGES * REPEATS + " repeat saves");
-	for(const set of sets) {
-		console.log("\n" + set.label);
-		await measure(browser,set.files);
+		console.log("\n" + payload.label + " (S3 changes " + changed.smallest + ", S4 changes " + changed.largest + ")");
+		report([
+			["S1: first save",samples.S1],
+			["S2: repeat save",samples.S2],
+			["S3: small plugin changed",samples.S3],
+			["S4: large plugin changed",samples.S4]
+		]);
 	}
 	await browser.close();
-	if(workDir) {
-		fs.rmSync(workDir,{recursive: true, force: true});
-	}
 })().catch((error) => {
 	console.error(error);
 	process.exit(1);
