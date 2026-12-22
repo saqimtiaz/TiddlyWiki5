@@ -16,142 +16,122 @@ describe("Compressed store decoding", function() {
 		return $tw.utils.bytesToBase64($tw.utils.gzipSync(text));
 	}
 
-	var tiddlers = [
-		{title: "One", text: "first", tags: "a b"},
-		{title: "Two", text: "caf\u00e9 \u65e5\u672c\u8a9e \ud83c\udf0d </script>"},
-		{title: "$:/plugins/test", "plugin-type": "plugin", type: "application/json", text: "{\"tiddlers\":{}}"}
-	];
+	// Change one byte of the gzip data. A negative position counts from the end
+	function alter(base64,position) {
+		var bytes = new Uint8Array($tw.utils.base64ToBytes(base64));
+		bytes[position < 0 ? bytes.length + position : position] ^= 0xff;
+		return $tw.utils.bytesToBase64(bytes);
+	}
 
-	function expectError(fn,message) {
-		var error;
-		try {
-			fn();
-		} catch(e) {
-			error = e;
-		}
-		expect(error instanceof Error || (error && typeof error.message === "string")).toBe(true);
-		expect(error && error.message).toContain(message);
+	var one = {title: "One", text: "first", tags: "a b"},
+		two = {title: "$:/two<\"\n", text: "caf\u00e9 \u65e5\u672c\u8a9e \ud83c\udf0d </script>"};
+
+	function store(entries) {
+		var map = {};
+		map[one.title] = pack(one);
+		map[two.title] = pack(two);
+		return JSON.stringify(Object.assign(map,entries));
+	}
+
+	function decode(content,attributes) {
+		return $tw.utils.decodeCompressedStore(content,attributes);
 	}
 
 	it("returns the tiddlers that were stored",function() {
-		expect($tw.utils.decodeCompressedStore(pack(tiddlers))).toEqual(tiddlers);
+		expect(decode(store(),{encoding: "gzip+base64",count: "2"})).toEqual({tiddlers: [one,two], errors: []});
 	});
 
-	it("returns an empty array for an empty store",function() {
-		expect($tw.utils.decodeCompressedStore(pack([]))).toEqual([]);
+	it("accepts missing attributes and an empty store",function() {
+		expect(decode(store(),{encoding: null,count: null}).errors).toEqual([]);
+		expect(decode("{}",{count: "0"})).toEqual({tiddlers: [], errors: []});
 	});
 
-	it("preserves non-ASCII text",function() {
-		expect($tw.utils.decodeCompressedStore(pack(tiddlers))[1].text).toBe(tiddlers[1].text);
+	it("reads one entry per line with an escaped < in the title",function() {
+		var content = "{\n\"One\":\"" + pack(one) + "\",\n\"$:/two\\u003c\\\"\\n\":\"" + pack(two) + "\"\n}";
+		expect(decode("\n" + content + "\n")).toEqual({tiddlers: [one,two], errors: []});
 	});
 
 	it("ignores whitespace and line breaks in the base64 text",function() {
-		var packed = pack(tiddlers),
-			wrapped = "\n\t  " + packed.replace(/(.{76})/g,"$1\r\n") + "  \n";
-		expect($tw.utils.decodeCompressedStore(wrapped)).toEqual(tiddlers);
-	});
-
-	it("accepts the attributes written by the store template",function() {
-		expect($tw.utils.decodeCompressedStore(pack(tiddlers),{encoding: "gzip+base64",count: "3"})).toEqual(tiddlers);
-		expect($tw.utils.decodeCompressedStore(pack(tiddlers),{encoding: null,count: null})).toEqual(tiddlers);
-		expect($tw.utils.decodeCompressedStore(pack(tiddlers),{count: ""})).toEqual(tiddlers);
+		var wrapped = "\n\t " + pack(one).replace(/(.{20})/g,"$1\r\n") + " \n";
+		expect(decode(JSON.stringify({One: wrapped}))).toEqual({tiddlers: [one], errors: []});
 	});
 
 	it("round trips a large store",function() {
-		var many = [];
-		for(var index = 0; index < 3000; index++) {
-			many.push({title: "Tiddler " + index,text: "text of tiddler " + index + " ".repeat(index % 7) + "\u00e9"});
+		var map = {},
+			many = [];
+		for(var index = 0; index < 1000; index++) {
+			var tiddler = {title: "Tiddler " + index, text: "text of tiddler " + index + "\u00e9"};
+			many.push(tiddler);
+			map[tiddler.title] = pack(tiddler);
 		}
-		expect($tw.utils.decodeCompressedStore(pack(many),{count: "3000"})).toEqual(many);
+		expect(decode(JSON.stringify(map),{count: "1000"})).toEqual({tiddlers: many, errors: []});
 	});
 
-	describe("damaged or unexpected data", function() {
+	describe("a damaged entry", function() {
 
-		it("rejects an unsupported encoding",function() {
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack(tiddlers),{encoding: "brotli+base64"});
-			},"unsupported encoding \"brotli+base64\"");
+		var good = pack({title: "Bad", text: "some text to damage, some text to damage"}),
+			cases = {
+				"is not a string": [42,"not a string"],
+				"is null": [null,"not a string"],
+				"is not base64": ["!!!! not base64 !!!!",""],
+				"is not gzip": [$tw.utils.bytesToBase64(new Uint8Array([1,2,3,4,5,6,7,8,9,10,11,12])),"could not be decompressed"],
+				"is truncated": [good.slice(0,Math.floor(good.length / 2)),"could not be decompressed"],
+				"has a wrong CRC-32": [alter(good,-8),"could not be decompressed"],
+				"has a wrong length": [alter(good,-4),"could not be decompressed"],
+				"is not JSON": [pack("this is not json"),"not valid JSON"],
+				"holds null": [pack(null),"not a tiddler with a title"],
+				"holds a list": [pack([{title: "Bad"}]),"not a tiddler with a title"],
+				"has no title": [pack({text: "x"}),"not a tiddler with a title"],
+				"holds another title": [pack({title: "Other"}),"a different tiddler, \"Other\""]
+			};
+
+		Object.keys(cases).forEach(function(name) {
+			it("that " + name + " is reported, and the others are still read",function() {
+				var result = decode(store({Bad: cases[name][0]}),{count: "3"});
+				expect(result.tiddlers).toEqual([one,two]);
+				expect(result.errors.length).toBe(1);
+				expect(result.errors[0]).toContain("tiddler \"Bad\": ");
+				expect(result.errors[0]).toContain(cases[name][1]);
+			});
 		});
 
-		it("rejects text that is not base64",function() {
-			if($tw.browser) {
-				expectError(function() {
-					$tw.utils.decodeCompressedStore("!!!! not base64 !!!!");
-				},"not valid base64");
-			} else {
-				// Node's base64 decoder skips characters it does not know, so the damage shows up as invalid gzip data instead
-				expectError(function() {
-					$tw.utils.decodeCompressedStore("!!!! not base64 !!!!");
-				},"could not be decompressed");
-			}
+		it("is reported separately from other damaged entries",function() {
+			var result = decode(store({Bad: 1, Worse: 2}));
+			expect(result.tiddlers).toEqual([one,two]);
+			expect(result.errors.length).toBe(2);
+			expect(result.errors[1]).toContain("tiddler \"Worse\"");
 		});
 
-		it("rejects data that is not gzip",function() {
-			expectError(function() {
-				$tw.utils.decodeCompressedStore($tw.utils.bytesToBase64(new Uint8Array([1,2,3,4,5,6,7,8,9,10,11,12])));
-			},"could not be decompressed");
+	});
+
+	describe("a damaged store", function() {
+
+		function expectFailure(content,attributes,message) {
+			var result = decode(content,attributes);
+			expect(result.tiddlers).toEqual([]);
+			expect(result.errors.length).toBe(1);
+			expect(result.errors[0]).toContain(message);
+		}
+
+		it("gives no tiddlers if the outer JSON is broken",function() {
+			expectFailure(store().slice(0,-5),{},"not valid JSON");
+			expectFailure("",{},"not valid JSON");
 		});
 
-		it("rejects an empty string",function() {
-			expectError(function() {
-				$tw.utils.decodeCompressedStore("");
-			},"could not be decompressed");
+		it("gives no tiddlers if the outer JSON is not an object",function() {
+			["[]","null","42","\"text\""].forEach(function(content) {
+				expectFailure(content,{},"not a set of entries");
+			});
 		});
 
-		it("rejects truncated data",function() {
-			var packed = pack(tiddlers);
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(packed.slice(0,Math.floor(packed.length / 2)));
-			},"could not be decompressed");
+		it("gives no tiddlers if the encoding is unsupported",function() {
+			expectFailure(store(),{encoding: "brotli+base64"},"unsupported encoding \"brotli+base64\"");
 		});
 
-		it("rejects data with altered bytes",function() {
-			var bytes = new Uint8Array($tw.utils.gzipSync(JSON.stringify(tiddlers))),
-				middle = Math.floor(bytes.length / 2);
-			bytes[middle] = bytes[middle] ^ 0xff;
-			bytes[middle + 1] = bytes[middle + 1] ^ 0xff;
-			expectError(function() {
-				$tw.utils.decodeCompressedStore($tw.utils.bytesToBase64(bytes));
-			},"could not be decompressed");
-		});
-
-		it("rejects valid gzip that is not JSON",function() {
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack("this is not json"));
-			},"not valid JSON");
-		});
-
-		it("rejects JSON that is not a list",function() {
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack({title: "One"}));
-			},"not a list of tiddlers");
-		});
-
-		it("rejects entries without a title",function() {
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack([{title: "One"},{text: "no title"}]));
-			},"tiddler 2 has no title");
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack([{title: ""}]));
-			},"tiddler 1 has no title");
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack([{title: 42}]));
-			},"tiddler 1 has no title");
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack(["just a string"]));
-			},"tiddler 1 has no title");
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack([null]));
-			},"tiddler 1 has no title");
-		});
-
-		it("rejects a count that does not match the contents",function() {
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack(tiddlers),{count: "4"});
-			},"expected 4 tiddlers but found 3");
-			expectError(function() {
-				$tw.utils.decodeCompressedStore(pack(tiddlers),{count: "0"});
-			},"expected 0 tiddlers but found 3");
+		it("reports a wrong count and still reads the entries",function() {
+			var result = decode(store(),{count: "3"});
+			expect(result.tiddlers).toEqual([one,two]);
+			expect(result.errors).toEqual(["expected 3 entries but found 2"]);
 		});
 
 	});

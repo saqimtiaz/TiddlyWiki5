@@ -558,41 +558,14 @@ function unpackCompressedJSON(base64) {
 }
 
 /*
-Decode the contents of a compressed store area: base64 encoded gzip data holding a JSON array of tiddler field objects.
-Returns the array. Throws an Error with a readable message if the data is damaged or is not what was expected.
-	base64: the text content of the compressed store element (whitespace is ignored)
-	attributes: optional object with the "encoding" and "count" attributes of the element, which are checked if present
-*/
-$tw.utils.decodeCompressedStore = function(base64,attributes) {
-	attributes = attributes || {};
-	if(attributes.encoding && attributes.encoding !== "gzip+base64") {
-		throw new Error("unsupported encoding \"" + attributes.encoding + "\"");
-	}
-	var tiddlers = unpackCompressedJSON(base64);
-	if(!Array.isArray(tiddlers)) {
-		throw new Error("the decompressed data is not a list of tiddlers");
-	}
-	for(var index = 0; index < tiddlers.length; index++) {
-		var fields = tiddlers[index];
-		if(!fields || typeof fields !== "object" || typeof fields.title !== "string" || fields.title === "") {
-			throw new Error("tiddler " + (index + 1) + " has no title");
-		}
-	}
-	if(attributes.count !== undefined && attributes.count !== null && attributes.count !== "" && parseInt(attributes.count,10) !== tiddlers.length) {
-		throw new Error("expected " + attributes.count + " tiddlers but found " + tiddlers.length);
-	}
-	return tiddlers;
-};
-
-/*
-Decode the contents of a compressed store area holding one entry per tiddler: a JSON object whose keys are titles and whose
+Decode the contents of a compressed store area: a JSON object whose keys are titles and whose
 values are base64 encoded gzip data holding the JSON of that tiddler's fields. Each entry is decoded on its own, so damage
 to one does not lose the others. Never throws. Returns {tiddlers: [...], errors: [...]}, where errors are readable messages.
 Damage to the object itself, or an unsupported encoding, gives no tiddlers
 	content: the text content of the compressed store element
 	attributes: optional object with the "encoding" and "count" attributes of the element, which are checked if present
 */
-$tw.utils.decodeCompressedStoreMap = function(content,attributes) {
+$tw.utils.decodeCompressedStore = function(content,attributes) {
 	attributes = attributes || {};
 	var result = {tiddlers: [], errors: []},
 		entries;
@@ -2109,14 +2082,12 @@ $tw.loadTiddlersBrowser = function() {
 	var compressedErrors = [],
 		compressedNodes = document.querySelectorAll("script.tiddlywiki-tiddler-store-compressed");
 	for(var c=0; c<compressedNodes.length; c++) {
-		try {
-			$tw.wiki.addTiddlers($tw.utils.decodeCompressedStore(compressedNodes[c].textContent,{
-				encoding: compressedNodes[c].getAttribute("data-encoding"),
-				count: compressedNodes[c].getAttribute("data-count")
-			}));
-		} catch(e) {
-			compressedErrors.push(e.message || String(e));
-		}
+		var decoded = $tw.utils.decodeCompressedStore(compressedNodes[c].textContent,{
+			encoding: compressedNodes[c].getAttribute("data-encoding"),
+			count: compressedNodes[c].getAttribute("data-count")
+		});
+		$tw.wiki.addTiddlers(decoded.tiddlers);
+		compressedErrors.push.apply(compressedErrors,decoded.errors);
 	}
 	// In the browser, we load tiddlers from certain elements
 	var containerSelectors = [
@@ -2137,11 +2108,11 @@ $tw.loadTiddlersBrowser = function() {
 			$tw.wiki.addTiddlers($tw.wiki.deserializeTiddlers("(DOM)",nodes[n]));
 		}
 	}
-	// A damaged compressed store area means the core plugin is missing, so TiddlyWiki cannot start. The plain tiddlers have
-	// been loaded above so that the download button in the error message (shown by the window.onerror handler) can still recover them
+	// Damage to the compressed store area means that plugins, perhaps including the core, are missing, so TiddlyWiki does not start.
+	// The good entries and the plain tiddlers have been loaded above so that the download button in the error message (shown by the window.onerror handler) can still recover them
 	if(compressedErrors.length > 0) {
 		throw new Error("Cannot read the compressed store area of this file (" + compressedErrors.join("; ") + "). " +
-			"The plugins stored in it, including the TiddlyWiki core, are unavailable, so TiddlyWiki cannot start. " +
+			"The damaged plugins are unavailable, so TiddlyWiki cannot start. " +
 			"Your own tiddlers can still be saved with the download button above.");
 	}
 };

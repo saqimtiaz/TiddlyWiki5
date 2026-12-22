@@ -73,9 +73,12 @@ describe("Compressed store configuration", function() {
 			match;
 		BLOCK.lastIndex = 0;
 		while((match = BLOCK.exec(output)) !== null) {
+			var entries = JSON.parse(match[2]);
 			blocks.push({
 				count: parseInt(match[1],10),
-				tiddlers: JSON.parse(new Decoder().decode($tw.utils.gunzipSync($tw.utils.base64ToBytes(match[2]))))
+				tiddlers: Object.keys(entries).map(function(title) {
+					return JSON.parse(new Decoder().decode($tw.utils.gunzipSync($tw.utils.base64ToBytes(entries[title]))));
+				})
 			});
 		}
 		return blocks;
@@ -165,11 +168,18 @@ describe("Compressed store configuration", function() {
 		});
 
 		it("accepts any filter syntax, such as filter runs with named prefixes",function() {
-			var titles = plainStoreTitles(render(makeWiki(null,"[has[plugin-type]field:plugin-type[plugin]] [[Beta]]")));
+			var titles = plainStoreTitles(render(makeWiki(null,"[has[plugin-type]field:plugin-type[plugin]]")));
 			expect(titles).not.toContain("$:/plugins/test/one");
-			expect(titles).not.toContain("Beta");
 			expect(titles).toContain("$:/themes/test/dark");
 			expect(titles).toContain("Alpha");
+		});
+
+		it("only ever takes out plugins, themes and languages, whatever the filter selects",function() {
+			var output = render(makeWiki(null,"[all[tiddlers]]"));
+			expect(plainStoreTitles(output)).toEqual(["$:/DefaultTiddlers","$:/config/CompressedStoreFilter","Alpha","Beta"].filter(function(title) {
+				return title !== CONFIG;
+			}));
+			expect(titlesOf(compressedBlocks(output)[0].tiddlers)).toEqual(["$:/languages/test","$:/plugins/test/one","$:/plugins/test/two","$:/themes/test/dark"]);
 		});
 
 		it("ignores leading and trailing whitespace around the filter",function() {
@@ -190,11 +200,11 @@ describe("Compressed store configuration", function() {
 
 		it("never selects the boot kernel or library modules, even when the filter matches them",function() {
 			var bootTiddlers = [
-					{title: "$:/boot/boot.js", text: "boot", type: "application/javascript"},
-					{title: "$:/boot/bootprefix.js", text: "prefix", type: "application/javascript"},
-					{title: "$:/boot/boot.css", text: "css", type: "text/css"},
-					{title: "$:/library/test.js", text: "lib", type: "application/javascript", library: "yes"},
-					{title: "Ordinary", text: "ordinary"}
+					{title: "$:/boot/boot.js", text: "boot", "plugin-type": "plugin", type: "application/javascript"},
+					{title: "$:/boot/bootprefix.js", text: "prefix", "plugin-type": "plugin", type: "application/javascript"},
+					{title: "$:/boot/boot.css", text: "css", "plugin-type": "plugin", type: "text/css"},
+					{title: "$:/library/test.js", text: "lib", "plugin-type": "plugin", type: "application/javascript", library: "yes"},
+					{title: "Ordinary", text: "ordinary", "plugin-type": "plugin"}
 				],
 				// A saveTiddlerFilter that deliberately lets everything through, to test the extra safeguard in the template
 				output = render(makeWiki(bootTiddlers,"[all[tiddlers]]"),{saveTiddlerFilter: "[is[tiddler]!prefix[$:/core/]] +[sort[title]]"}),
@@ -207,21 +217,23 @@ describe("Compressed store configuration", function() {
 		});
 
 		it("does not touch skinny tiddlers",function() {
-			var output = render(makeWiki(null,"[[Beta]]"),{skinnySaveTiddlerFilter: "[prefix[Alp]]"}),
+			var output = render(makeWiki(null,"[[$:/plugins/test/one]]"),{skinnySaveTiddlerFilter: "[prefix[Alp]]"}),
 				match = /<script class="tiddlywiki-tiddler-store" type="application\/json">([\s\S]*?)<\/script>/.exec(output),
 				tiddlers = JSON.parse(match[1]),
 				alpha = tiddlers.filter(function(tiddler) {
 					return tiddler.title === "Alpha";
 				});
-			expect(titlesOf(tiddlers)).not.toContain("Beta");
+			expect(titlesOf(tiddlers)).not.toContain("$:/plugins/test/one");
 			expect(alpha.length).toBe(2); // The full tiddler plus the skinny copy
 			expect(alpha.some(function(tiddler) {
 				return tiddler.text === undefined;
 			})).toBe(true);
 		});
 
-		it("still writes valid JSON when everything but a few tiddlers is removed",function() {
-			var titles = plainStoreTitles(render(makeWiki(null,"[!title[Alpha]]")));
+		it("still writes valid JSON when only one tiddler is left",function() {
+			var titles = plainStoreTitles(render(makeWiki(userTiddlers.filter(function(fields) {
+				return fields.title === "Alpha" || fields["plugin-type"];
+			}),"[has[plugin-type]]"),{saveTiddlerFilter: SAVE_FILTER}));
 			expect(titles).toEqual(["Alpha"]);
 		});
 
@@ -264,12 +276,12 @@ describe("Compressed store configuration", function() {
 		});
 
 		it("splits the saved tiddlers between the two areas with no title in both and none lost",function() {
-			var output = render(makeWiki(null,"[prefix[$:/plugins/]] [[Beta]]")),
+			var output = render(makeWiki(null,"[prefix[$:/plugins/]]")),
 				plain = plainStoreTitles(output).filter(function(title) {
 					return title !== CONFIG;
 				}),
 				compressed = titlesOf(compressedBlocks(output)[0].tiddlers);
-			expect(compressed).toEqual(["$:/plugins/test/one","$:/plugins/test/two","Beta"]);
+			expect(compressed).toEqual(["$:/plugins/test/one","$:/plugins/test/two"]);
 			plain.forEach(function(title) {
 				expect(compressed).not.toContain(title);
 			});
@@ -279,8 +291,8 @@ describe("Compressed store configuration", function() {
 		it("holds the same field values the plain store area would have held",function() {
 			var plainOutput = render(makeWiki(null,"")),
 				plainTiddlers = JSON.parse(/<script class="tiddlywiki-tiddler-store" type="application\/json">([\s\S]*?)<\/script>/.exec(plainOutput)[1]),
-				compressed = compressedBlocks(render(makeWiki(null,"[has[plugin-type]] [[Alpha]]")))[0].tiddlers;
-			expect(compressed.length).toBe(5);
+				compressed = compressedBlocks(render(makeWiki(null,"[has[plugin-type]]")))[0].tiddlers;
+			expect(compressed.length).toBe(4);
 			compressed.forEach(function(fields) {
 				var original = plainTiddlers.filter(function(tiddler) {
 					return tiddler.title === fields.title;
@@ -291,12 +303,12 @@ describe("Compressed store configuration", function() {
 
 		it("does not include tiddlers that would not have been saved or the boot kernel",function() {
 			var bootTiddlers = [
-					{title: "$:/boot/boot.js", text: "boot", type: "application/javascript"},
-					{title: "$:/boot/bootprefix.js", text: "prefix", type: "application/javascript"},
-					{title: "$:/boot/boot.css", text: "css", type: "text/css"},
-					{title: "$:/library/test.js", text: "lib", type: "application/javascript", library: "yes"},
+					{title: "$:/boot/boot.js", text: "boot", "plugin-type": "plugin", type: "application/javascript"},
+					{title: "$:/boot/bootprefix.js", text: "prefix", "plugin-type": "plugin", type: "application/javascript"},
+					{title: "$:/boot/boot.css", text: "css", "plugin-type": "plugin", type: "text/css"},
+					{title: "$:/library/test.js", text: "lib", "plugin-type": "plugin", type: "application/javascript", library: "yes"},
 					{title: "$:/temp/scratch", text: "temporary"},
-					{title: "Ordinary", text: "ordinary"}
+					{title: "Ordinary", text: "ordinary", "plugin-type": "plugin"}
 				],
 				blocks = compressedBlocks(render(makeWiki(bootTiddlers,"[all[tiddlers]]"))),
 				compressed = titlesOf(blocks[0].tiddlers);

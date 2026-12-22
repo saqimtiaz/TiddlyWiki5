@@ -15,7 +15,8 @@ let workDir,
 	targetFile,
 	compressedFile,
 	compressedHtml,
-	truncatedFile;
+	truncatedFile,
+	damagedFile;
 
 function buildEdition(name, configText) {
 	const editionDir = path.join(workDir, name);
@@ -33,10 +34,12 @@ test.beforeAll(() => {
 	workDir = fs.mkdtempSync(path.join(os.tmpdir(), "tw-compressed-import-"));
 	// The wiki that receives the import has no compressed store area; the source file does
 	targetFile = buildEdition("target", "");
-	compressedFile = buildEdition("source", "[has[plugin-type]] [[Importable]]");
+	compressedFile = buildEdition("source", "[has[plugin-type]]");
 	compressedHtml = fs.readFileSync(compressedFile, "utf8");
 	truncatedFile = path.join(workDir, "truncated.html");
 	fs.writeFileSync(truncatedFile, compressedHtml.replace(BLOCK, (all, open, data, close) => open + data.slice(0, Math.floor(data.length / 2)) + close));
+	damagedFile = path.join(workDir, "damaged.html");
+	fs.writeFileSync(damagedFile, compressedHtml.replace(/("\$:\/themes\/tiddlywiki\/vanilla":")[^"]*/, "$1AAAA"));
 });
 
 test.afterAll(() => {
@@ -59,11 +62,11 @@ async function importList(page) {
 
 test.describe("importing a file with a compressed store area", () => {
 
-	test("source file has the plugins and one user tiddler only in the compressed block", () => {
+	test("source file has the plugins only in the compressed block", () => {
 		const plain = /<script class="tiddlywiki-tiddler-store" type="application\/json">([\s\S]*?)<\/script>/.exec(compressedHtml)[1];
 		expect(plain).not.toContain("\"title\":\"$:/core\"");
-		expect(plain).not.toContain("\"title\":\"Importable\"");
-		expect(BLOCK.exec(compressedHtml)[1]).toContain("data-count=\"4\"");
+		expect(plain).toContain("\"title\":\"Importable\"");
+		expect(BLOCK.exec(compressedHtml)[1]).toContain("data-count=\"3\"");
 	});
 
 	test("chosen with the import button, lists the compressed and the plain tiddlers", async ({ page }) => {
@@ -108,7 +111,18 @@ test.describe("importing a file with a compressed store area", () => {
 		const titles = await importList(page);
 		expect(titles.filter((title) => /^Compressed store error: /.test(title)).length).toBe(1);
 		expect(titles).toContain("$:/StoryList");
-		expect(titles).not.toContain("Importable");
+		expect(titles).toContain("Importable");
+		expect(titles).not.toContain("$:/themes/tiddlywiki/vanilla");
+		expect(errors).toEqual([]);
+	});
+
+	test("lists the good entries when one entry is damaged", async ({ page }) => {
+		const errors = await openTarget(page);
+		await page.locator(".tc-sidebar-tabs-main .tc-tab-buttons button", { hasText: "Tools" }).click();
+		await page.locator("input[type=file]").first().setInputFiles(damagedFile);
+		const titles = await importList(page);
+		expect(titles.filter((title) => /^Compressed store error: tiddler "\$:\/themes\/tiddlywiki\/vanilla"/.test(title)).length).toBe(1);
+		expect(titles).toEqual(expect.arrayContaining(["$:/core", "$:/themes/tiddlywiki/snowwhite", "Importable"]));
 		expect(titles).not.toContain("$:/themes/tiddlywiki/vanilla");
 		expect(errors).toEqual([]);
 	});

@@ -9,7 +9,10 @@ type: text/html
 </head>
 <body>
 
-<script class="tiddlywiki-tiddler-store-compressed" type="application/x-tiddlywiki-compressed-store" data-encoding="gzip+base64" data-count="2">H4sIAAAAAAAAA4vmqlYqySzJSVWyUvJIzcnJV4hRCslILUqNUVLSUSpJrSgBSjgn5iSX5iSW5BeBxBLTi4Fi0dEl5fkK5flFKcWxsUq1OkjmBOSUpmfmKdgk2eXnpdroJ9khTEpOTDu8UuFR2ySQbFJ+TgpIWkENaGlhaX5JagrQ1lquWACb8BJFlQAAAA==</script>
+<script class="tiddlywiki-tiddler-store-compressed" type="application/x-tiddlywiki-compressed-store" data-encoding="gzip+base64" data-count="2">{
+"Hello \"There\"":"H4sIAAAAAAAAA6tWKsksyUlVslLySM3JyVeIUQrJSC1KjVFS0lEqSa0oUbJSck7MSS7NSSzJLwKJJaYXK1kpRUeXlOcrlOcXpRTHxirVAgC1NtUaRgAAAA==",
+"Plugin \u003cb>one\u003c/b>":"H4sIAAAAAAAAA6tWKsksyUlVslIKyClNz8xTsEmyy89LtdFPslPSUSpJrShRslJKTkw7vFLhUdskkGxSfk4KSFpBTSFGqbA0vyQ1JUZJqRYA3jIc+UkAAAA="
+}</script>
 </body>
 </html>
 

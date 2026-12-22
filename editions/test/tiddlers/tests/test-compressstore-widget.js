@@ -13,8 +13,16 @@ describe("Compress store widget", function() {
 
 	var Decoder = $tw.node ? require("util").TextDecoder : window.TextDecoder;
 
-	function decode(base64) {
+	function unpack(base64) {
 		return JSON.parse(new Decoder().decode($tw.utils.gunzipSync($tw.utils.base64ToBytes(base64))));
+	}
+
+	// The tiddlers in the output, in the order they were written
+	function decode(output) {
+		var entries = JSON.parse(output);
+		return Object.keys(entries).map(function(title) {
+			return unpack(entries[title]);
+		});
 	}
 
 	function titlesOf(tiddlers) {
@@ -82,18 +90,49 @@ describe("Compress store widget", function() {
 		expect(byTitle["x/unicode"].custom).toBe("\u00e9");
 	});
 
-	it("never writes a literal closing script tag, so it is safe inside a script element",function() {
-		var output = render(makeWiki(),"<$compressstore filter='[prefix[x/]]'/>");
-		expect(/^[A-Za-z0-9+/]+={0,2}$/.test(output)).toBe(true);
+	it("writes one line per tiddler, mapping the title to base64",function() {
+		var lines = render(makeWiki(),"<$compressstore filter='[prefix[x/]]'/>").split("\n");
+		expect(lines.length).toBe(7);
+		expect(lines[0]).toBe("{");
+		expect(lines[6]).toBe("}");
+		lines.slice(1,6).forEach(function(line,index) {
+			expect(line).toMatch(index < 4 ? /^"x\/[a-z]+":"[A-Za-z0-9+\/]+={0,2}",$/ : /^"x\/[a-z]+":"[A-Za-z0-9+\/]+={0,2}"$/);
+		});
 	});
 
-	it("writes a gzip stream encoded as base64",function() {
-		var output = render(makeWiki(),"<$compressstore filter='[prefix[x/]]'/>"),
-			bytes = $tw.utils.base64ToBytes(output);
-		expect(output.indexOf("H4sI")).toBe(0); // base64 of the gzip magic number and deflate method
-		expect(bytes[0]).toBe(0x1f);
-		expect(bytes[1]).toBe(0x8b);
-		expect(Array.prototype.slice.call(bytes,4,8)).toEqual([0,0,0,0]); // mtime is zero
+	it("escapes < in titles, so it is safe inside a script element",function() {
+		var wiki = new $tw.Wiki(),
+			title = "</script><!--\"\\";
+		wiki.addTiddler({title: title, text: "</script>"});
+		var output = render(wiki,"<$compressstore filter='[all[tiddlers]]'/>");
+		expect(output).not.toContain("<");
+		expect(Object.keys(JSON.parse(output))).toEqual([title]);
+		expect(decode(output)[0].title).toBe(title);
+	});
+
+	it("gzips each tiddler on its own",function() {
+		var entries = JSON.parse(render(makeWiki(),"<$compressstore filter='[prefix[x/]]'/>"));
+		Object.keys(entries).forEach(function(title) {
+			var bytes = $tw.utils.base64ToBytes(entries[title]);
+			expect(entries[title].indexOf("H4sI")).toBe(0); // base64 of the gzip magic number and deflate method
+			expect(Array.prototype.slice.call(bytes,4,8)).toEqual([0,0,0,0]); // mtime is zero
+			expect(unpack(entries[title]).title).toBe(title);
+		});
+	});
+
+	it("leaves the entry of an unchanged tiddler the same when another changes",function() {
+		var wiki = makeWiki(),
+			text = "<$compressstore filter='[prefix[x/]]'/>",
+			before = JSON.parse(render(wiki,text));
+		wiki.addTiddler({title: "x/two", text: "changed"});
+		var after = JSON.parse(render(wiki,text));
+		expect(after["x/one"]).toBe(before["x/one"]);
+		expect(after["x/two"]).not.toBe(before["x/two"]);
+	});
+
+	it("writes a title once, even if the filter lists it twice",function() {
+		var output = render(makeWiki(),"<$compressstore filter='[[x/one]] =[[x/one]]'/>");
+		expect(output.split("\n").length).toBe(3);
 	});
 
 	it("writes tiddlers in title order by code unit, whatever the order of the filter",function() {

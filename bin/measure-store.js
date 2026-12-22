@@ -98,11 +98,15 @@ function main() {
 	}
 	var compressed = extractBlock(html,"tiddlywiki-tiddler-store-compressed");
 	if(compressed) {
-		var raw = zlib.gunzipSync(Buffer.from(compressed.content,"base64")),
-			compressedTiddlers = JSON.parse(raw.toString("utf8"));
+		var rawBytes = 0,
+			compressedTiddlers = Object.values(JSON.parse(compressed.content)).map(function(base64) {
+				var raw = zlib.gunzipSync(Buffer.from(base64,"base64"));
+				rawBytes += raw.length;
+				return JSON.parse(raw.toString("utf8"));
+			});
 		report.compressed = {
 			bytes: Buffer.byteLength(compressed.content),
-			rawBytes: raw.length,
+			rawBytes: rawBytes,
 			tiddlers: compressedTiddlers.length
 		};
 		tiddlers = tiddlers.concat(compressedTiddlers);
@@ -151,7 +155,7 @@ function main() {
 		console.log("Plain store:     " + fmt(report.plain.bytes) + " bytes, " + report.plain.tiddlers + " tiddlers (" + pct(report.plain.bytes,report.totalBytes) + " of file)");
 	}
 	if(report.compressed) {
-		console.log("Compressed store:" + " " + fmt(report.compressed.bytes) + " bytes base64, " + fmt(report.compressed.rawBytes) + " bytes raw JSON, " + report.compressed.tiddlers + " tiddlers");
+		console.log("Compressed store:" + " " + fmt(report.compressed.bytes) + " bytes, " + fmt(report.compressed.rawBytes) + " bytes raw JSON, " + report.compressed.tiddlers + " tiddlers");
 	}
 	console.log("");
 	console.log("Plugins (text field only):");

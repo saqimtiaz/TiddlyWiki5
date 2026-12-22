@@ -123,18 +123,27 @@ test.describe("a wiki whose compressed store area is damaged", () => {
 		return file;
 	}
 
+	// Replace the value of one entry, leaving the rest of the store as it was
+	const entry = (data, title, change) => data.replace(new RegExp("(\"" + title.replace(/[$/]/g, "\\$&") + "\":\")([^\"]*)"), (all, key, value) => key + change(value));
+	const inEntry = (name, title, change) => () => damage(name, (open, data, close) => open + entry(data, title, change) + close);
+
 	const cases = {
-		"altered bytes": () => damage("altered", (open, data, close) => open + data.slice(0, 5000) + (data[5000] === "A" ? "B" : "A") + data.slice(5001) + close),
+		"altered bytes": inEntry("altered", "$:/core", (value) => value.slice(0, 5000) + (value[5000] === "A" ? "B" : "A") + value.slice(5001)),
+		"a damaged theme": inEntry("theme", "$:/themes/tiddlywiki/vanilla", (value) => value.slice(0, Math.floor(value.length / 2))),
 		"truncated data": () => damage("truncated", (open, data, close) => open + data.slice(0, Math.floor(data.length / 2)) + close),
-		"data that is not gzip": () => damage("notgzip", (open, data, close) => open + "AAAAAAAAAAAAAAAAAAAAAAAA" + close),
-		"data that is not base64": () => damage("notbase64", (open, data, close) => open + "!!!! this is not base64 !!!!" + close),
+		"data that is not gzip": inEntry("notgzip", "$:/core", () => "AAAAAAAAAAAAAAAAAAAAAAAA"),
+		"data that is not base64": inEntry("notbase64", "$:/core", () => "!!!! this is not base64 !!!!"),
 		"a tiddler count that does not match": () => damage("count", (open, data, close) => open.replace("data-count=\"3\"", "data-count=\"4\"") + data + close),
 		"an unsupported encoding": () => damage("encoding", (open, data, close) => open.replace("gzip+base64", "brotli+base64") + data + close)
 	};
 
 	const expectedDetail = {
+		"altered bytes": "tiddler \"$:/core\"",
+		"a damaged theme": "tiddler \"$:/themes/tiddlywiki/vanilla\"",
+		"truncated data": "not valid JSON",
+		"data that is not gzip": "could not be decompressed",
 		"data that is not base64": "not valid base64",
-		"a tiddler count that does not match": "expected 4 tiddlers but found 3",
+		"a tiddler count that does not match": "expected 4 entries but found 3",
 		"an unsupported encoding": "unsupported encoding \"brotli+base64\""
 	};
 

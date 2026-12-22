@@ -116,14 +116,12 @@ function deserializeCompressedStoreAreas(text) {
 		endOfScriptRegExp.lastIndex = markerRegExp.lastIndex;
 		var endMatch = endOfScriptRegExp.exec(text);
 		if(endMatch) {
-			try {
-				results.push.apply(results,$tw.utils.decodeCompressedStore(text.substring(markerRegExp.lastIndex,endMatch.index),{
-					encoding: getAttribute(match[1],"data-encoding"),
-					count: getAttribute(match[1],"data-count")
-				}));
-			} catch(e) {
-				reportError(e && e.message ? e.message : String(e));
-			}
+			var decoded = $tw.utils.decodeCompressedStore(text.substring(markerRegExp.lastIndex,endMatch.index),{
+				encoding: getAttribute(match[1],"data-encoding"),
+				count: getAttribute(match[1],"data-count")
+			});
+			results.push.apply(results,decoded.tiddlers);
+			decoded.errors.forEach(reportError);
 			// Continue after the end of this block
 			markerRegExp.lastIndex = endOfScriptRegExp.lastIndex;
 		} else {

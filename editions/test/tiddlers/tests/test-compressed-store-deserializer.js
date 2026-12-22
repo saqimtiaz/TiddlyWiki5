@@ -37,13 +37,26 @@ describe("Compressed store deserializer", function() {
 		});
 	}
 
+	// The contents of a compressed store area: one entry per tiddler
+	function entries(tiddlers) {
+		var map = {};
+		tiddlers.forEach(function(fields) {
+			map[fields.title] = pack(JSON.stringify(fields));
+		});
+		return JSON.stringify(map).replace(/</g,"\\u003c");
+	}
+
+	function pack(text) {
+		return $tw.utils.bytesToBase64($tw.utils.gzipSync(text));
+	}
+
 	// Build a compressed block the way the save template does. Options override the content or the attributes
 	function compressedBlock(tiddlers,options) {
 		options = options || {};
-		var base64 = options.base64 !== undefined ? options.base64 : $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify(tiddlers))),
+		var content = options.content !== undefined ? options.content : entries(tiddlers),
 			encoding = options.encoding !== undefined ? options.encoding : "gzip+base64",
 			count = options.count !== undefined ? options.count : tiddlers.length;
-		return "<script class=\"tiddlywiki-tiddler-store-compressed\" type=\"application/x-tiddlywiki-compressed-store\" data-encoding=\"" + encoding + "\" data-count=\"" + count + "\">" + base64 + "</script>";
+		return "<script class=\"tiddlywiki-tiddler-store-compressed\" type=\"application/x-tiddlywiki-compressed-store\" data-encoding=\"" + encoding + "\" data-count=\"" + count + "\">" + content + "</script>";
 	}
 
 	function plainBlock(tiddlers) {
@@ -77,12 +90,13 @@ describe("Compressed store deserializer", function() {
 			expect(wiki.getTiddlerText("Only plain")).toBe("plain text");
 		});
 
-		it("should report a damaged compressed store area and still return the plain tiddlers", function() {
+		it("should report a damaged entry and still return the good and the plain tiddlers", function() {
 			var result = deserialize(fixture(9));
-			expect(errorTiddlers(result).length).toBe(1);
-			expect(result[0].title).toMatch(ERROR_TITLE);
-			expect(result[0].text).toBe("");
-			expect(result.slice(1)).toEqual([{title: "Only plain", text: "plain text"}]);
+			expect(result[0]).toEqual(BETA);
+			expect(result[1].title).toMatch(ERROR_TITLE);
+			expect(result[1].title).toContain("Hello");
+			expect(result[1].text).toBe("");
+			expect(result.slice(2)).toEqual([{title: "Only plain", text: "plain text"}]);
 		});
 
 		it("should read a valid compressed store area that holds no tiddlers as an empty list, not as an HTML file", function() {
@@ -109,7 +123,7 @@ describe("Compressed store deserializer", function() {
 			var result = $tw.wiki.filterTiddlers("[{dezerializer test data case 9}deserialize[text/html]]");
 			expect(result.length).toBe(1);
 			var tiddlers = JSON.parse(result[0]);
-			expect(titles(tiddlers)).toEqual([jasmine.stringMatching(ERROR_TITLE),"Only plain"]);
+			expect(titles(tiddlers)).toEqual([BETA.title,jasmine.stringMatching(ERROR_TITLE),"Only plain"]);
 		});
 
 	});
@@ -135,11 +149,11 @@ describe("Compressed store deserializer", function() {
 		});
 
 		it("should read a block whatever the order of its attributes, as the browser does when booting", function() {
-			var base64 = $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify([BETA]))),
+			var content = entries([BETA]),
 				blocks = [
-					"<script data-count=\"1\" class=\"tiddlywiki-tiddler-store-compressed\" data-encoding=\"gzip+base64\">" + base64 + "</script>",
-					"<script type=\"application/x-tiddlywiki-compressed-store\" data-encoding=\"gzip+base64\" data-count=\"1\" class=\"tiddlywiki-tiddler-store-compressed\">" + base64 + "</script>",
-					"<script class=\"tiddlywiki-tiddler-store-compressed\" data-count=\"1\" data-encoding=\"gzip+base64\" type=\"application/x-tiddlywiki-compressed-store\">" + base64 + "</script>"
+					"<script data-count=\"1\" class=\"tiddlywiki-tiddler-store-compressed\" data-encoding=\"gzip+base64\">" + content + "</script>",
+					"<script type=\"application/x-tiddlywiki-compressed-store\" data-encoding=\"gzip+base64\" data-count=\"1\" class=\"tiddlywiki-tiddler-store-compressed\">" + content + "</script>",
+					"<script class=\"tiddlywiki-tiddler-store-compressed\" data-count=\"1\" data-encoding=\"gzip+base64\" type=\"application/x-tiddlywiki-compressed-store\">" + content + "</script>"
 				];
 			blocks.forEach(function(block) {
 				expect(deserialize(page(block,plainBlock([ALPHA])))).toEqual([BETA,ALPHA]);
@@ -149,23 +163,15 @@ describe("Compressed store deserializer", function() {
 		});
 
 		it("should not read other kinds of script as a compressed store area", function() {
-			var base64 = $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify([BETA])));
-			var result = deserialize(page("<script class=\"something-else\" data-class=\"tiddlywiki-tiddler-store-compressed\">" + base64 + "</script>"));
+			var result = deserialize(page("<script class=\"something-else\" data-class=\"tiddlywiki-tiddler-store-compressed\">" + entries([BETA]) + "</script>"));
 			expect(result.length).toBe(1);
 			expect(result[0].type).toBe("text/html");
 		});
 
 		it("should accept a block without the optional attributes", function() {
-			var base64 = $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify([ALPHA])));
-			expect(deserialize(page("<script class=\"tiddlywiki-tiddler-store-compressed\">" + base64 + "</script>"))).toEqual([ALPHA]);
+			expect(deserialize(page("<script class=\"tiddlywiki-tiddler-store-compressed\">" + entries([ALPHA]) + "</script>"))).toEqual([ALPHA]);
 			// With only the class and type, the tag has the same shape as the plain store area's, which must not match it
-			expect(deserialize(page("<script class=\"tiddlywiki-tiddler-store-compressed\" type=\"application/x-tiddlywiki-compressed-store\">" + base64 + "</script>"))).toEqual([ALPHA]);
-		});
-
-		it("should ignore line breaks inside the base64 text", function() {
-			var base64 = $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify([ALPHA,BETA]))),
-				wrapped = base64.replace(/(.{40})/g,"$1\n");
-			expect(deserialize(page(compressedBlock([ALPHA,BETA],{base64: wrapped})))).toEqual([ALPHA,BETA]);
+			expect(deserialize(page("<script class=\"tiddlywiki-tiddler-store-compressed\" type=\"application/x-tiddlywiki-compressed-store\">" + entries([ALPHA]) + "</script>"))).toEqual([ALPHA]);
 		});
 
 	});
@@ -182,46 +188,30 @@ describe("Compressed store deserializer", function() {
 			return result;
 		}
 
-		it("should report data that is not base64 gzip", function() {
-			expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA],{base64: "this is not gzip data"})));
-		});
-
-		it("should report data that is base64 but not gzip", function() {
-			expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA],{base64: $tw.utils.bytesToBase64($tw.utils.base64ToBytes("AAECAwQFBgcICQoLDA0ODw=="))})));
-		});
-
-		it("should report truncated data", function() {
-			var base64 = $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify([ALPHA,BETA])));
-			expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA,BETA],{base64: base64.substr(0,base64.length / 2)})));
-		});
-
-		it("should report altered data", function() {
-			var bytes = $tw.utils.gzipSync(JSON.stringify([ALPHA,BETA])),
-				altered = new Uint8Array(bytes.length);
-			altered.set(bytes);
-			altered[Math.floor(altered.length / 2)] ^= 0xff;
-			expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA,BETA],{base64: $tw.utils.bytesToBase64(altered)})));
-		});
-
-		it("should report a gzip trailer that does not match the data", function() {
-			var bytes = $tw.utils.gzipSync(JSON.stringify([ALPHA,BETA])),
-				altered = new Uint8Array(bytes.length);
-			altered.set(bytes);
-			// The last eight bytes are the CRC-32 and the length of the original data
-			altered[altered.length - 8] ^= 0x01;
-			expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA,BETA],{base64: $tw.utils.bytesToBase64(altered)})));
-		});
-
-		it("should report valid gzip that does not hold a list of tiddlers", function() {
-			["{\"title\":\"x\"}","not json at all","[{\"text\":\"no title\"}]","[{\"title\":\"\"}]"].forEach(function(payload) {
-				expectOneError(page(plainBlock([plain]),compressedBlock([],{base64: $tw.utils.bytesToBase64($tw.utils.gzipSync(payload)), count: 1})));
+		it("should report a damaged entry and import the others", function() {
+			var good = pack(JSON.stringify(ALPHA)),
+				cases = ["this is not gzip data", good.slice(0,good.length / 2), pack("not json at all"), pack("{\"text\":\"no title\"}"), pack("{\"title\":\"another\"}")];
+			cases.forEach(function(data) {
+				var map = {};
+				map[ALPHA.title] = data;
+				map[BETA.title] = pack(JSON.stringify(BETA));
+				var result = expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA,BETA],{content: JSON.stringify(map).replace(/</g,"\\u003c")})));
+				expect(result).toContain(BETA);
+				expect(titles(result)).not.toContain(ALPHA.title);
 			});
 		});
 
-		it("should report a data-count that does not match", function() {
+		it("should report a store that is not a set of entries", function() {
+			["","not json","[]",entries([ALPHA]).slice(0,-10)].forEach(function(content) {
+				var result = expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA],{content: content})));
+				expect(titles(result)).not.toContain(ALPHA.title);
+			});
+		});
+
+		it("should report a data-count that does not match, and still import the entries", function() {
 			var result = expectOneError(page(plainBlock([plain]),compressedBlock([ALPHA,BETA],{count: 5})));
-			// The tiddlers of a block that fails its checks are not imported
-			expect(titles(result)).not.toContain(ALPHA.title);
+			expect(result).toContain(ALPHA);
+			expect(result).toContain(BETA);
 		});
 
 		it("should report an unsupported data-encoding", function() {
@@ -236,7 +226,7 @@ describe("Compressed store deserializer", function() {
 		});
 
 		it("should still read the good blocks when another block is damaged", function() {
-			var result = deserialize(page(compressedBlock([ALPHA],{base64: "!!!"}),compressedBlock([BETA])));
+			var result = deserialize(page(compressedBlock([ALPHA],{content: "!!!"}),compressedBlock([BETA])));
 			expect(errorTiddlers(result).length).toBe(1);
 			expect(result).toContain(BETA);
 		});
@@ -297,7 +287,7 @@ describe("Compressed store deserializer", function() {
 			expect(byTitle(result)).toEqual(byTitle(rendered.expected));
 		});
 
-		it("should give back every tiddler when all of them are compressed", function() {
+		it("should give back every tiddler when the filter selects everything", function() {
 			var rendered = render("[all[tiddlers]]");
 			var result = deserialize(page(rendered.output));
 			expect(errorTiddlers(result)).toEqual([]);

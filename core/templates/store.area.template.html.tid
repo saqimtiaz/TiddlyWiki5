@@ -2,15 +2,15 @@ title: $:/core/templates/store.area.template.html
 
 \whitespace trim
 \define compressedStoreEffectiveFilter()
-[subfilter<saveTiddlerFilter>] :intersection[subfilter{$:/config/CompressedStoreFilter}] -[[$:/boot/boot.css]] -[[$:/boot/boot.js]] -[[$:/boot/bootprefix.js]] -[is[system]type[application/javascript]library[yes]]
+[subfilter<saveTiddlerFilter>] :intersection[subfilter{$:/config/CompressedStoreFilter}] +[has[plugin-type]] -[[$:/boot/boot.css]] -[[$:/boot/boot.js]] -[[$:/boot/bootprefix.js]] -[is[system]type[application/javascript]library[yes]]
 \end
 <!-- Unencrypted -->
 <$list filter="[[$:/isEncrypted]get[text]else[no]match[no]]">
     <$list filter="[[storeAreaFormat]is[variable]getvariable[]else[json]match[json]]">
         <!--
             The tiddlers selected by $:/config/CompressedStoreFilter (empty by default, which disables the feature) are taken out of the plain store area
-            and written, gzipped and base64 encoded, to a separate compressed store area after it.
-            They can only be tiddlers that would otherwise be saved, and the boot kernel is never selected.
+            and written, each one gzipped and base64 encoded, to a separate compressed store area after it.
+            Only plugins, themes and languages that would otherwise be saved can be selected, and the boot kernel is never selected.
         -->
         <$let compressedStoreFilter={{{ [{$:/config/CompressedStoreFilter}trim[]!match[]then<compressedStoreEffectiveFilter>] }}}>
             <!-- New-style JSON store area, with an old-style store area for compatibility with v5.1.x tooling -->

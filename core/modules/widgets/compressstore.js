@@ -3,9 +3,9 @@ title: $:/core/modules/widgets/compressstore.js
 type: application/javascript
 module-type: widget
 
-Widget that renders a set of tiddlers as a gzipped, base64 encoded JSON array, for the compressed store area of a single file wiki.
+Widget that renders a set of tiddlers, each one gzipped and base64 encoded, for the compressed store area of a single file wiki.
 
-The payload is the same shape as the plain JSON store area: an array of tiddler field objects, one per line. Tiddlers are written in title order (by code unit) so that the same tiddlers always give the same bytes.
+The output is a JSON object with one line per tiddler. Each key is a title, and each value is base64(gzip(JSON of the tiddler's field strings)). "<" in a title is written as \\u003c, so the output is safe inside a script element. Lines are in title order (by code unit) so that the same tiddlers always give the same bytes.
 
 Attributes:
 	filter: the tiddlers to include (default: nothing). Evaluated in the context of the widget, so it can refer to variables
@@ -55,18 +55,15 @@ CompressStoreWidget.prototype.execute = function() {
 		return a < b ? -1 : (a > b ? 1 : 0);
 	});
 	var lines = [];
-	$tw.utils.each(titles,function(title) {
+	$tw.utils.each(titles,function(title,index) {
 		var tiddler = self.wiki.getTiddler(title);
-		if(tiddler) {
-			lines.push(JSON.stringify(tiddler.getFieldStrings()));
+		// A title can be listed twice by the filter, but must only be written once
+		if(tiddler && title !== titles[index - 1]) {
+			var bytes = $tw.utils.gzipSync(JSON.stringify(tiddler.getFieldStrings()),{level: level});
+			lines.push(JSON.stringify(title).replace(/</g,"\\u003c") + ":\"" + $tw.utils.bytesToBase64(bytes) + "\"");
 		}
 	});
-	if(lines.length === 0) {
-		this.compressedText = "";
-	} else {
-		var json = "[\n" + lines.join(",\n") + "\n]";
-		this.compressedText = $tw.utils.bytesToBase64($tw.utils.gzipSync(json,{level: level}));
-	}
+	this.compressedText = lines.length === 0 ? "" : "{\n" + lines.join(",\n") + "\n}";
 };
 
 /*
