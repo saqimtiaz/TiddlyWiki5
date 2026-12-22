@@ -153,7 +153,8 @@ test("listing an origin after the wiki has loaded has no effect", async ({ page 
 	expect(await subscribeAll(page)).toEqual([false,false,false]);
 });
 
-test("a local host gets no reply from a served wiki", async ({ page }) => {
+test("a local host gets no reply from a served wiki", async ({ page, browserName }) => {
+	test.skip(browserName === "firefox","Playwright cannot run script in an HTTP frame inside a file: page in Firefox, although the frame loads. Checked by hand instead");
 	await frameWiki(page,fileUrl("host.html"),origins[0] + "/wiki.html");
 	expect(await subscribeAll(page)).toEqual([false,false,false]);
 });
@@ -253,7 +254,8 @@ test("a host on another origin can save when the wiki lists *", async ({ page })
 	await expectSave(page,frame);
 });
 
-test("a local host can save a served wiki that lists *", async ({ page }) => {
+test("a local host can save a served wiki that lists *", async ({ page, browserName }) => {
+	test.skip(browserName === "firefox","Playwright cannot run script in an HTTP frame inside a file: page in Firefox, although the frame loads. Checked by hand instead");
 	const frame = await frameWiki(page,fileUrl("host.html"),origins[0] + "/wiki-trusting-all.html");
 	expect(await subscribeAll(page)).toEqual([true,true,true]);
 	await expectSave(page,frame);

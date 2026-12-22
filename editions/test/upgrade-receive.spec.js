@@ -279,6 +279,10 @@ async function expectStopped(frame) {
 
 PAIRS.forEach((pair) => {
 	test.describe(pair.name,() => {
+		test.beforeEach(({ browserName }) => {
+			test.skip(browserName === "firefox" && pair.host === "file" && pair.upgrade === "http","Playwright cannot run script in an HTTP frame inside a file: page in Firefox, although the frame loads. Checked by hand instead");
+		});
+
 		test("the host page and the upgrade page are loaded as the pair says", async ({ page }) => {
 			const frame = await frameUpgrade(page,pair);
 			const host = await page.evaluate(() => ({protocol: location.protocol, origin: window.origin}));
