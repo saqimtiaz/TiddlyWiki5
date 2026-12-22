@@ -533,19 +533,12 @@ $tw.utils.gunzipSync = function(bytes) {
 };
 
 /*
-Decode the contents of a compressed store area: base64 encoded gzip data holding a JSON array of tiddler field objects.
-Returns the array. Throws an Error with a readable message if the data is damaged or is not what was expected.
-	base64: the text content of the compressed store element (whitespace is ignored)
-	attributes: optional object with the "encoding" and "count" attributes of the element, which are checked if present
+Decode base64 encoded gzip data holding JSON, and return the parsed value. Whitespace in the base64 is ignored.
+Throws an Error with a readable message if the data is damaged
 */
-$tw.utils.decodeCompressedStore = function(base64,attributes) {
-	attributes = attributes || {};
-	if(attributes.encoding && attributes.encoding !== "gzip+base64") {
-		throw new Error("unsupported encoding \"" + attributes.encoding + "\"");
-	}
+function unpackCompressedJSON(base64) {
 	var bytes,
-		text,
-		tiddlers;
+		text;
 	try {
 		bytes = $tw.utils.base64ToBytes(base64.replace(/\s+/g,""));
 	} catch(e) {
@@ -558,10 +551,24 @@ $tw.utils.decodeCompressedStore = function(base64,attributes) {
 		throw new Error("the data could not be decompressed (" + (e && e.message ? e.message : e) + ")");
 	}
 	try {
-		tiddlers = JSON.parse(text);
+		return JSON.parse(text);
 	} catch(e) {
 		throw new Error("the decompressed data is not valid JSON");
 	}
+}
+
+/*
+Decode the contents of a compressed store area: base64 encoded gzip data holding a JSON array of tiddler field objects.
+Returns the array. Throws an Error with a readable message if the data is damaged or is not what was expected.
+	base64: the text content of the compressed store element (whitespace is ignored)
+	attributes: optional object with the "encoding" and "count" attributes of the element, which are checked if present
+*/
+$tw.utils.decodeCompressedStore = function(base64,attributes) {
+	attributes = attributes || {};
+	if(attributes.encoding && attributes.encoding !== "gzip+base64") {
+		throw new Error("unsupported encoding \"" + attributes.encoding + "\"");
+	}
+	var tiddlers = unpackCompressedJSON(base64);
 	if(!Array.isArray(tiddlers)) {
 		throw new Error("the decompressed data is not a list of tiddlers");
 	}
@@ -575,6 +582,56 @@ $tw.utils.decodeCompressedStore = function(base64,attributes) {
 		throw new Error("expected " + attributes.count + " tiddlers but found " + tiddlers.length);
 	}
 	return tiddlers;
+};
+
+/*
+Decode the contents of a compressed store area holding one entry per tiddler: a JSON object whose keys are titles and whose
+values are base64 encoded gzip data holding the JSON of that tiddler's fields. Each entry is decoded on its own, so damage
+to one does not lose the others. Never throws. Returns {tiddlers: [...], errors: [...]}, where errors are readable messages.
+Damage to the object itself, or an unsupported encoding, gives no tiddlers
+	content: the text content of the compressed store element
+	attributes: optional object with the "encoding" and "count" attributes of the element, which are checked if present
+*/
+$tw.utils.decodeCompressedStoreMap = function(content,attributes) {
+	attributes = attributes || {};
+	var result = {tiddlers: [], errors: []},
+		entries;
+	if(attributes.encoding && attributes.encoding !== "gzip+base64") {
+		result.errors.push("unsupported encoding \"" + attributes.encoding + "\"");
+		return result;
+	}
+	try {
+		entries = JSON.parse(content);
+	} catch(e) {
+		result.errors.push("the store is not valid JSON");
+		return result;
+	}
+	if(!entries || typeof entries !== "object" || Array.isArray(entries)) {
+		result.errors.push("the store is not a set of entries");
+		return result;
+	}
+	var titles = Object.keys(entries);
+	titles.forEach(function(title) {
+		try {
+			if(typeof entries[title] !== "string") {
+				throw new Error("the entry is not a string");
+			}
+			var fields = unpackCompressedJSON(entries[title]);
+			if(!fields || typeof fields !== "object" || typeof fields.title !== "string" || fields.title === "") {
+				throw new Error("the data is not a tiddler with a title");
+			}
+			if(fields.title !== title) {
+				throw new Error("the data is for a different tiddler, \"" + fields.title + "\"");
+			}
+			result.tiddlers.push(fields);
+		} catch(e) {
+			result.errors.push("tiddler \"" + title + "\": " + e.message);
+		}
+	});
+	if(attributes.count !== undefined && attributes.count !== null && attributes.count !== "" && parseInt(attributes.count,10) !== titles.length) {
+		result.errors.push("expected " + attributes.count + " entries but found " + titles.length);
+	}
+	return result;
 };
 
 /*
