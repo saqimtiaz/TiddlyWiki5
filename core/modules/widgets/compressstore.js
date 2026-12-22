@@ -11,7 +11,7 @@ Attributes:
 	filter: the tiddlers to include (default: nothing). Evaluated in the context of the widget, so it can refer to variables
 	level: gzip compression level from 0 to 9 (default 6)
 
-Each entry is kept in the per-tiddler cache of the wiki, so a tiddler is only compressed again after it changes. There is a separate cache for each level.
+Each entry is kept in the per-tiddler cache of the wiki, so a tiddler is only compressed again after it changes. There is a separate cache for each level. The entries survive $tw.wiki.unpackPluginTiddlers(), so shadow tiddlers, which unpacking can change, are not cached.
 
 This widget is for generating saved files and is not interactive.
 
@@ -61,9 +61,10 @@ CompressStoreWidget.prototype.execute = function() {
 		var tiddler = self.wiki.getTiddler(title);
 		// A title can be listed twice by the filter, but must only be written once
 		if(tiddler && title !== titles[index - 1]) {
-			var base64 = self.wiki.getCacheForTiddler(title,"compressed-store-" + level,function() {
-				return $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify(tiddler.getFieldStrings()),{level: level}));
-			});
+			var compress = function() {
+					return $tw.utils.bytesToBase64($tw.utils.gzipSync(JSON.stringify(tiddler.getFieldStrings()),{level: level}));
+				},
+				base64 = self.wiki.tiddlerExists(title) ? self.wiki.getCacheForTiddler(title,"compressed-store-" + level,compress) : compress();
 			lines.push(JSON.stringify(title).replace(/</g,"\\u003c") + ":\"" + base64 + "\"");
 		}
 	});

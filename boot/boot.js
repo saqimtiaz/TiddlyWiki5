@@ -1661,7 +1661,23 @@ $tw.Wiki = function(options) {
 			}
 		});
 		shadowTiddlerTitles = null;
+		// Unpacking only changes shadow tiddlers. Entries of the compressed store area belong to real tiddlers and are slow
+		// to make, so they survive the clearing of the other caches
+		var self = this,
+			kept = [];
+		$tw.utils.each(this.caches,function(caches,title) {
+			$tw.utils.each(caches,function(value,name) {
+				if(name.indexOf("compressed-store-") === 0) {
+					kept.push({title: title, name: name, value: value});
+				}
+			});
+		});
 		this.clearCache(null);
+		$tw.utils.each(kept,function(entry) {
+			self.getCacheForTiddler(entry.title,entry.name,function() {
+				return entry.value;
+			});
+		});
 		this.clearGlobalCache();
 		$tw.utils.each(indexers,function(indexer) {
 			indexer.rebuild();

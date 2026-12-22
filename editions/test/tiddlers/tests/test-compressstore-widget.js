@@ -278,6 +278,81 @@ describe("Compress store widget", function() {
 			expect(expectFresh(wiki,plugin)).not.toBe(before);
 		});
 
+		function pluginFields(text) {
+			return {title: "$:/plugins/test/shadows", "plugin-type": "plugin", type: "application/json", text: JSON.stringify({tiddlers: {"x/shadow": {title: "x/shadow", text: text}}})};
+		}
+
+		function unpackPlugins(wiki) {
+			wiki.readPluginInfo();
+			wiki.registerPluginTiddlers("plugin");
+			wiki.unpackPluginTiddlers();
+		}
+
+		it("keeps entries when plugins are unpacked, registered and unregistered",function() {
+			var wiki = makeWiki();
+			wiki.addTiddler(pluginFields("shadow"));
+			render(wiki,text);
+			wiki.unpackPluginTiddlers();
+			expect(countCompressions(wiki)).toBe(0);
+			unpackPlugins(wiki);
+			expect(countCompressions(wiki)).toBe(0);
+			wiki.unregisterPluginTiddlers("plugin");
+			wiki.unpackPluginTiddlers();
+			expect(countCompressions(wiki)).toBe(0);
+			expectFresh(wiki);
+		});
+
+		it("does not bring back the entry of a changed tiddler when plugins are unpacked",function() {
+			var wiki = makeWiki();
+			render(wiki,text);
+			wiki.addTiddler({title: "x/two", text: "changed"});
+			wiki.unpackPluginTiddlers();
+			expect(countCompressions(wiki)).toBe(1);
+			expectFresh(wiki);
+		});
+
+		it("does not cache a shadow tiddler, which unpacking can change",function() {
+			var wiki = new $tw.Wiki(),
+				shadow = "<$compressstore filter='[[x/shadow]]'/>";
+			wiki.addTiddler(pluginFields("before"));
+			unpackPlugins(wiki);
+			expect(countCompressions(wiki,shadow)).toBe(1);
+			expect(countCompressions(wiki,shadow)).toBe(1);
+			wiki.addTiddler(pluginFields("after"));
+			unpackPlugins(wiki);
+			expect(decode(expectFresh(wiki,shadow))[0].text).toBe("after");
+		});
+
+		it("lets unpacking clear every other cache",function() {
+			var wiki = makeWiki(),
+				version = 1,
+				read = function(name) {
+					return wiki.getCacheForTiddler("x/one",name,function() {
+						return version;
+					});
+				},
+				names = ["links","compressed","other-compressed-store-6"];
+			names.forEach(read);
+			read("compressed-store-6");
+			version = 2;
+			wiki.unpackPluginTiddlers();
+			expect(names.map(read)).toEqual([2,2,2]);
+			expect(read("compressed-store-6")).toBe(1);
+		});
+
+		it("leaves unpacking working without caches or the core cache methods",function() {
+			var wiki = new $tw.Wiki();
+			expect(wiki.unpackPluginTiddlers()).toBe(undefined);
+			expect($tw.wiki.unpackPluginTiddlers.length).toBe(0);
+			// As during boot, before the core methods are applied
+			wiki.clearCache = wiki.clearGlobalCache = function() {};
+			wiki.getCacheForTiddler = undefined;
+			delete wiki.caches;
+			expect(function() {
+				wiki.unpackPluginTiddlers();
+			}).not.toThrow();
+		});
+
 	});
 
 });
