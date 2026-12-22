@@ -204,4 +204,80 @@ describe("Compress store widget", function() {
 		expect(container.textContent).toBe(before);
 	});
 
+	describe("cache", function() {
+
+		var text = "<$compressstore filter='[prefix[x/]]'/>";
+
+		// Output written using the cache must be the same as output written without it
+		function expectFresh(wiki,widgetText) {
+			var cached = render(wiki,widgetText || text);
+			wiki.clearCache(null);
+			expect(cached).toBe(render(wiki,widgetText || text));
+			return cached;
+		}
+
+		function countCompressions(wiki,widgetText) {
+			var spy = $tw.utils.gzipSync.calls ? $tw.utils.gzipSync : spyOn($tw.utils,"gzipSync").and.callThrough();
+			spy.calls.reset();
+			render(wiki,widgetText || text);
+			return spy.calls.count();
+		}
+
+		it("does not compress an unchanged tiddler again",function() {
+			var wiki = makeWiki();
+			expect(countCompressions(wiki)).toBe(5);
+			expect(countCompressions(wiki)).toBe(0);
+		});
+
+		it("compresses only the tiddler that changed, straight after the change",function() {
+			var wiki = makeWiki();
+			render(wiki,text);
+			wiki.addTiddler({title: "x/two", text: "changed"});
+			expect(countCompressions(wiki)).toBe(1);
+			wiki.addTiddler({title: "x/two", text: "changed again"});
+			expect(decode(expectFresh(wiki))[3].text).toBe("changed again");
+		});
+
+		it("follows deleting, adding again and renaming",function() {
+			var wiki = makeWiki();
+			render(wiki,text);
+			wiki.deleteTiddler("x/one");
+			expect(titlesOf(decode(expectFresh(wiki)))).not.toContain("x/one");
+			wiki.addTiddler({title: "x/one", text: "back, but different"});
+			expect(decode(expectFresh(wiki))[1].text).toBe("back, but different");
+			wiki.renameTiddler("x/one","x/renamed");
+			expect(titlesOf(decode(expectFresh(wiki)))).toContain("x/renamed");
+		});
+
+		it("reuses entries when the filter changes",function() {
+			var wiki = makeWiki(),
+				narrow = "<$compressstore filter='[[x/one]] [[x/two]]'/>";
+			render(wiki,text);
+			expect(countCompressions(wiki,narrow)).toBe(0);
+			expectFresh(wiki,narrow);
+		});
+
+		it("keeps a separate entry for each level",function() {
+			var wiki = makeWiki(),
+				stored = "<$compressstore filter='[prefix[x/]]' level='0'/>",
+				first = render(wiki,text);
+			expect(countCompressions(wiki,stored)).toBe(5);
+			expect(expectFresh(wiki,stored)).not.toBe(first);
+			expect(render(wiki,text)).toBe(first);
+		});
+
+		it("follows a change to a plugin made by updatePluginTiddlers",function() {
+			var wiki = new $tw.Wiki(),
+				plugin = "<$compressstore filter='[has[plugin-type]]'/>";
+			wiki.addTiddler({title: "$:/plugins/test/cache", "plugin-type": "plugin", type: "application/json", text: "{\"tiddlers\":{}}"});
+			wiki.readPluginInfo();
+			wiki.registerPluginTiddlers("plugin");
+			wiki.unpackPluginTiddlers();
+			var before = render(wiki,plugin);
+			wiki.updatePluginTiddlers("$:/plugins/test/cache",[{title: "x/shadow", text: "added"}],[]);
+			expect(expectFresh(wiki,plugin)).not.toBe(before);
+		});
+
+	});
+
 });
