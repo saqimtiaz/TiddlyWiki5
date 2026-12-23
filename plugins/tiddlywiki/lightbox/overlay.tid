@@ -7,22 +7,27 @@ tags: $:/tags/PageTemplate
 <$let index=<<lightbox.current>>>
 <$transclude $variable="lightbox-scroll-to" index=<<index>>/>
 <$action-sendmessage $message="tm-focus-selector" $param=`.tc-lightbox [data-lightbox-index="$(index)$"]` preventScroll="true"/>
+<$action-setfield $tiddler="$:/temp/lightbox/nav" ready="yes"/>
 </$let>
 \end
 
+\function lightbox.caption() [<lightbox-image>] :map[subfilter{$:/temp/lightbox!!caption-filter}]
+
 \procedure lightbox-slides()
 <$list filter="[list[$:/temp/lightbox]]" variable="lightbox-image" counter="lightbox-number">
-<$let currentTiddler=<<lightbox-image>> lightbox-caption-filter={{$:/temp/lightbox!!caption-filter}} lightbox-caption={{{ [subfilter<lightbox-caption-filter>] }}} lightbox-is-start={{{ [<lightbox-number>match<lightbox.start-index>then[yes]else[no]] }}}>
 <figure class="tc-lightbox-slide" data-lightbox-index=<<lightbox-number>> tabindex="-1">
 <div class="tc-lightbox-stage">
-<$image source=<<lightbox-image>> class="tc-lightbox-image" alt=<<lightbox-caption>> loading={{{ [<lightbox-number>subtract<lightbox.current>abs[]compare:number:lteq[1]then[eager]else[lazy]] }}} loadActions={{{ [<lightbox-is-start>match[yes]then<lightbox-ready>] }}}/>
+<$image source=<<lightbox-image>> class="tc-lightbox-image" alt={{{ [<lightbox.caption>] }}} loading={{{ [<lightbox-number>subtract<lightbox.current>abs[]compare:number:lteq[1]then[eager]else[lazy]] }}} loadActions={{{ [<lightbox-number>match<lightbox.start-index>then<lightbox-ready>] }}}/>
 </div>
 <figcaption class="tc-lightbox-caption">
-<div class="tc-lightbox-caption-text"><$transclude $variable="lightbox-caption" $mode="inline"/></div>
+<div class="tc-lightbox-caption-text">
+<$let currentTiddler=<<lightbox-image>> lightbox-caption={{{ [<lightbox.caption>] }}}>
+<$transclude $variable="lightbox-caption" $mode="inline"/>
+</$let>
+</div>
 <div class="tc-lightbox-counter"><<lightbox-number>><$text text=" / "/><<lightbox.total>></div>
 </figcaption>
 </figure>
-</$let>
 </$list>
 \end
 
@@ -34,7 +39,7 @@ tags: $:/tags/PageTemplate
 
 <$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
 <div class="tc-lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
-<div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] +[join[ ]] }}}>
+<div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] +[join[ ]] }}}>
 <$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
 <$keyboard key="((lightbox-close))" actions=<<lightbox-close>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-previous))" actions=<<lightbox-previous>> class="tc-lightbox-keys">

@@ -41,6 +41,16 @@ type: text/css
 	cursor: grabbing;
 }
 
+.tc-lightbox-smooth:not(.tc-lightbox-dragging) .tc-lightbox-track {
+	scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tc-lightbox-smooth:not(.tc-lightbox-dragging) .tc-lightbox-track {
+		scroll-behavior: auto;
+	}
+}
+
 .tc-lightbox-track::-webkit-scrollbar {
 	display: none;
 }
