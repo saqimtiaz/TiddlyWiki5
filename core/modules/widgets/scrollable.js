@@ -110,9 +110,7 @@ ScrollableWidget.prototype.scrollIntoView = function(element,callback,options) {
 			// Set both axes in one call: with CSS smooth scrolling, a second assignment aborts the first
 			self.outerDomNode.scrollTo({
 				left: scrollPosition.x + (endX - scrollPosition.x) * t,
-				top: scrollPosition.y + (endY - scrollPosition.y) * t,
-				// Without an animation leave it to CSS, otherwise don't let CSS smooth each frame
-				behavior: duration <= 0 ? "auto" : "instant"
+				top: scrollPosition.y + (endY - scrollPosition.y) * t
 			});
 			if(t < 1) {
 				self.idRequestFrame = self.requestAnimationFrame.call(srcWindow,drawFrame);
