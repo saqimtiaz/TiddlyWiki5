@@ -67,6 +67,17 @@ describe("Compressed store decoding", function() {
 		expect(decode(JSON.stringify(map),{count: "1000"})).toEqual({tiddlers: many, errors: []});
 	});
 
+	it("passes each good entry, without whitespace, to the onEntry function",function() {
+		var seen = [],
+			base64 = pack(one),
+			content = JSON.stringify({One: "\n " + base64.replace(/(.{20})/g,"$1\r\n"), Bad: "AAAA"}),
+			result = $tw.utils.decodeCompressedStore(content,{},function(fields,text) {
+				seen.push([fields,text]);
+			});
+		expect(seen).toEqual([[one,base64]]);
+		expect(result.errors.length).toBe(1);
+	});
+
 	describe("a damaged entry", function() {
 
 		var good = pack({title: "Bad", text: "some text to damage, some text to damage"}),

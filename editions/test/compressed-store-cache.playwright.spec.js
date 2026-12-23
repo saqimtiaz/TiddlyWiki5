@@ -116,12 +116,12 @@ test("saves stay correct as plugins, the theme and the language change", async (
 	await waitForPlugin(page, LANGUAGE);
 	const switched = await checkSave(page, "language", 0);
 
-	// Reload: the changes are still there, and the first save writes the same block
+	// Reload: the changes are still there, and the first save writes the same block from the entries read at boot
 	page = await open(context, switched.file);
 	await waitForPlugin(page, THEME);
 	await waitForPlugin(page, LANGUAGE);
 	expect(await page.evaluate((title) => $tw.wiki.getTiddlerText(title + "/shadow"), PLUGIN)).toBe("overridden");
-	expect((await checkSave(page, "reloaded", switched.titles.length)).block).toBe(switched.block);
+	expect((await checkSave(page, "reloaded", 0)).block).toBe(switched.block);
 
 	// The core only unpacks again after deleting a plugin when the wiki is reloaded, but the block must drop it at once
 	await page.evaluate((plugin) => $tw.wiki.deleteTiddler(plugin), PLUGIN);
@@ -130,5 +130,23 @@ test("saves stay correct as plugins, the theme and the language change", async (
 
 	page = await open(context, removed.file);
 	expect(await page.evaluate((title) => [!!$tw.wiki.getTiddler(title), $tw.wiki.isShadowTiddler(title + "/shadow")], PLUGIN)).toEqual([false, false]);
+	expect(errors).toEqual([]);
+});
+
+test("the first save after loading compresses nothing", async ({ context }) => {
+	const page = await open(context, builtFile);
+	const first = await checkSave(page, "seeded", 0);
+	expect(first.block).toBe(BLOCK.exec(fs.readFileSync(builtFile, "utf8"))[0]);
+	expect(await page.evaluate(() => $tw.boot.compressedStoreSeeds)).toBe(undefined);
+});
+
+test("a tiddler overridden by the plain store area is not seeded", async ({ context }) => {
+	// The save template never writes a title in both areas, so add a plain area by hand
+	const override = { title: THEME, type: "application/json", "plugin-type": "theme", text: "{\"tiddlers\":{}}" };
+	const file = path.join(workDir, "override.html");
+	const area = "<script class=\"tiddlywiki-tiddler-store\" type=\"application/json\">" + JSON.stringify([override]) + "</script>";
+	fs.writeFileSync(file, fs.readFileSync(builtFile, "utf8").replace(BLOCK, (block) => block + area));
+	const page = await open(context, file);
+	await checkSave(page, "overridden-at-boot", 1);
 	expect(errors).toEqual([]);
 });

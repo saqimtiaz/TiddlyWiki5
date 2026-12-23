@@ -121,9 +121,12 @@ test.describe("saving a wiki with a compressed store area", () => {
 		const third = fs.readFileSync(await save(reloaded, "third.html"));
 		expect(third.equals(first), "a save after reloading differs").toBe(true);
 
-		// The plugins did not change, so the browser must write the same block as the Node build
+		// The plugins did not change, so the browser must write the same block as the Node build. The cache is seeded from the
+		// file, so it is emptied to make the browser compress
+		await reloaded.evaluate(() => $tw.wiki.clearCache(null));
+		const compressed = fs.readFileSync(await save(reloaded, "compressed.html"), "utf8");
 		const nodeBlock = BLOCK.exec(fs.readFileSync(builtFile, "utf8"))[0];
-		expect(BLOCK.exec(first.toString("utf8"))[0] === nodeBlock, "browser and Node blocks differ").toBe(true);
+		expect(BLOCK.exec(compressed)[0] === nodeBlock, "browser and Node blocks differ").toBe(true);
 		expect(errors.concat(reloadErrors)).toEqual([]);
 	});
 

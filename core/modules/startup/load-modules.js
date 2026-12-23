@@ -32,6 +32,18 @@ exports.startup = function() {
 	$tw.Tiddler.fieldModules = $tw.modules.getModulesByTypeAsHashmap("tiddlerfield");
 	$tw.modules.applyMethods("tiddlermethod",$tw.Tiddler.prototype);
 	$tw.modules.applyMethods("wikimethod",$tw.Wiki.prototype);
+	// Seed the cache used by the compressstore widget with the entries read at boot, at the level the store template uses.
+	// Only a tiddler that is still the object made from its entry is seeded: one overridden or replaced since then is not.
+	// Later changes clear the cache in the usual way
+	$tw.utils.each($tw.boot.compressedStoreSeeds,function(seed) {
+		var title = seed.tiddler.fields.title;
+		if($tw.wiki.getTiddler(title) === seed.tiddler) {
+			$tw.wiki.getCacheForTiddler(title,"compressed-store-6",function() {
+				return seed.base64;
+			});
+		}
+	});
+	delete $tw.boot.compressedStoreSeeds;
 	$tw.wiki.addIndexersToWiki();
 	$tw.modules.applyMethods("tiddlerdeserializer",$tw.Wiki.tiddlerDeserializerModules);
 	$tw.modules.applyMethods("tiddlerserializer",$tw.Wiki.tiddlerSerializerModules);

@@ -564,8 +564,9 @@ to one does not lose the others. Never throws. Returns {tiddlers: [...], errors:
 Damage to the object itself, or an unsupported encoding, gives no tiddlers
 	content: the text content of the compressed store element
 	attributes: optional object with the "encoding" and "count" attributes of the element, which are checked if present
+	onEntry: optional function(fields,base64), called for each good entry with its base64 text, free of whitespace
 */
-$tw.utils.decodeCompressedStore = function(content,attributes) {
+$tw.utils.decodeCompressedStore = function(content,attributes,onEntry) {
 	attributes = attributes || {};
 	var result = {tiddlers: [], errors: []},
 		entries;
@@ -597,6 +598,9 @@ $tw.utils.decodeCompressedStore = function(content,attributes) {
 				throw new Error("the data is for a different tiddler, \"" + fields.title + "\"");
 			}
 			result.tiddlers.push(fields);
+			if(onEntry) {
+				onEntry(fields,entries[title].replace(/\s/g,""));
+			}
 		} catch(e) {
 			result.errors.push("tiddler \"" + title + "\": " + e.message);
 		}
@@ -2097,12 +2101,25 @@ $tw.loadTiddlersBrowser = function() {
 	// Compressed store areas (gzipped, base64 encoded JSON) are loaded first so that tiddlers in the plain store areas win if a title is in both
 	var compressedErrors = [],
 		compressedNodes = document.querySelectorAll("script.tiddlywiki-tiddler-store-compressed");
+	// The base64 of each entry is kept with the tiddler made from it, so that the first save need not compress it again. The
+	// load-modules startup task moves these into the cache of the wiki, once the core cache methods exist
+	var seeds = $tw.boot.compressedStoreSeeds = [],
+		loaded;
+	var keep = function(fields,base64) {
+		loaded.push({title: fields.title, base64: base64});
+	};
+	var seed = function(entry) {
+		seeds.push({tiddler: $tw.wiki.getTiddler(entry.title), base64: entry.base64});
+	};
 	for(var c=0; c<compressedNodes.length; c++) {
+		loaded = [];
 		var decoded = $tw.utils.decodeCompressedStore(compressedNodes[c].textContent,{
 			encoding: compressedNodes[c].getAttribute("data-encoding"),
 			count: compressedNodes[c].getAttribute("data-count")
-		});
+		},keep);
 		$tw.wiki.addTiddlers(decoded.tiddlers);
+		// Taken before the plain areas load, as they may override a tiddler
+		loaded.forEach(seed);
 		compressedErrors.push.apply(compressedErrors,decoded.errors);
 	}
 	// In the browser, we load tiddlers from certain elements
