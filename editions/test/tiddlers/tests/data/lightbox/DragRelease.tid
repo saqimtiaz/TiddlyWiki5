@@ -1,0 +1,37 @@
+title: Lightbox/DragRelease
+description: releasing after a drag scrolls to the nearest image, with snapping off until it arrives
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: b
++
+title: $:/temp/lightbox/drag
+drag: yes
+x: 500
+from: 1000
+moved: yes
++
+title: $:/temp/lightbox/scroll
+scroll-left: 1700
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/drag!!drag}}/><$text text=" "/><$text text={{$:/temp/lightbox/drag!!to}}/><$text text=" "/><$text text={{{ [<lightbox.current>] }}}/><$text text=" "/><$text text={{{ [<lightbox.snap-off>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-drag-end>>
++
+title: ExpectedResult
+
+<p>settle 2000 3 yes</p>

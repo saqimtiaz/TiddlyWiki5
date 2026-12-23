@@ -25,12 +25,20 @@ tags: $:/tags/Global
 :else[<lightbox.start-index>]
 \end
 
+\function lightbox.away() [{$:/temp/lightbox/scroll!!scroll-left}subtract{$:/temp/lightbox/drag!!to}abs[]compare:number:gt[1]then[yes]]
+
+\function lightbox.snap-off()
+[{$:/temp/lightbox/drag!!drag}match[yes]]
+:else[{$:/temp/lightbox/drag!!drag}match[settle]then<lightbox.away>]
+\end
+
 \procedure lightbox-scroll-to(index)
 <$action-sendmessage $message="tm-scroll" selector=`.tc-lightbox [data-lightbox-index="$(index)$"]` animationDuration="0"/>
 \end
 
 \procedure lightbox-go(index)
 <$let lightbox-target={{{ [<index>max[1]min<lightbox.total>] }}}>
+<$action-deletetiddler $tiddler="$:/temp/lightbox/drag"/>
 <$action-setfield $tiddler="$:/temp/lightbox/nav" target=<<lightbox-target>>/>
 <$transclude $variable="lightbox-scroll-to" index=<<lightbox-target>>/>
 </$let>
@@ -54,23 +62,35 @@ tags: $:/tags/Global
 
 \procedure lightbox-user-scroll()
 <$action-deletefield $tiddler="$:/temp/lightbox/nav" $field="target"/>
+<$action-deletetiddler $tiddler="$:/temp/lightbox/drag"/>
 \end
 
 \procedure lightbox-drag-start()
-<$list filter="[<eventJSON>jsonget[pointerType]match[mouse]] :filter[<event-mousebutton>match[left]]" variable="ignore">
-<$action-setfield $tiddler="$:/temp/lightbox/drag" drag="yes" x=<<event-fromviewport-posx>> from={{{ [<lightbox.current>subtract[1]multiply<lightbox.width>] }}}/>
-</$list>
+<$let lightbox-from={{{ [<lightbox.current>subtract[1]multiply<lightbox.width>] }}}>
 <<lightbox-user-scroll>>
+<$list filter="[<eventJSON>jsonget[pointerType]match[mouse]] :filter[<event-mousebutton>match[left]]" variable="ignore">
+<$action-setfield $tiddler="$:/temp/lightbox/drag" drag="yes" x=<<event-fromviewport-posx>> from=<<lightbox-from>>/>
+</$list>
+</$let>
 \end
 
 \procedure lightbox-drag-move()
 <$list filter="[{$:/temp/lightbox/drag!!drag}match[yes]]" variable="ignore">
 <$action-setfield $tiddler="$:/temp/lightbox/scroll" scroll-left={{{ [{$:/temp/lightbox/drag!!from}add{$:/temp/lightbox/drag!!x}subtract<event-fromviewport-posx>] }}}/>
+<$action-setfield $tiddler="$:/temp/lightbox/drag" moved="yes"/>
 </$list>
 \end
 
 \procedure lightbox-drag-end()
 <$list filter="[{$:/temp/lightbox/drag!!drag}match[yes]]" variable="ignore">
+<%if [{$:/temp/lightbox/drag!!moved}match[yes]] %>
+<$let index={{{ [{$:/temp/lightbox/scroll!!scroll-left}divide<lightbox.width>round[]add[1]max[1]min<lightbox.total>] }}}>
+<$action-setfield $tiddler="$:/temp/lightbox/drag" drag="settle" to={{{ [<index>subtract[1]multiply<lightbox.width>] }}}/>
+<$action-setfield $tiddler="$:/temp/lightbox/nav" target=<<index>>/>
+<$action-sendmessage $message="tm-scroll" selector=`.tc-lightbox [data-lightbox-index="$(index)$"]`/>
+</$let>
+<%else%>
 <$action-setfield $tiddler="$:/temp/lightbox/drag" drag="no"/>
+<%endif%>
 </$list>
 \end

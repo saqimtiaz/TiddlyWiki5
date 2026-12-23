@@ -34,15 +34,16 @@ tags: $:/tags/PageTemplate
 
 <$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
 <div class="tc-lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
-<div class={{{ tc-lightbox-frame [{$:/temp/lightbox/drag!!drag}match[yes]then[tc-lightbox-dragging]] +[join[ ]] }}}>
-<$eventcatcher tag="div" class="tc-lightbox-events" selector=".tc-lightbox-slide" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-user-scroll>>>
+<div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] +[join[ ]] }}}>
 <$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
 <$keyboard key="((lightbox-close))" actions=<<lightbox-close>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-previous))" actions=<<lightbox-previous>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-next))" actions=<<lightbox-next>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-first))" actions=<<lightbox-first>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-last))" actions=<<lightbox-last>> class="tc-lightbox-keys tc-lightbox-slides">
+<$keyboard key="((lightbox-last))" actions=<<lightbox-last>> class="tc-lightbox-keys">
+<$eventcatcher tag="div" class="tc-lightbox-events tc-lightbox-slides" selector=".tc-lightbox-slide" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-user-scroll>>>
 <<lightbox-slides>>
+</$eventcatcher>
 <<lightbox-buttons>>
 </$keyboard>
 </$keyboard>
@@ -50,7 +51,6 @@ tags: $:/tags/PageTemplate
 </$keyboard>
 </$keyboard>
 </$scrollable>
-</$eventcatcher>
 </div>
 </div>
 </$list>
