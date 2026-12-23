@@ -1,0 +1,28 @@
+title: Lightbox/BoundsEnd
+description: next stops at the last image
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: d
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.current>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-next>>
++
+title: ExpectedResult
+
+<p>4</p>

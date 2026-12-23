@@ -1,0 +1,28 @@
+title: Lightbox/Next
+description: next moves on one image
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: b
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.current>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-next>>
++
+title: ExpectedResult
+
+<p>3</p>

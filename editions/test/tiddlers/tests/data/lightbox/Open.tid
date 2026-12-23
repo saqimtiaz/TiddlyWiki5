@@ -1,0 +1,33 @@
+title: Lightbox/Open
+description: shows image tiddlers and URIs with filtered captions, marking the start image
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: Photo A
+type: image/png
+caption: Caption for A
+
+iVBORw0KGgoAAAANSUhEUg==
++
+title: Photo B
+type: image/jpeg
+_canonical_uri: images/b.jpg
++
+title: Output
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+{{$:/plugins/tiddlywiki/lightbox/overlay}}
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-open filter:"[[Photo A]] [[Photo B]] [[https://example.com/c.png]]" captionFilter:"[<currentTiddler>get[caption]] :else[<currentTiddler>addprefix[No caption: ]]" start:"Photo B">>
++
+title: ExpectedResult
+
+<p><div aria-label="Image viewer" aria-modal="true" class="tc-lightbox" role="dialog"><div class="tc-lightbox-frame"><div class="tc-lightbox-events tc-eventcatcher"><div class="tc-lightbox-track" style="overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;"><div><span class="tc-lightbox-keys tc-keyboard"><span class="tc-lightbox-keys tc-keyboard"><span class="tc-lightbox-keys tc-keyboard"><span class="tc-lightbox-keys tc-keyboard"><span class="tc-lightbox-keys tc-lightbox-slides tc-keyboard"><figure class="tc-lightbox-slide" data-lightbox-index="1" tabindex="-1"><div class="tc-lightbox-stage"><img alt="Caption for A" class="tc-lightbox-image" loading="eager" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="></div><figcaption class="tc-lightbox-caption"><div class="tc-lightbox-caption-text">Caption for A</div><div class="tc-lightbox-counter">1 / 3</div></figcaption></figure><figure class="tc-lightbox-slide" data-lightbox-index="2" tabindex="-1"><div class="tc-lightbox-stage"><img alt="No caption: Photo B" class="tc-lightbox-image" loading="eager" src="images/b.jpg"></div><figcaption class="tc-lightbox-caption"><div class="tc-lightbox-caption-text">No caption: Photo B</div><div class="tc-lightbox-counter">2 / 3</div></figcaption></figure><figure class="tc-lightbox-slide" data-lightbox-index="3" tabindex="-1"><div class="tc-lightbox-stage"><img alt="No caption: https://example.com/c.png" class="tc-lightbox-image" loading="eager" src="https://example.com/c.png"></div><figcaption class="tc-lightbox-caption"><div class="tc-lightbox-caption-text">No caption: <a class="tc-tiddlylink-external" href="https://example.com/c.png" rel="noopener noreferrer" target="_blank">https://example.com/c.png</a></div><div class="tc-lightbox-counter">3 / 3</div></figcaption></figure><button aria-disabled="false" aria-label="Previous image" class="tc-lightbox-button tc-lightbox-previous" title="Previous image">‹</button><button aria-disabled="false" aria-label="Next image" class="tc-lightbox-button tc-lightbox-next" title="Next image">›</button><button aria-label="Close" class="tc-lightbox-button tc-lightbox-close" title="Close">×</button></span></span></span></span></span></div></div></div></div></div></p>

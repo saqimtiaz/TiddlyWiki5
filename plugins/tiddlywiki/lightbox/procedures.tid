@@ -1,0 +1,76 @@
+title: $:/plugins/tiddlywiki/lightbox/procedures
+tags: $:/tags/Global
+
+\procedure lightbox-reset()
+<$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag"/>
+\end
+
+\procedure lightbox-open(filter,captionFilter,start)
+<<lightbox-reset>>
+<$action-setfield $tiddler="$:/temp/lightbox" list={{{ [subfilter<filter>format:titlelist[]join[ ]] }}} caption-filter=<<captionFilter>> start=<<start>>/>
+\end
+
+\procedure lightbox-close()
+<$action-deletetiddler $tiddler="$:/temp/lightbox"/>
+<<lightbox-reset>>
+\end
+
+\function lightbox.total() [list[$:/temp/lightbox]count[]]
+\function lightbox.width() [{$:/info/browser/window/system/main/inner/width}]
+\function lightbox.start-index() [list[$:/temp/lightbox]allbefore:include{$:/temp/lightbox!!start}count[]!match[0]] ~[[1]]
+
+\function lightbox.current()
+[{$:/temp/lightbox/nav!!target}!is[blank]]
+:else[{$:/temp/lightbox/scroll!!scroll-left}!is[blank]divide<lightbox.width>round[]add[1]]
+:else[<lightbox.start-index>]
+\end
+
+\procedure lightbox-scroll-to(index)
+<$action-sendmessage $message="tm-scroll" selector=`.tc-lightbox [data-lightbox-index="$(index)$"]` animationDuration="0"/>
+\end
+
+\procedure lightbox-go(index)
+<$let lightbox-target={{{ [<index>max[1]min<lightbox.total>] }}}>
+<$action-setfield $tiddler="$:/temp/lightbox/nav" target=<<lightbox-target>>/>
+<$transclude $variable="lightbox-scroll-to" index=<<lightbox-target>>/>
+</$let>
+\end
+
+\procedure lightbox-previous()
+<$transclude $variable="lightbox-go" index={{{ [<lightbox.current>subtract[1]] }}}/>
+\end
+
+\procedure lightbox-next()
+<$transclude $variable="lightbox-go" index={{{ [<lightbox.current>add[1]] }}}/>
+\end
+
+\procedure lightbox-first()
+<<lightbox-go 1>>
+\end
+
+\procedure lightbox-last()
+<$transclude $variable="lightbox-go" index=<<lightbox.total>>/>
+\end
+
+\procedure lightbox-user-scroll()
+<$action-deletefield $tiddler="$:/temp/lightbox/nav" $field="target"/>
+\end
+
+\procedure lightbox-drag-start()
+<$list filter="[<eventJSON>jsonget[pointerType]match[mouse]] :filter[<event-mousebutton>match[left]]" variable="ignore">
+<$action-setfield $tiddler="$:/temp/lightbox/drag" drag="yes" x=<<event-fromviewport-posx>> from={{{ [<lightbox.current>subtract[1]multiply<lightbox.width>] }}}/>
+</$list>
+<<lightbox-user-scroll>>
+\end
+
+\procedure lightbox-drag-move()
+<$list filter="[{$:/temp/lightbox/drag!!drag}match[yes]]" variable="ignore">
+<$action-setfield $tiddler="$:/temp/lightbox/scroll" scroll-left={{{ [{$:/temp/lightbox/drag!!from}add{$:/temp/lightbox/drag!!x}subtract<event-fromviewport-posx>] }}}/>
+</$list>
+\end
+
+\procedure lightbox-drag-end()
+<$list filter="[{$:/temp/lightbox/drag!!drag}match[yes]]" variable="ignore">
+<$action-setfield $tiddler="$:/temp/lightbox/drag" drag="no"/>
+</$list>
+\end

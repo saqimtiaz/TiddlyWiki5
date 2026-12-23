@@ -1,0 +1,28 @@
+title: Lightbox/Start
+description: the start image is current when opened
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: b
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.current>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+
++
+title: ExpectedResult
+
+<p>2</p>

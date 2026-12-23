@@ -1,0 +1,30 @@
+title: Lightbox/Close
+description: closing removes the lightbox
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: Photo A
+type: image/png
+caption: Caption for A
+
+iVBORw0KGgoAAAANSUhEUg==
++
+title: Photo B
+type: image/jpeg
+_canonical_uri: images/b.jpg
++
+title: Output
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+{{$:/plugins/tiddlywiki/lightbox/overlay}}
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-open filter:"[[Photo A]]">>
+<<lightbox-close>>
++
+title: ExpectedResult
+
+<p></p>

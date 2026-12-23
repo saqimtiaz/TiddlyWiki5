@@ -1,0 +1,12 @@
+title: $:/changenotes/5.5.0/#99999-lightbox
+tags: $:/tags/ChangeNote
+release: 5.5.0
+change-type: feature
+change-category: plugin
+description: New lightbox plugin for viewing images fullscreen
+github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/99999
+github-contributors: saqimtiaz
+
+The new `tiddlywiki/lightbox` plugin shows the images selected by a filter in a fullscreen viewer, with swipe, mouse drag, button and configurable keyboard navigation, preloading of neighbouring images, and captions supplied by a second filter.
+
+It is opened with the `lightbox-open` procedure. The wikitext test runner also gains a `test-plugins` field, naming plugins to include in a test wiki.

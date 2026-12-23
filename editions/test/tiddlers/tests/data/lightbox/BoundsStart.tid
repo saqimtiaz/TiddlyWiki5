@@ -1,0 +1,28 @@
+title: Lightbox/BoundsStart
+description: previous stops at the first image
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: a
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.current>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-previous>>
++
+title: ExpectedResult
+
+<p>1</p>

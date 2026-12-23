@@ -32,6 +32,10 @@ describe("Wiki-based tests", function() {
 			if(coreTiddler) {
 				wiki.addTiddler(coreTiddler);
 			}
+			// Copy in any plugins named by the test-plugins field
+			$tw.utils.each(tiddler.getFieldList("test-plugins"),function(pluginTitle) {
+				wiki.addTiddler($tw.wiki.getTiddler(pluginTitle));
+			});
 			wiki.addTiddlers(readMultipleTiddlersTiddler(title));
 			// A test that provides its own parser rule config needs the cache rebuilt before and after, so that it neither ignores the config nor leaks it
 			var hasParserRuleConfig = wiki.filterTiddlers("[all[tiddlers]prefix[$:/config/WikiParserRules/]]").length > 0;

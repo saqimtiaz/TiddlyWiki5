@@ -1,0 +1,37 @@
+title: $:/plugins/tiddlywiki/lightbox/readme
+
+! Lightbox
+
+A fullscreen image viewer. Move between images by swiping, dragging with the mouse, or with the previous and next buttons. A drag moves to the nearest image on release.
+
+Open it from any action string with the `lightbox-open` procedure:
+
+```
+<$button actions="""<<lightbox-open filter:"[tag[Photo]]" captionFilter:"[<currentTiddler>get[caption]]">>""">
+View photos
+</$button>
+```
+
+|!Parameter |!Description |
+|`filter` |Selects the images: titles of image tiddlers, or URIs. Evaluated once, when the lightbox opens |
+|`captionFilter` |Optional. Run for each image with `currentTiddler` set to the title or URI. The first result is rendered as wikitext |
+|`start` |Optional. The title or URI to show first |
+
+The lightbox is closed by the `lightbox-close` procedure.
+
+Keyboard shortcuts, configurable in the Control Panel:
+
+|!Shortcut |!Default keys |
+|`lightbox-previous` |left, page up |
+|`lightbox-next` |right, page down |
+|`lightbox-first` |home |
+|`lightbox-last` |end |
+|`lightbox-close` |escape |
+
+Notes:
+
+* Refer to `<currentTiddler>` explicitly in `captionFilter`
+* Variables used by `captionFilter` must be global, as it runs inside the lightbox
+* Repeated entries in `filter` are shown once
+* Opening at the `start` image and keyboard control begin once that image has loaded
+* The image before and after the current one are preloaded

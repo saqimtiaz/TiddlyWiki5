@@ -1,0 +1,28 @@
+title: Lightbox/TouchDrag
+description: a touch pointer is left to native scrolling
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: c
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [{$:/temp/lightbox/drag!!drag}!is[blank]] ~none }}}/><$text text=" "/><$text text={{{ [{$:/temp/lightbox/drag!!from}!is[blank]] ~none }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON="""{"pointerType":"touch"}""" event-mousebutton="left" event-fromviewport-posx="500"><<lightbox-drag-start>></$let>
++
+title: ExpectedResult
+
+<p>none none</p>

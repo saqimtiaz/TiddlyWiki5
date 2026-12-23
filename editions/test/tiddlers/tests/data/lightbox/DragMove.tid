@@ -1,0 +1,33 @@
+title: Lightbox/DragMove
+description: dragging moves the scroll position with the pointer
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: b
++
+title: $:/temp/lightbox/drag
+drag: yes
+x: 500
+from: 1000
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [{$:/temp/lightbox/scroll!!scroll-left}!is[blank]] ~none }}}/><$text text=" "/><$text text={{$:/temp/lightbox/drag!!drag}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let event-fromviewport-posx="200"><<lightbox-drag-move>></$let>
++
+title: ExpectedResult
+
+<p>1300 yes</p>

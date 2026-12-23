@@ -1,0 +1,56 @@
+title: $:/plugins/tiddlywiki/lightbox/overlay
+tags: $:/tags/PageTemplate
+
+\whitespace trim
+
+\procedure lightbox-ready()
+<$let index=<<lightbox.current>>>
+<$transclude $variable="lightbox-scroll-to" index=<<index>>/>
+<$action-sendmessage $message="tm-focus-selector" $param=`.tc-lightbox [data-lightbox-index="$(index)$"]` preventScroll="true"/>
+</$let>
+\end
+
+\procedure lightbox-slides()
+<$list filter="[list[$:/temp/lightbox]]" variable="lightbox-image" counter="lightbox-number">
+<$let currentTiddler=<<lightbox-image>> lightbox-caption-filter={{$:/temp/lightbox!!caption-filter}} lightbox-caption={{{ [subfilter<lightbox-caption-filter>] }}} lightbox-is-start={{{ [<lightbox-number>match<lightbox.start-index>then[yes]else[no]] }}}>
+<figure class="tc-lightbox-slide" data-lightbox-index=<<lightbox-number>> tabindex="-1">
+<div class="tc-lightbox-stage">
+<$image source=<<lightbox-image>> class="tc-lightbox-image" alt=<<lightbox-caption>> loading={{{ [<lightbox-number>subtract<lightbox.current>abs[]compare:number:lteq[1]then[eager]else[lazy]] }}} loadActions={{{ [<lightbox-is-start>match[yes]then<lightbox-ready>] }}}/>
+</div>
+<figcaption class="tc-lightbox-caption">
+<div class="tc-lightbox-caption-text"><$transclude $variable="lightbox-caption" $mode="inline"/></div>
+<div class="tc-lightbox-counter"><<lightbox-number>><$text text=" / "/><<lightbox.total>></div>
+</figcaption>
+</figure>
+</$let>
+</$list>
+\end
+
+\procedure lightbox-buttons()
+<$button class={{{ tc-lightbox-button tc-lightbox-previous [<lightbox.current>match[1]then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-previous>> aria-label="Previous image" aria-disabled={{{ [<lightbox.current>match[1]then[true]else[false]] }}} tooltip="Previous image">‹</$button>
+<$button class={{{ tc-lightbox-button tc-lightbox-next [<lightbox.current>match<lightbox.total>then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-next>> aria-label="Next image" aria-disabled={{{ [<lightbox.current>match<lightbox.total>then[true]else[false]] }}} tooltip="Next image">›</$button>
+<$button class="tc-lightbox-button tc-lightbox-close" actions=<<lightbox-close>> aria-label="Close" tooltip="Close">×</$button>
+\end
+
+<$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
+<div class="tc-lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+<div class={{{ tc-lightbox-frame [{$:/temp/lightbox/drag!!drag}match[yes]then[tc-lightbox-dragging]] +[join[ ]] }}}>
+<$eventcatcher tag="div" class="tc-lightbox-events" selector=".tc-lightbox-slide" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-user-scroll>>>
+<$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
+<$keyboard key="((lightbox-close))" actions=<<lightbox-close>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-previous))" actions=<<lightbox-previous>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-next))" actions=<<lightbox-next>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-first))" actions=<<lightbox-first>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-last))" actions=<<lightbox-last>> class="tc-lightbox-keys tc-lightbox-slides">
+<<lightbox-slides>>
+<<lightbox-buttons>>
+</$keyboard>
+</$keyboard>
+</$keyboard>
+</$keyboard>
+</$keyboard>
+</$scrollable>
+</$eventcatcher>
+</div>
+</div>
+</$list>
