@@ -29,7 +29,7 @@ View photos
 |`captions` |Optional. Title list of captions, in the same order as `images`. Each is rendered as wikitext. Use `[[ ]]` for an image without a caption. Ignored if `captionFilter` is given |
 |`captionFilter` |Optional. Run for each image with `currentTiddler` set to the title or URI. The first result is rendered as wikitext |
 |`start` |Optional. The title or URI to show first |
-|`class` |Optional. Extra CSS classes for the lightbox |
+|`class` |Optional. Extra CSS classes for the lightbox. `tc-lightbox-overlay` lets the image use the whole viewport, with the controls and caption over it on semi-transparent backgrounds |
 |`upscale` |`yes` (default) enlarges small images to fill the screen, `no` shows them at natural size |
 |`fit` |`contain` (default) shows the whole image, `cover` fills the space and crops. `cover` ignores `upscale` |
 |`theme` |`dark` (default) or `light` |

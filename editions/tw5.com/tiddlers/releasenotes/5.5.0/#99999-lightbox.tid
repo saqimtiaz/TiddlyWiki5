@@ -7,6 +7,6 @@ description: New lightbox plugin for viewing images fullscreen
 github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/99999
 github-contributors: saqimtiaz
 
-The new `tiddlywiki/lightbox` plugin shows a list of images in a fullscreen viewer, with swipe, mouse drag, button and configurable keyboard navigation, preloading of neighbouring images, captions supplied as a list or by a filter, dark and light themes, slide numbers, zoom and pan by mouse wheel, pinch, keyboard or buttons, optional autohiding of the controls and captions, and optional toolbar buttons for fullscreen, fill screen and theme.
+The new `tiddlywiki/lightbox` plugin shows a list of images in a fullscreen viewer, with swipe, mouse drag, button and configurable keyboard navigation, preloading of neighbouring images, captions supplied as a list or by a filter, dark and light themes, an optional overlay layout, slide numbers, zoom and pan by mouse wheel, pinch, keyboard or buttons, optional autohiding of the controls and captions, and optional toolbar buttons for fullscreen, fill screen and theme.
 
 It is opened with the `lightbox-open` procedure. The wikitext test runner also gains a `test-plugins` field, naming plugins to include in a test wiki.

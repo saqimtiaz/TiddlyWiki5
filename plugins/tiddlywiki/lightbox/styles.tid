@@ -179,7 +179,7 @@ type: text/css
 	top: max(0.5em,env(safe-area-inset-top));
 	left: max(0.75em,env(safe-area-inset-left));
 	line-height: 2.5em;
-	opacity: 0.7;
+	opacity: var(--lightbox-counter-opacity,0.7);
 }
 
 .tc-lightbox-toolbar {
@@ -244,6 +244,43 @@ type: text/css
 .tc-lightbox button.tc-lightbox-button.tc-lightbox-disabled {
 	opacity: 0.3;
 	cursor: default;
+}
+
+/* Optional overlay layout: the image uses the whole viewport, with the controls and caption over it */
+.tc-lightbox.tc-lightbox-overlay {
+	--lightbox-button: rgba(0,0,0,0.5);
+	--lightbox-button-hover: rgba(0,0,0,0.7);
+	--lightbox-counter-opacity: 1;
+}
+
+.tc-lightbox.tc-lightbox-light.tc-lightbox-overlay {
+	--lightbox-button: rgba(255,255,255,0.65);
+	--lightbox-button-hover: rgba(255,255,255,0.85);
+}
+
+.tc-lightbox-overlay .tc-lightbox-slide {
+	position: relative;
+	padding: 0;
+}
+
+.tc-lightbox-overlay .tc-lightbox-caption {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	box-sizing: border-box;
+	padding: 0.75em max(1em,env(safe-area-inset-right)) max(0.75em,env(safe-area-inset-bottom)) max(1em,env(safe-area-inset-left));
+	background: var(--lightbox-button);
+}
+
+.tc-lightbox-overlay .tc-lightbox-caption:has(> .tc-lightbox-caption-text:empty) {
+	display: none;
+}
+
+.tc-lightbox-overlay .tc-lightbox-counter {
+	padding: 0 0.8em;
+	border-radius: 2em;
+	background: var(--lightbox-button);
 }
 
 /* Autohiding the controls. A control with keyboard focus, or under a mouse, stays */
