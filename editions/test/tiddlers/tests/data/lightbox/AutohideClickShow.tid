@@ -1,0 +1,34 @@
+title: Lightbox/AutohideClickShow
+description: a click or tap while hidden shows the controls, even if the pointer moved them into view meanwhile
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a
+autohide: yes
++
+title: $:/temp/lightbox/activity
+hidden: yes
+idle: no
+stamp: 0
+x: 100
+y: 100
+phase: a
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!hidden}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{}' event-fromviewport-posx="100" event-fromviewport-posy="100" dom-class="tc-lightbox-events tc-lightbox-slides">
+<<lightbox-activity-click>>
+</$let>
++
+title: ExpectedResult
+
+<p>no;b;yes;tc-lightbox-fade-b</p>

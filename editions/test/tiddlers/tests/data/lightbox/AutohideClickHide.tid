@@ -1,0 +1,32 @@
+title: Lightbox/AutohideClickHide
+description: a click or tap away from the controls hides them
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a
+autohide: yes
++
+title: $:/temp/lightbox/activity
+hidden: no
+x: 100
+y: 100
+phase: b
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!hidden}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{}' event-fromviewport-posx="103" event-fromviewport-posy="98" dom-class="tc-lightbox-events tc-lightbox-slides">
+<<lightbox-activity-click>>
+</$let>
++
+title: ExpectedResult
+
+<p>yes;b;no;tc-lightbox-idle</p>

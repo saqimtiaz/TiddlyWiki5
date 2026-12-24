@@ -1,0 +1,30 @@
+title: Lightbox/AutohidePressControl
+description: a press on a control restarts the countdown
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a
+autohide: yes
++
+title: $:/temp/lightbox/activity
+phase: a
+stamp: 0
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!hidden}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{"pointerType":"touch"}' event-fromviewport-posx="100" event-fromviewport-posy="100" dom-class="tc-lightbox-button tc-lightbox-next">
+<<lightbox-activity-press-control>>
+</$let>
++
+title: ExpectedResult
+
+<p>no;b;;tc-lightbox-fade-b</p>

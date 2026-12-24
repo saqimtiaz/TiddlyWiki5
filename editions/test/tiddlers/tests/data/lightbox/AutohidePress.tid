@@ -1,5 +1,5 @@
 title: Lightbox/AutohidePress
-description: a press records that it was a touch
+description: a press records that the controls were hidden, without showing them
 type: text/vnd.tiddlywiki-multiple
 tags: [[$:/tags/wiki-test-spec]]
 test-plugins: $:/plugins/tiddlywiki/lightbox
@@ -15,12 +15,12 @@ title: Output
 
 \whitespace trim
 \import $:/plugins/tiddlywiki/lightbox/procedures
-<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!touch}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!hidden}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
 +
 title: Actions
 
 \import $:/plugins/tiddlywiki/lightbox/procedures
-<$let eventJSON='{"pointerType":"touch"}'>
+<$let eventJSON='{"pointerType":"mouse"}' event-fromviewport-posx="100" event-fromviewport-posy="100">
 <<lightbox-activity-press>>
 </$let>
 +

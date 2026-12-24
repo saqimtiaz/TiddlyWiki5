@@ -314,36 +314,43 @@ whether the controls are showing
 </$let>
 \end
 
-<!-- A moving mouse or pen, a press, the wheel and keys are activity. Touch is not, so that swiping does not show the controls -->
+<!-- A moving mouse or pen, the wheel and keys are activity. Touch is not, so that swiping does not show the controls -->
 \procedure lightbox-activity()
 <%if [<lightbox.is-touch>!match[yes]] %>
 <<lightbox-wake>>
 <%endif%>
 \end
 
-<!-- Remember what kind of pointer a following click belongs to -->
+<!-- Remember where a press started, and whether the controls were hidden then, for a following click -->
 \procedure lightbox-activity-press()
-<$let touch={{{ [<lightbox.is-touch>match[yes]] :else[[no]] }}}>
-<%if [{$:/temp/lightbox/activity!!touch}!match<touch>] %>
-<$action-setfield $tiddler="$:/temp/lightbox/activity" touch=<<touch>>/>
-<%endif%>
-</$let>
-<<lightbox-activity>>
+<$action-setfield $tiddler="$:/temp/lightbox/activity" x=<<event-fromviewport-posx>> y=<<event-fromviewport-posy>> hidden={{{ [{$:/temp/lightbox/activity!!idle}match[yes]then[yes]] :else[[no]] }}}/>
 \end
 
 \function lightbox.on-control() [<dom-class>split[ ]prefix[tc-lightbox-button]first[]then[yes]] ~[<dom-href>!is[blank]then[yes]]
 
-<!-- A tap on a control counts as activity. Buttons stop their clicks, so this happens on the press -->
-\procedure lightbox-activity-touch-control()
-<%if [<lightbox.is-touch>match[yes]] :filter[<lightbox.on-control>match[yes]] %>
+<!-- The pointer moved too far since the press for this to be a click: it was a drag -->
+\function lightbox.dragged()
+[<event-fromviewport-posx>subtract{$:/temp/lightbox/activity!!x}abs[]compare:number:gt[5]then[yes]]
+~[<event-fromviewport-posy>subtract{$:/temp/lightbox/activity!!y}abs[]compare:number:gt[5]then[yes]]
+\end
+
+<!-- A press on a control counts as activity. Buttons stop their clicks, so this happens on the press -->
+\procedure lightbox-activity-press-control()
+<%if [<lightbox.on-control>match[yes]] %>
 <<lightbox-wake>>
 <%endif%>
 \end
 
-<!-- A tap elsewhere toggles the controls. It is handled on click, after the browser has chosen the target, so that a tap cannot operate a control that it has only just revealed -->
-\procedure lightbox-activity-tap()
-<%if [{$:/temp/lightbox/activity!!touch}match[yes]] %>
-<%if [<lightbox.on-control>match[yes]] :else[{$:/temp/lightbox/activity!!idle}match[yes]] %>
+<!--
+A click or tap away from the controls toggles them, going by how they were when it was pressed, as the
+pointer may have moved a little since. It is handled on click, after the browser has chosen the target,
+so that it cannot operate a control that it has only just revealed
+-->
+\procedure lightbox-activity-click()
+<%if [<lightbox.on-control>match[yes]] %>
+<<lightbox-wake>>
+<%elseif [<lightbox.dragged>!match[yes]] %>
+<%if [{$:/temp/lightbox/activity!!hidden}match[yes]] %>
 <<lightbox-wake>>
 <%else%>
 <$action-setfield $tiddler="$:/temp/lightbox/activity" idle="yes"/>

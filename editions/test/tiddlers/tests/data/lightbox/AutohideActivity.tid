@@ -16,7 +16,7 @@ title: Output
 
 \whitespace trim
 \import $:/plugins/tiddlywiki/lightbox/procedures
-<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!touch}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!hidden}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
 +
 title: Actions
 

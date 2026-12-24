@@ -50,7 +50,7 @@ Notes:
 
 * Refer to `<currentTiddler>` explicitly in `captionFilter`
 * Variables used by `captionFilter` must be global, as it runs inside the lightbox
-* With `autohide`, moving the mouse, pressing a key or tapping shows the controls again, and a tap while they are visible hides them. Swiping does not show them. The caption stays
+* With `autohide`, moving the mouse or pressing a key shows the controls again, and a click or tap away from them hides or shows them. Swiping does not show them. The caption stays
 * `Ctrl`+wheel, including trackpad pinch in Chrome and Firefox, zooms the page rather than the image
 * Zoom goes up to 5 times, and is reset when moving to another image
 * Repeated entries in `filter` are shown once

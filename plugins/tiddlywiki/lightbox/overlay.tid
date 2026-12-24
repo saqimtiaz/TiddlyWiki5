@@ -113,7 +113,7 @@ tags: $:/tags/PageTemplate
 <$keyboard key="((lightbox-zoom-out))" actions=<<lightbox-zoom-out>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-zoom-reset))" actions=<<lightbox-zoom-reset>> class="tc-lightbox-keys">
 <$eventcatcher tag="div" class="tc-lightbox-activity" disabled=<<lightbox.autohide-off>> stopPropagation="never" $pointerdown=<<lightbox-activity-press>> $pointermove=<<lightbox-activity>> $wheel=<<lightbox-activity>> $keydown=<<lightbox-activity>> $animationend=<<lightbox-activity-end>>>
-<$eventcatcher tag="div" class="tc-lightbox-taps" disabled=<<lightbox.autohide-off>> selector="button, a, .tc-lightbox-events, .tc-lightbox-counter" stopPropagation="never" $pointerdown=<<lightbox-activity-touch-control>> $click=<<lightbox-activity-tap>>>
+<$eventcatcher tag="div" class="tc-lightbox-taps" disabled=<<lightbox.autohide-off>> selector="button, a, .tc-lightbox-events, .tc-lightbox-counter" stopPropagation="never" $pointerdown=<<lightbox-activity-press-control>> $click=<<lightbox-activity-click>>>
 <$eventcatcher tag="div" class="tc-lightbox-events tc-lightbox-slides" selector=".tc-lightbox-slide, .tc-lightbox-stage" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-wheel>>>
 <<lightbox-slides>>
 </$eventcatcher>
