@@ -5,3 +5,8 @@ lightbox-previous: Lightbox: previous image
 lightbox-next: Lightbox: next image
 lightbox-first: Lightbox: first image
 lightbox-last: Lightbox: last image
+lightbox-fullscreen: Lightbox: toggle fullscreen
+lightbox-fit: Lightbox: toggle fill screen
+lightbox-zoom-in: Lightbox: zoom in
+lightbox-zoom-out: Lightbox: zoom out
+lightbox-zoom-reset: Lightbox: reset zoom

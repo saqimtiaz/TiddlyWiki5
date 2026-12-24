@@ -1,0 +1,34 @@
+title: Lightbox/Resize
+description: a change of window width keeps the current image and moves the scroll position to match
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1400
++
+title: $:/temp/lightbox
+list: a b c d
+start: a
++
+title: $:/temp/lightbox/nav
+width: 1000
++
+title: $:/temp/lightbox/scroll
+scroll-left: 2000
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.current>] }}}/><$text text=" "/><$text text={{$:/temp/lightbox/scroll!!scroll-left}}/><$text text=" "/><$text text={{$:/temp/lightbox/nav!!width}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-resize>>
++
+title: ExpectedResult
+
+<p>3 2800 1400</p>

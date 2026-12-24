@@ -14,10 +14,29 @@ type: text/css
 	height: 100vh;
 	height: 100dvh;
 	z-index: 10000;
-	background: rgba(0,0,0,0.94);
-	color: #fff;
+	--lightbox-background: rgba(0,0,0,0.94);
+	--lightbox-foreground: #fff;
+	--lightbox-button: rgba(255,255,255,0.15);
+	--lightbox-button-hover: rgba(255,255,255,0.3);
+	background: var(--lightbox-background);
+	color: var(--lightbox-foreground);
+	color-scheme: dark;
 }
 
+.tc-lightbox.tc-lightbox-light {
+	--lightbox-background: rgba(255,255,255,0.96);
+	--lightbox-foreground: #111;
+	--lightbox-button: rgba(0,0,0,0.08);
+	--lightbox-button-hover: rgba(0,0,0,0.18);
+	color-scheme: light;
+}
+
+.tc-lightbox .tc-lightbox-caption a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.tc-lightbox-activity,
 .tc-lightbox-frame,
 .tc-lightbox-events,
 .tc-lightbox-track > div,
@@ -57,6 +76,16 @@ type: text/css
 
 .tc-lightbox-slides {
 	display: flex;
+	/* Swiping stays native, pinching is handled by the lightbox */
+	touch-action: pan-x pan-y;
+}
+
+.tc-lightbox-zoomed .tc-lightbox-slides {
+	touch-action: none;
+}
+
+.tc-lightbox-zoomed .tc-lightbox-stage {
+	cursor: grab;
 }
 
 .tc-lightbox-slide {
@@ -81,7 +110,20 @@ type: text/css
 	min-height: 0;
 }
 
-.tc-lightbox-stage > * {
+.tc-lightbox-stage {
+	overflow: hidden;
+}
+
+.tc-lightbox-zoom {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.tc-lightbox-zoom > * {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -90,6 +132,15 @@ type: text/css
 	margin: 0;
 	object-fit: contain;
 	pointer-events: none;
+}
+
+.tc-lightbox-no-upscale .tc-lightbox-zoom > * {
+	object-fit: scale-down;
+}
+
+/* Filling the stage takes precedence over not upscaling */
+.tc-lightbox-cover .tc-lightbox-zoom > * {
+	object-fit: cover;
 }
 
 .tc-lightbox-caption {
@@ -101,31 +152,50 @@ type: text/css
 }
 
 .tc-lightbox-counter {
-	font-size: 0.8em;
+	position: absolute;
+	top: max(0.5em,env(safe-area-inset-top));
+	left: max(0.75em,env(safe-area-inset-left));
+	line-height: 2.5em;
 	opacity: 0.7;
 }
 
-.tc-lightbox button.tc-lightbox-button {
+.tc-lightbox-toolbar {
 	position: absolute;
+	top: max(0.5em,env(safe-area-inset-top));
+	right: max(0.5em,env(safe-area-inset-right));
+	display: flex;
+	gap: 0.4em;
+	direction: ltr;
+}
+
+.tc-lightbox button.tc-lightbox-button {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
 	width: 2.5em;
 	height: 2.5em;
 	border: none;
 	border-radius: 50%;
-	background: rgba(255,255,255,0.15);
-	color: #fff;
-	fill: #fff;
+	background: var(--lightbox-button);
+	color: var(--lightbox-foreground);
+	fill: currentColor;
 	font-size: 1em;
 	line-height: 1;
 	cursor: pointer;
 }
 
-.tc-lightbox button.tc-lightbox-close {
-	top: max(0.5em,env(safe-area-inset-top));
-	right: max(0.5em,env(safe-area-inset-right));
+.tc-lightbox button.tc-lightbox-button svg {
+	width: 1.1em;
+	height: 1.1em;
+	fill: currentColor;
 }
 
 .tc-lightbox button.tc-lightbox-previous,
 .tc-lightbox button.tc-lightbox-next {
+	position: absolute;
 	top: 50%;
 	transform: translateY(-50%);
 	font-size: 1.4em;
@@ -141,10 +211,56 @@ type: text/css
 
 .tc-lightbox button.tc-lightbox-button:hover,
 .tc-lightbox button.tc-lightbox-button:focus-visible {
-	background: rgba(255,255,255,0.3);
+	background: var(--lightbox-button-hover);
+}
+
+.tc-lightbox button.tc-lightbox-button[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 2px currentColor;
 }
 
 .tc-lightbox button.tc-lightbox-button.tc-lightbox-disabled {
 	opacity: 0.3;
 	cursor: default;
+}
+
+/* Autohiding the controls. A control with keyboard focus, or under a mouse, stays */
+
+.tc-lightbox button.tc-lightbox-button,
+.tc-lightbox-toolbar,
+.tc-lightbox-counter {
+	transition: opacity 0.3s;
+}
+
+.tc-lightbox-idle {
+	cursor: none;
+}
+
+.tc-lightbox-idle .tc-lightbox-counter,
+.tc-lightbox .tc-lightbox-idle button.tc-lightbox-button:not(:focus-visible) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.tc-lightbox .tc-lightbox-idle .tc-lightbox-toolbar:has(:focus-visible) button.tc-lightbox-button {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.tc-lightbox .tc-lightbox-idle .tc-lightbox-toolbar:has(:focus-visible) button.tc-lightbox-disabled {
+	opacity: 0.3;
+}
+
+@media (hover: hover) {
+	.tc-lightbox .tc-lightbox-idle button.tc-lightbox-button:hover {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tc-lightbox button.tc-lightbox-button,
+	.tc-lightbox-toolbar,
+	.tc-lightbox-counter {
+		transition: none;
+	}
 }

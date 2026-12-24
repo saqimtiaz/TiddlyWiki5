@@ -13,11 +13,26 @@ tags: $:/tags/PageTemplate
 
 \function lightbox.caption() [<lightbox-image>] :map[subfilter{$:/temp/lightbox!!caption-filter}]
 
+\function lightbox.transform()
+[[translate(]addsuffix<lightbox.zoom-x>addsuffix[px,]addsuffix<lightbox.zoom-y>addsuffix[px) scale(]addsuffix<lightbox.scale>addsuffix[)]]
+:filter[{$:/temp/lightbox/zoom!!scale}!is[blank]]
+\end
+
+\procedure lightbox-loaded()
+<$action-setfield $tiddler="$:/temp/lightbox/size" $field=`w$(lightbox-number)$` $value=<<img-natural-width>>/>
+<$action-setfield $tiddler="$:/temp/lightbox/size" $field=`h$(lightbox-number)$` $value=<<img-natural-height>>/>
+<%if [<lightbox-number>match<lightbox.start-index>] %>
+<<lightbox-ready>>
+<%endif%>
+\end
+
 \procedure lightbox-slides()
 <$list filter="[list[$:/temp/lightbox]]" variable="lightbox-image" counter="lightbox-number">
 <figure class="tc-lightbox-slide" data-lightbox-index=<<lightbox-number>> tabindex="-1">
 <div class="tc-lightbox-stage">
-<$image source=<<lightbox-image>> class="tc-lightbox-image" alt={{{ [<lightbox.caption>] }}} loading={{{ [<lightbox-number>subtract<lightbox.current>abs[]compare:number:lteq[1]then[eager]else[lazy]] }}} loadActions={{{ [<lightbox-number>match<lightbox.start-index>then<lightbox-ready>] }}}/>
+<div class="tc-lightbox-zoom" style.transform={{{ [<lightbox-number>match<lightbox.current>then<lightbox.transform>] }}}>
+<$image source=<<lightbox-image>> class="tc-lightbox-image" alt={{{ [<lightbox.caption>] }}} loading={{{ [<lightbox-number>subtract<lightbox.current>abs[]compare:number:lteq[1]then[eager]else[lazy]] }}} loadActions=<<lightbox-loaded>>/>
+</div>
 </div>
 <figcaption class="tc-lightbox-caption">
 <div class="tc-lightbox-caption-text">
@@ -25,28 +40,76 @@ tags: $:/tags/PageTemplate
 <$transclude $variable="lightbox-caption" $mode="inline"/>
 </$let>
 </div>
-<div class="tc-lightbox-counter"><<lightbox-number>><$text text=" / "/><<lightbox.total>></div>
 </figcaption>
 </figure>
 </$list>
 \end
 
+\function lightbox.class()
+[[tc-lightbox]]
+[{$:/temp/lightbox!!theme}match[light]then[tc-lightbox-light]]
+[{$:/temp/lightbox!!fit}match[cover]then[tc-lightbox-cover]]
+[{$:/temp/lightbox!!upscale}match[no]then[tc-lightbox-no-upscale]]
+[{$:/temp/lightbox!!class}!is[blank]]
++[join[ ]]
+\end
+
+\procedure lightbox-button-fullscreen()
+<$list filter="[{$:/info/browser/fullscreen-enabled}!match[no]]" variable="ignore">
+<$button class="tc-lightbox-button tc-lightbox-fullscreen" actions=<<lightbox-fullscreen>> aria-label="Toggle fullscreen" tooltip="Toggle fullscreen">{{$:/core/images/full-screen-button}}</$button>
+</$list>
+\end
+
+\procedure lightbox-button-fit()
+<$button class="tc-lightbox-button tc-lightbox-fit" actions=<<lightbox-toggle-fit>> aria-label="Fill screen" aria-pressed={{{ [{$:/temp/lightbox!!fit}match[cover]then[true]else[false]] }}} tooltip="Fill screen">{{$:/plugins/tiddlywiki/lightbox/images/fit}}</$button>
+\end
+
+\procedure lightbox-button-theme()
+<$button class="tc-lightbox-button tc-lightbox-theme" actions=<<lightbox-toggle-theme>> aria-label="Light theme" aria-pressed={{{ [{$:/temp/lightbox!!theme}match[light]then[true]else[false]] }}} tooltip="Light theme">{{$:/plugins/tiddlywiki/lightbox/images/theme}}</$button>
+\end
+
+\procedure lightbox-button-zoom-in()
+<$button class={{{ tc-lightbox-button tc-lightbox-zoom-in [<lightbox.scale>compare:number:gteq<lightbox.max-scale>then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-zoom-in>> aria-label="Zoom in" aria-disabled={{{ [<lightbox.scale>compare:number:gteq<lightbox.max-scale>then[true]else[false]] }}} tooltip="Zoom in">{{$:/plugins/tiddlywiki/lightbox/images/zoom-in}}</$button>
+\end
+
+\procedure lightbox-button-zoom-out()
+<$button class={{{ tc-lightbox-button tc-lightbox-zoom-out [<lightbox.scale>match[1]then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-zoom-out>> aria-label="Zoom out" aria-disabled={{{ [<lightbox.scale>match[1]then[true]else[false]] }}} tooltip="Zoom out">{{$:/plugins/tiddlywiki/lightbox/images/zoom-out}}</$button>
+\end
+
+\procedure lightbox-toolbar()
+<div class="tc-lightbox-toolbar">
+<$list filter="[enlist{$:/temp/lightbox!!buttons}] :intersection[enlist[fullscreen fit theme zoom-in zoom-out]]" variable="lightbox-button-name">
+<$transclude $variable=`lightbox-button-$(lightbox-button-name)$`/>
+</$list>
+<$button class="tc-lightbox-button tc-lightbox-close" actions=<<lightbox-close>> aria-label="Close" tooltip="Close">{{$:/core/images/close-button}}</$button>
+</div>
+\end
+
 \procedure lightbox-buttons()
+<$list filter="[{$:/temp/lightbox!!counter}!match[no]]" variable="ignore">
+<div class="tc-lightbox-counter"><<lightbox.current>><$text text=" / "/><<lightbox.total>></div>
+</$list>
 <$button class={{{ tc-lightbox-button tc-lightbox-previous [<lightbox.current>match[1]then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-previous>> aria-label="Previous image" aria-disabled={{{ [<lightbox.current>match[1]then[true]else[false]] }}} tooltip="Previous image">‹</$button>
 <$button class={{{ tc-lightbox-button tc-lightbox-next [<lightbox.current>match<lightbox.total>then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-next>> aria-label="Next image" aria-disabled={{{ [<lightbox.current>match<lightbox.total>then[true]else[false]] }}} tooltip="Next image">›</$button>
-<$button class="tc-lightbox-button tc-lightbox-close" actions=<<lightbox-close>> aria-label="Close" tooltip="Close">×</$button>
+<<lightbox-toolbar>>
 \end
 
 <$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
-<div class="tc-lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
-<div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] +[join[ ]] }}}>
+<div class=<<lightbox.class>> role="dialog" aria-modal="true" aria-label="Image viewer">
+<$idle class="tc-lightbox-activity" idleClass="tc-lightbox-idle" tapToggle="yes" disabled={{{ [{$:/temp/lightbox!!autohide}match[yes]then[no]else[yes]] }}}>
+<div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] [{$:/temp/lightbox/zoom!!scale}!is[blank]then[tc-lightbox-zoomed]] +[join[ ]] }}}>
 <$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
 <$keyboard key="((lightbox-close))" actions=<<lightbox-close>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-previous))" actions=<<lightbox-previous>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-next))" actions=<<lightbox-next>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-first))" actions=<<lightbox-first>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-last))" actions=<<lightbox-last>> class="tc-lightbox-keys">
-<$eventcatcher tag="div" class="tc-lightbox-events tc-lightbox-slides" selector=".tc-lightbox-slide" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-user-scroll>>>
+<$keyboard key="((lightbox-fullscreen))" actions=<<lightbox-fullscreen>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-fit))" actions=<<lightbox-toggle-fit>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-zoom-in))" actions=<<lightbox-zoom-in>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-zoom-out))" actions=<<lightbox-zoom-out>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-zoom-reset))" actions=<<lightbox-zoom-reset>> class="tc-lightbox-keys">
+<$eventcatcher tag="div" class="tc-lightbox-events tc-lightbox-slides" selector=".tc-lightbox-slide, .tc-lightbox-stage" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-wheel>>>
 <<lightbox-slides>>
 </$eventcatcher>
 <<lightbox-buttons>>
@@ -55,7 +118,13 @@ tags: $:/tags/PageTemplate
 </$keyboard>
 </$keyboard>
 </$keyboard>
+</$keyboard>
+</$keyboard>
+</$keyboard>
+</$keyboard>
+</$keyboard>
 </$scrollable>
 </div>
+</$idle>
 </div>
 </$list>

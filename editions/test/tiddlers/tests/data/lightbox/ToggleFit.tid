@@ -1,0 +1,25 @@
+title: Lightbox/ToggleFit
+description: the fit toggle switches between contain and cover
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a b
+fit: contain
+theme: dark
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox!!fit}}/>;<$text text={{$:/temp/lightbox!!theme}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-toggle-fit>>
++
+title: ExpectedResult
+
+<p>cover;dark</p>

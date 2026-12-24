@@ -2,7 +2,7 @@ title: $:/plugins/tiddlywiki/lightbox/readme
 
 ! Lightbox
 
-A fullscreen image viewer. Move between images by swiping, dragging with the mouse, or with the previous and next buttons. A drag moves to the nearest image on release.
+A fullscreen image viewer. Zoom with the mouse wheel, by pinching, or with the keyboard, and drag to pan while zoomed. Move between images by swiping, dragging with the mouse, or with the previous and next buttons. A drag moves to the nearest image on release.
 
 Open it from any action string with the `lightbox-open` procedure:
 
@@ -16,6 +16,19 @@ View photos
 |`filter` |Selects the images: titles of image tiddlers, or URIs. Evaluated once, when the lightbox opens |
 |`captionFilter` |Optional. Run for each image with `currentTiddler` set to the title or URI. The first result is rendered as wikitext |
 |`start` |Optional. The title or URI to show first |
+|`class` |Optional. Extra CSS classes for the lightbox |
+|`upscale` |`yes` (default) enlarges small images to fill the screen, `no` shows them at natural size |
+|`fit` |`contain` (default) shows the whole image, `cover` fills the space and crops. `cover` ignores `upscale` |
+|`theme` |`dark` (default) or `light` |
+|`counter` |`yes` (default) shows the slide number in the top left corner, `no` hides it |
+|`buttons` |Optional. Space separated list of toolbar buttons, shown in the given order before the close button: `fullscreen`, `fit`, `theme`, `zoom-in`, `zoom-out` |
+|`autohide` |`no` (default) keeps the controls visible, `yes` hides them after 3 seconds without activity |
+
+A theme or fit chosen with a button lasts until the lightbox is closed. The fullscreen button is hidden in browsers that do not support it. Closing the lightbox does not leave fullscreen.
+
+```
+<<lightbox-open filter:"[tag[Photo]]" theme:"light" buttons:"fullscreen fit theme">>
+```
 
 The lightbox is closed by the `lightbox-close` procedure.
 
@@ -27,11 +40,18 @@ Keyboard shortcuts, configurable in the Control Panel:
 |`lightbox-first` |home |
 |`lightbox-last` |end |
 |`lightbox-close` |escape |
+|`lightbox-fullscreen` |F |
+|`lightbox-fit` |C |
+|`lightbox-zoom-in` |= or + |
+|`lightbox-zoom-out` |- |
+|`lightbox-zoom-reset` |0 |
 
 Notes:
 
 * Refer to `<currentTiddler>` explicitly in `captionFilter`
 * Variables used by `captionFilter` must be global, as it runs inside the lightbox
+* With `autohide`, moving the mouse, pressing a key or tapping shows the controls again, and a tap while they are visible hides them. Swiping does not show them. The caption stays
+* Zoom goes up to 5 times, and is reset when moving to another image
 * Repeated entries in `filter` are shown once
 * Opening at the `start` image and keyboard control begin once that image has loaded
 * The image before and after the current one are preloaded

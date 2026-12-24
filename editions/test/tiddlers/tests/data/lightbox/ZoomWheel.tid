@@ -1,0 +1,34 @@
+title: Lightbox/ZoomWheel
+description: the wheel zooms keeping the point under the pointer in place
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c
+start: b
++
+title: $:/temp/lightbox/size
+w2: 400
+h2: 300
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/zoom!!scale}}/>;<$text text={{$:/temp/lightbox/zoom!!x}}/>;<$text text={{$:/temp/lightbox/zoom!!y}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON="""{"deltaY":-300,"deltaX":0,"deltaMode":0}""" dom-class="tc-lightbox-stage" tv-selectednode-width="800" tv-selectednode-height="600" event-fromselected-posx="600" event-fromselected-posy="300" event-fromviewport-posx="600" event-fromviewport-posy="300">
+<<lightbox-wheel>>
+</$let>
++
+title: ExpectedResult
+
+<p>1.260;-51.98;0.00</p>

@@ -1,0 +1,21 @@
+title: Lightbox/Defaults
+description: opening without optional parameters stores the defaults
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$list filter="class upscale fit theme counter buttons autohide" variable="f"><$text text={{{ [[$:/temp/lightbox]get<f>] }}}/>;</$list>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-open filter:"a b">>
++
+title: ExpectedResult
+
+<p>;yes;contain;dark;yes;;no;</p>

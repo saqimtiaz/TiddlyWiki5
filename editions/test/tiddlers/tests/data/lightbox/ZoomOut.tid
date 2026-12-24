@@ -1,0 +1,37 @@
+title: Lightbox/ZoomOut
+description: zooming out to scale 1 removes the zoom
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c
+start: b
++
+title: $:/temp/lightbox/size
+w2: 400
+h2: 300
++
+title: $:/temp/lightbox/zoom
+scale: 1.500
+x: 60
+y: 30
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/zoom!!scale}}/>;<$text text={{$:/temp/lightbox/zoom!!x}}/>;<$text text={{$:/temp/lightbox/zoom!!y}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-zoom-out>>
++
+title: ExpectedResult
+
+<p>;;</p>

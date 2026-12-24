@@ -5,3 +5,8 @@ lightbox-previous: left page_up
 lightbox-next: right page_down
 lightbox-first: home
 lightbox-last: end
+lightbox-fullscreen: F
+lightbox-fit: C
+lightbox-zoom-in: equals shift-equals add firefoxequals
+lightbox-zoom-out: dash subtract firefoxminus
+lightbox-zoom-reset: 0 numpad0

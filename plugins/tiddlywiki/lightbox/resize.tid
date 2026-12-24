@@ -1,0 +1,6 @@
+title: $:/plugins/tiddlywiki/lightbox/resize
+tags: $:/tags/BackgroundAction
+track-filter: [{$:/info/browser/window/system/main/client/width}addprefix[w]] [{$:/info/browser/window/system/main/client/height}addprefix[h]]
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-resize>>

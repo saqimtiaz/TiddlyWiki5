@@ -1,0 +1,32 @@
+title: Lightbox/ZoomIn
+description: zooming in enlarges about the centre
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c
+start: b
++
+title: $:/temp/lightbox/size
+w2: 400
+h2: 300
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/zoom!!scale}}/>;<$text text={{$:/temp/lightbox/zoom!!x}}/>;<$text text={{$:/temp/lightbox/zoom!!y}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-zoom-in>>
++
+title: ExpectedResult
+
+<p>1.500;0.00;0.00</p>

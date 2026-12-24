@@ -2,12 +2,13 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 tags: $:/tags/Global
 
 \procedure lightbox-reset()
-<$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag"/>
+<$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag $:/temp/lightbox/zoom $:/temp/lightbox/pointers $:/temp/lightbox/size"/>
 \end
 
-\procedure lightbox-open(filter,captionFilter,start)
+\procedure lightbox-open(filter,captionFilter,start,class,upscale:"yes",fit:"contain",theme:"dark",counter:"yes",buttons,autohide:"no")
 <<lightbox-reset>>
-<$action-setfield $tiddler="$:/temp/lightbox" list={{{ [subfilter<filter>format:titlelist[]join[ ]] }}} caption-filter=<<captionFilter>> start=<<start>>/>
+<$action-setfield $tiddler="$:/temp/lightbox" list={{{ [subfilter<filter>format:titlelist[]join[ ]] }}} caption-filter=<<captionFilter>> start=<<start>> class=<<class>> upscale=<<upscale>> fit=<<fit>> theme=<<theme>> counter=<<counter>> buttons=<<buttons>> autohide=<<autohide>>/>
+<$action-setfield $tiddler="$:/temp/lightbox/nav" width={{$:/info/browser/window/system/main/inner/width}}/>
 \end
 
 \procedure lightbox-close()
@@ -16,7 +17,8 @@ tags: $:/tags/Global
 \end
 
 \function lightbox.total() [list[$:/temp/lightbox]count[]]
-\function lightbox.width() [{$:/info/browser/window/system/main/inner/width}]
+<!-- The width that the current scroll position belongs to. It lags behind the window width until lightbox-resize has run -->
+\function lightbox.width() [{$:/temp/lightbox/nav!!width}!is[blank]] :else[{$:/info/browser/window/system/main/inner/width}]
 \function lightbox.start-index() [list[$:/temp/lightbox]allbefore:include{$:/temp/lightbox!!start}count[]!match[0]] ~[[1]]
 
 \function lightbox.current()
@@ -39,6 +41,7 @@ tags: $:/tags/Global
 \procedure lightbox-go(index)
 <$let lightbox-target={{{ [<index>max[1]min<lightbox.total>] }}}>
 <$action-deletetiddler $tiddler="$:/temp/lightbox/drag"/>
+<<lightbox-zoom-reset>>
 <$action-setfield $tiddler="$:/temp/lightbox/nav" target=<<lightbox-target>>/>
 <$transclude $variable="lightbox-scroll-to" index=<<lightbox-target>>/>
 </$let>
@@ -60,28 +63,220 @@ tags: $:/tags/Global
 <$transclude $variable="lightbox-go" index=<<lightbox.total>>/>
 \end
 
+\procedure lightbox-fullscreen()
+<$action-sendmessage $message="tm-full-screen"/>
+\end
+
+\procedure lightbox-toggle-fit()
+<<lightbox-zoom-reset>>
+<$action-setfield $tiddler="$:/temp/lightbox" fit={{{ [{$:/temp/lightbox!!fit}match[cover]then[contain]else[cover]] }}}/>
+\end
+
+\procedure lightbox-toggle-theme()
+<$action-setfield $tiddler="$:/temp/lightbox" theme={{{ [{$:/temp/lightbox!!theme}match[light]then[dark]else[light]] }}}/>
+\end
+
+<!-- Stay on the same image when the window changes size. Writing the bound tiddler makes $scrollable jump without animation -->
+\procedure lightbox-resize()
+<$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
+<$let index=<<lightbox.current>> width={{$:/info/browser/window/system/main/inner/width}}>
+<$action-deletetiddler $tiddler="$:/temp/lightbox/drag"/>
+<$action-setfield $tiddler="$:/temp/lightbox/nav" width=<<width>>/>
+<$action-setfield $tiddler="$:/temp/lightbox/scroll" scroll-left={{{ [<index>subtract[1]multiply<width>] }}}/>
+</$let>
+</$list>
+\end
+
 \procedure lightbox-user-scroll()
 <$action-deletefield $tiddler="$:/temp/lightbox/nav" $field="target"/>
 <$action-deletetiddler $tiddler="$:/temp/lightbox/drag"/>
 \end
 
+\function lightbox.scale() [{$:/temp/lightbox/zoom!!scale}!is[blank]] :else[[1]]
+\function lightbox.zoom-x() [{$:/temp/lightbox/zoom!!x}!is[blank]] :else[[0]]
+\function lightbox.zoom-y() [{$:/temp/lightbox/zoom!!y}!is[blank]] :else[[0]]
+\function lightbox.max-scale() [[5]]
+
+\procedure lightbox-zoom-reset()
+<$action-deletetiddler $tiddler="$:/temp/lightbox/zoom"/>
+\end
+
+\procedure lightbox-zoom-set(scale,x,y)
+<%if [<scale>compare:number:gt[1.01]] %>
+<$action-setfield $tiddler="$:/temp/lightbox/zoom" scale={{{ [<scale>fixed[3]] }}} x={{{ [<x>fixed[2]] }}} y={{{ [<y>fixed[2]] }}}/>
+<%else%>
+<<lightbox-zoom-reset>>
+<%endif%>
+\end
+
+<!-- Zoom about the centre, used by the buttons and keys. The pan returns to zero as the scale returns to 1 -->
+\procedure lightbox-zoom-by(factor)
+<$let from=<<lightbox.scale>> to={{{ [<lightbox.scale>multiply<factor>max[1]min<lightbox.max-scale>] }}}>
+<$let ratio={{{ [<to>compare:number:gt<from>then<to>divide<from>] :else[<from>compare:number:gt[1]then<to>subtract[1]divide<from>subtract[1]] :else[[1]] }}}>
+<$transclude $variable="lightbox-zoom-set" scale=<<to>> x={{{ [<lightbox.zoom-x>multiply<ratio>] }}} y={{{ [<lightbox.zoom-y>multiply<ratio>] }}}/>
+</$let>
+</$let>
+\end
+
+\procedure lightbox-zoom-in()
+<$transclude $variable="lightbox-zoom-by" factor="1.5"/>
+\end
+
+\procedure lightbox-zoom-out()
+<$transclude $variable="lightbox-zoom-by" factor={{{ [[1]divide[1.5]] }}}/>
+\end
+
+<!-- Size of the image as displayed at scale 1, or of the stage when the natural size is unknown or the image fills it -->
+\function lightbox.natural-width() [<lightbox.current>addprefix[w]] :map[[$:/temp/lightbox/size]get<currentTiddler>] :filter[compare:number:gt[0]]
+\function lightbox.natural-height() [<lightbox.current>addprefix[h]] :map[[$:/temp/lightbox/size]get<currentTiddler>] :filter[compare:number:gt[0]]
+\function lightbox.upscale-limit() [{$:/temp/lightbox!!upscale}match[no]then[1]] :else[[1000000]]
+\function lightbox.shrink() [<tv-selectednode-width>divide<lightbox.natural-width>] [<tv-selectednode-height>divide<lightbox.natural-height>] [<lightbox.upscale-limit>] +[minall[]]
+\function lightbox.shown-width() [{$:/temp/lightbox!!fit}!match[cover]then<lightbox.natural-width>multiply<lightbox.shrink>] :else[<tv-selectednode-width>]
+\function lightbox.shown-height() [{$:/temp/lightbox!!fit}!match[cover]then<lightbox.natural-height>multiply<lightbox.shrink>] :else[<tv-selectednode-height>]
+
+<!-- Zoom keeping the point px,py (relative to the centre of the stage) in place, then move by dx,dy. Needs the event variables of the stage -->
+\procedure lightbox-zoom-at(scale,px:"0",py:"0",dx:"0",dy:"0")
+<$let from=<<lightbox.scale>> to={{{ [<scale>max[1]min<lightbox.max-scale>] }}}>
+<$let ratio={{{ [<to>divide<from>] }}}>
+<$let movedX={{{ [<px>subtract<lightbox.zoom-x>multiply<ratio>] }}} movedY={{{ [<py>subtract<lightbox.zoom-y>multiply<ratio>] }}}
+	limitX={{{ [<lightbox.shown-width>multiply<to>subtract<tv-selectednode-width>divide[2]max[0]] }}} limitY={{{ [<lightbox.shown-height>multiply<to>subtract<tv-selectednode-height>divide[2]max[0]] }}}>
+<$transclude $variable="lightbox-zoom-set" scale=<<to>> x={{{ [<px>subtract<movedX>add<dx>min<limitX>] :map[<limitX>negate[]max<currentTiddler>] }}} y={{{ [<py>subtract<movedY>add<dy>min<limitY>] :map[<limitY>negate[]max<currentTiddler>] }}}/>
+</$let>
+</$let>
+</$let>
+\end
+
+<!-- Position of the event relative to the centre of the stage -->
+\function lightbox.event-x() [<tv-selectednode-width>divide[2]negate[]add<event-fromselected-posx>]
+\function lightbox.event-y() [<tv-selectednode-height>divide[2]negate[]add<event-fromselected-posy>]
+\function lightbox.on-stage() [<dom-class>match[tc-lightbox-stage]then[yes]]
+
+\procedure lightbox-wheel()
+<$let
+	unit={{{ [<eventJSON>jsonget[deltaMode]match[1]then[40]] :else[[1]] }}}
+>
+<$let
+	deltaX={{{ [<eventJSON>jsonget[deltaX]multiply<unit>] }}}
+	deltaY={{{ [<eventJSON>jsonget[deltaY]multiply<unit>] }}}
+	pinch={{{ [<eventJSON>jsonget[ctrlKey]match[true]then[yes]] }}}
+>
+<$let
+	vertical={{{ [<deltaX>abs[]multiply[2]] :filter[<deltaY>abs[]compare:number:gt<currentTiddler>] :map[[yes]] }}}
+	step={{{ [<pinch>match[yes]then[100]] :else[[300]] }}}
+>
+<%if [<pinch>match[yes]] %>
+<$action-preventdefault/>
+<%endif%>
+<%if [<lightbox.on-stage>match[yes]] :filter[<pinch>match[yes]] :else[<lightbox.on-stage>match[yes]] :filter[<vertical>match[yes]] %>
+<$action-preventdefault/>
+<$let exponent={{{ [<deltaY>min[100]max[-100]divide<step>negate[]] }}}>
+<$transclude $variable="lightbox-zoom-at" scale={{{ [[2]power<exponent>multiply<lightbox.scale>] }}} px=<<lightbox.event-x>> py=<<lightbox.event-y>>/>
+</$let>
+<%elseif [<vertical>!match[yes]] :filter[<pinch>!match[yes]] %>
+<%if [{$:/temp/lightbox/zoom!!scale}!is[blank]] %>
+<$action-preventdefault/>
+<%if [<lightbox.on-stage>match[yes]] %>
+<$transclude $variable="lightbox-zoom-at" scale=<<lightbox.scale>> dx={{{ [<deltaX>negate[]] }}}/>
+<%endif%>
+<%else%>
+<<lightbox-user-scroll>>
+<%endif%>
+<%endif%>
+</$let>
+</$let>
+</$let>
+\end
+
 \procedure lightbox-drag-start()
 <$let lightbox-from={{{ [<lightbox.current>subtract[1]multiply<lightbox.width>] }}}>
 <<lightbox-user-scroll>>
-<$list filter="[<eventJSON>jsonget[pointerType]match[mouse]] :filter[<event-mousebutton>match[left]]" variable="ignore">
+<%if [<eventJSON>jsonget[pointerType]!match[mouse]] :else[<event-mousebutton>match[left]] %>
+<!-- A primary pointer starts a new gesture, so forget any pointer whose release was missed -->
+<%if [<eventJSON>jsonget[isPrimary]match[true]] %>
+<$action-deletetiddler $tiddler="$:/temp/lightbox/pointers"/>
+<%endif%>
+<%if [{$:/temp/lightbox/pointers!!a}is[blank]] %>
+<$action-setfield $tiddler="$:/temp/lightbox/pointers" a={{{ [<eventJSON>jsonget[pointerId]] }}} ax=<<event-fromviewport-posx>> ay=<<event-fromviewport-posy>>/>
+<%else%>
+<$action-setfield $tiddler="$:/temp/lightbox/pointers" b={{{ [<eventJSON>jsonget[pointerId]] }}} bx=<<event-fromviewport-posx>> by=<<event-fromviewport-posy>>/>
+<%endif%>
+<%endif%>
+<$list filter="[<eventJSON>jsonget[pointerType]match[mouse]] :filter[<event-mousebutton>match[left]] :filter[{$:/temp/lightbox/zoom!!scale}is[blank]]" variable="ignore">
 <$action-setfield $tiddler="$:/temp/lightbox/drag" drag="yes" x=<<event-fromviewport-posx>> from=<<lightbox-from>>/>
 </$list>
 </$let>
 \end
 
-\procedure lightbox-drag-move()
+\procedure lightbox-slide-drag-move()
 <$list filter="[{$:/temp/lightbox/drag!!drag}match[yes]]" variable="ignore">
 <$action-setfield $tiddler="$:/temp/lightbox/scroll" scroll-left={{{ [{$:/temp/lightbox/drag!!from}add{$:/temp/lightbox/drag!!x}subtract<event-fromviewport-posx>] }}}/>
 <$action-setfield $tiddler="$:/temp/lightbox/drag" moved="yes"/>
 </$list>
 \end
 
-\procedure lightbox-drag-end()
+\procedure lightbox-pan()
+<$let
+	a={{{ [{$:/temp/lightbox/pointers!!a}] }}}
+	id={{{ [<eventJSON>jsonget[pointerId]] }}}
+>
+<$let slot={{{ [<id>match<a>then[a]] :else[<id>match{$:/temp/lightbox/pointers!!b}then[b]] }}}>
+<%if [<slot>!is[blank]] :filter[<lightbox.on-stage>match[yes]] %>
+<%if [{$:/temp/lightbox/pointers!!b}!is[blank]] %>
+<<lightbox-pinch>>
+<%else%>
+<%if [{$:/temp/lightbox/zoom!!scale}!is[blank]] %>
+<$transclude $variable="lightbox-zoom-at" scale=<<lightbox.scale>> dx={{{ [<event-fromviewport-posx>subtract{$:/temp/lightbox/pointers!!ax}] }}} dy={{{ [<event-fromviewport-posy>subtract{$:/temp/lightbox/pointers!!ay}] }}}/>
+<%endif%>
+<%endif%>
+<%if [<slot>match[a]] %>
+<$action-setfield $tiddler="$:/temp/lightbox/pointers" ax=<<event-fromviewport-posx>> ay=<<event-fromviewport-posy>>/>
+<%else%>
+<$action-setfield $tiddler="$:/temp/lightbox/pointers" bx=<<event-fromviewport-posx>> by=<<event-fromviewport-posy>>/>
+<%endif%>
+<%endif%>
+</$let>
+</$let>
+\end
+
+<!-- Called with the positions from before this move still stored, and slot naming the pointer that moved -->
+\procedure lightbox-pinch()
+<$let
+	ax={{{ [{$:/temp/lightbox/pointers!!ax}] }}} ay={{{ [{$:/temp/lightbox/pointers!!ay}] }}}
+	bx={{{ [{$:/temp/lightbox/pointers!!bx}] }}} by={{{ [{$:/temp/lightbox/pointers!!by}] }}}
+>
+<$let
+	newAx={{{ [<slot>match[a]then<event-fromviewport-posx>] :else[<ax>] }}} newAy={{{ [<slot>match[a]then<event-fromviewport-posy>] :else[<ay>] }}}
+	newBx={{{ [<slot>match[b]then<event-fromviewport-posx>] :else[<bx>] }}} newBy={{{ [<slot>match[b]then<event-fromviewport-posy>] :else[<by>] }}}
+>
+<$let
+	midX={{{ [<ax>add<bx>divide[2]] }}} midY={{{ [<ay>add<by>divide[2]] }}}
+	newMidX={{{ [<newAx>add<newBx>divide[2]] }}} newMidY={{{ [<newAy>add<newBy>divide[2]] }}}
+	spanX={{{ [<ax>subtract<bx>] }}} spanY={{{ [<ay>subtract<by>] }}}
+	newSpanX={{{ [<newAx>subtract<newBx>] }}} newSpanY={{{ [<newAy>subtract<newBy>] }}}
+>
+<$let
+	spanXSquared={{{ [<spanX>multiply<spanX>] }}} newSpanXSquared={{{ [<newSpanX>multiply<newSpanX>] }}}
+>
+<$let
+	distance={{{ [<spanY>multiply<spanY>add<spanXSquared>power[0.5]max[1]] }}}
+	newDistance={{{ [<newSpanY>multiply<newSpanY>add<newSpanXSquared>power[0.5]max[1]] }}}
+	centreX={{{ [<event-fromviewport-posx>subtract<lightbox.event-x>] }}}
+	centreY={{{ [<event-fromviewport-posy>subtract<lightbox.event-y>] }}}
+>
+<$transclude $variable="lightbox-zoom-at" scale={{{ [<lightbox.scale>multiply<newDistance>divide<distance>] }}} px={{{ [<midX>subtract<centreX>] }}} py={{{ [<midY>subtract<centreY>] }}} dx={{{ [<newMidX>subtract<midX>] }}} dy={{{ [<newMidY>subtract<midY>] }}}/>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+\end
+
+\procedure lightbox-drag-move()
+<<lightbox-slide-drag-move>>
+<<lightbox-pan>>
+\end
+
+\procedure lightbox-slide-drag-end()
 <$list filter="[{$:/temp/lightbox/drag!!drag}match[yes]]" variable="ignore">
 <%if [{$:/temp/lightbox/drag!!moved}match[yes]] %>
 <$let index={{{ [{$:/temp/lightbox/scroll!!scroll-left}divide<lightbox.width>round[]add[1]max[1]min<lightbox.total>] }}}>
@@ -93,4 +288,9 @@ tags: $:/tags/Global
 <$action-setfield $tiddler="$:/temp/lightbox/drag" drag="no"/>
 <%endif%>
 </$list>
+\end
+
+\procedure lightbox-drag-end()
+<<lightbox-slide-drag-end>>
+<$action-deletetiddler $tiddler="$:/temp/lightbox/pointers"/>
 \end
