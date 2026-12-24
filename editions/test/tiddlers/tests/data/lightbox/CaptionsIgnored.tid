@@ -1,0 +1,20 @@
+title: Lightbox/CaptionsIgnored
+description: captionFilter takes precedence over captions
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$list filter="[list[$:/temp/lightbox]]" counter="lightbox-number"><$text text={{{ [<lightbox.caption>] }}}/>;</$list>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/globals
+<<lightbox-open images:"a b" captions:"One Two" captionFilter:"[<currentTiddler>addprefix[Filtered ]]">>
++
+title: ExpectedResult
+
+<p>Filtered a;Filtered b;</p>

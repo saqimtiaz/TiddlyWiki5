@@ -2,6 +2,7 @@ title: $:/plugins/tiddlywiki/lightbox/overlay
 tags: $:/tags/PageTemplate
 
 \whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
 
 \procedure lightbox-ready()
 <$let index=<<lightbox.current>>>
@@ -10,8 +11,6 @@ tags: $:/tags/PageTemplate
 <$action-setfield $tiddler="$:/temp/lightbox/nav" ready="yes"/>
 </$let>
 \end
-
-\function lightbox.caption() [subfilter{$:/temp/lightbox!!caption-filter}]
 
 \function lightbox.transform()
 [[translate(]addsuffix<lightbox.zoom-x>addsuffix[px,]addsuffix<lightbox.zoom-y>addsuffix[px) scale(]addsuffix<lightbox.scale>addsuffix[)]]
@@ -31,7 +30,9 @@ tags: $:/tags/PageTemplate
 <figure class="tc-lightbox-slide" data-lightbox-index=<<lightbox-number>> tabindex="-1">
 <div class="tc-lightbox-stage">
 <div class="tc-lightbox-zoom" style.transform={{{ [<lightbox-number>match<lightbox.current>then<lightbox.transform>] }}}>
+<$let currentTiddler=<<lightbox-image>>>
 <$image source=<<lightbox-image>> class="tc-lightbox-image" alt={{{ [<lightbox.caption>] }}} loading={{{ [<lightbox-number>subtract<lightbox.current>abs[]compare:number:lteq[1]then[eager]else[lazy]] }}} loadActions=<<lightbox-loaded>>/>
+</$let>
 </div>
 </div>
 <figcaption class="tc-lightbox-caption">
@@ -63,7 +64,7 @@ tags: $:/tags/PageTemplate
 \end
 
 \procedure lightbox-button-fit()
-<$button class="tc-lightbox-button tc-lightbox-fit" actions=<<lightbox-toggle-fit>> aria-label="Fill screen" aria-pressed={{{ [{$:/temp/lightbox!!fit}match[cover]then[true]else[false]] }}} tooltip="Fill screen">{{$:/plugins/tiddlywiki/lightbox/images/fit}}</$button>
+<$button class="tc-lightbox-button tc-lightbox-fit" actions=<<lightbox-fit>> aria-label="Fill screen" aria-pressed={{{ [{$:/temp/lightbox!!fit}match[cover]then[true]else[false]] }}} tooltip="Fill screen">{{$:/plugins/tiddlywiki/lightbox/images/fit}}</$button>
 \end
 
 \procedure lightbox-button-theme()
@@ -102,16 +103,7 @@ tags: $:/tags/PageTemplate
 <$eventcatcher tag="div" class="tc-lightbox-gestures" stopPropagation="always" $gesturestart="" $gesturechange="">
 <div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] [{$:/temp/lightbox/zoom!!scale}!is[blank]then[tc-lightbox-zoomed]] [<lightbox.autohide-class>!is[blank]] +[join[ ]] }}}>
 <$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
-<$keyboard key="((lightbox-close))" actions=<<lightbox-close>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-previous))" actions=<<lightbox-previous>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-next))" actions=<<lightbox-next>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-first))" actions=<<lightbox-first>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-last))" actions=<<lightbox-last>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-fullscreen))" actions=<<lightbox-fullscreen>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-fit))" actions=<<lightbox-toggle-fit>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-zoom-in))" actions=<<lightbox-zoom-in>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-zoom-out))" actions=<<lightbox-zoom-out>> class="tc-lightbox-keys">
-<$keyboard key="((lightbox-zoom-reset))" actions=<<lightbox-zoom-reset>> class="tc-lightbox-keys">
+<$keyboard key="((lightbox-close)) ((lightbox-previous)) ((lightbox-next)) ((lightbox-first)) ((lightbox-last)) ((lightbox-fullscreen)) ((lightbox-fit)) ((lightbox-zoom-in)) ((lightbox-zoom-out)) ((lightbox-zoom-reset))" actions=<<lightbox-keyboard-handler>> class="tc-lightbox-keys">
 <$eventcatcher tag="div" class="tc-lightbox-activity" disabled=<<lightbox.autohide-off>> stopPropagation="never" $pointerdown=<<lightbox-activity-press>> $pointermove=<<lightbox-activity>> $wheel=<<lightbox-activity>> $keydown=<<lightbox-activity>> $animationend=<<lightbox-activity-end>>>
 <$eventcatcher tag="div" class="tc-lightbox-taps" disabled=<<lightbox.autohide-off>> selector="button, a, .tc-lightbox-events, .tc-lightbox-counter" stopPropagation="never" $pointerdown=<<lightbox-activity-press-control>> $click=<<lightbox-activity-click>>>
 <$eventcatcher tag="div" class="tc-lightbox-events tc-lightbox-slides" selector=".tc-lightbox-slide, .tc-lightbox-stage" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-wheel>>>
@@ -120,15 +112,6 @@ tags: $:/tags/PageTemplate
 <<lightbox-buttons>>
 </$eventcatcher>
 </$eventcatcher>
-</$keyboard>
-</$keyboard>
-</$keyboard>
-</$keyboard>
-</$keyboard>
-</$keyboard>
-</$keyboard>
-</$keyboard>
-</$keyboard>
 </$keyboard>
 </$scrollable>
 </div>

@@ -21,8 +21,9 @@ title: Output
 +
 title: Actions
 
+\import $:/plugins/tiddlywiki/lightbox/globals
 \import $:/plugins/tiddlywiki/lightbox/procedures
-<<lightbox-open filter:"[[Photo A]]">>
+<<lightbox-open images:"[[Photo A]]">>
 <<lightbox-close>>
 +
 title: ExpectedResult

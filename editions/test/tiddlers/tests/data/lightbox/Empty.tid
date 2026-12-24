@@ -1,5 +1,5 @@
 title: Lightbox/Empty
-description: a filter with no results shows nothing
+description: an empty image list shows nothing
 type: text/vnd.tiddlywiki-multiple
 tags: [[$:/tags/wiki-test-spec]]
 test-plugins: $:/plugins/tiddlywiki/lightbox
@@ -21,8 +21,8 @@ title: Output
 +
 title: Actions
 
-\import $:/plugins/tiddlywiki/lightbox/procedures
-<<lightbox-open filter:"[tag[NoSuchTag]]">>
+\import $:/plugins/tiddlywiki/lightbox/globals
+<<lightbox-open images:"">>
 +
 title: ExpectedResult
 

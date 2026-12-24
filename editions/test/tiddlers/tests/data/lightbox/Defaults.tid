@@ -9,13 +9,13 @@ title: Output
 
 \whitespace trim
 \import $:/plugins/tiddlywiki/lightbox/procedures
-<$list filter="class upscale fit theme counter buttons autohide" variable="f"><$text text={{{ [[$:/temp/lightbox]get<f>] }}}/>;</$list>
+<$list filter="captions class upscale fit theme counter buttons autohide" variable="f"><$text text={{{ [[$:/temp/lightbox]get<f>] }}}/>;</$list>
 +
 title: Actions
 
-\import $:/plugins/tiddlywiki/lightbox/procedures
-<<lightbox-open filter:"a b">>
+\import $:/plugins/tiddlywiki/lightbox/globals
+<<lightbox-open images:"a b">>
 +
 title: ExpectedResult
 
-<p>;yes;contain;dark;yes;;no;</p>
+<p>;;yes;contain;dark;yes;;no;</p>

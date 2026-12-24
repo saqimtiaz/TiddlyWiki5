@@ -1,0 +1,30 @@
+title: Lightbox/KeyboardHandler
+description: the keyboard handler calls the procedure named by the shortcut
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+list: a b c d
+start: b
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.current>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let event-key-descriptor="((lightbox-last))">
+<<lightbox-keyboard-handler>>
+</$let>
++
+title: ExpectedResult
+
+<p>4</p>

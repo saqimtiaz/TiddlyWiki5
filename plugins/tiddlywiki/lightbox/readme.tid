@@ -7,13 +7,26 @@ A fullscreen image viewer. Zoom with the mouse wheel, by pinching, or with the k
 Open it from any action string with the `lightbox-open` procedure:
 
 ```
-<$button actions="""<<lightbox-open filter:"[tag[Photo]]" captionFilter:"[<currentTiddler>get[caption]]">>""">
+<$button actions="""<<lightbox-open images:"[[First photo]] Second https://example.com/third.jpg" captions:"[[The first one]] Two Three">>""">
+View photos
+</$button>
+```
+
+`images` and `captions` are title lists: entries separated by spaces, with double square brackets around any entry that contains a space. To select the images with a filter, format its results as a title list and pass them with a filtered attribute:
+
+```
+\procedure view-photos()
+<$transclude $variable="lightbox-open" images={{{ [tag[Photo]format:titlelist[]join[ ]] }}} captionFilter="[<currentTiddler>get[caption]]"/>
+\end
+
+<$button actions=<<view-photos>>>
 View photos
 </$button>
 ```
 
 |!Parameter |!Description |
-|`filter` |Selects the images: titles of image tiddlers, or URIs. Evaluated once, when the lightbox opens |
+|`images` |Title list of the images: titles of image tiddlers, or URIs |
+|`captions` |Optional. Title list of captions, in the same order as `images`. Each is rendered as wikitext. Use `[[ ]]` for an image without a caption. Ignored if `captionFilter` is given |
 |`captionFilter` |Optional. Run for each image with `currentTiddler` set to the title or URI. The first result is rendered as wikitext |
 |`start` |Optional. The title or URI to show first |
 |`class` |Optional. Extra CSS classes for the lightbox |
@@ -27,10 +40,10 @@ View photos
 A theme or fit chosen with a button lasts until the lightbox is closed. The fullscreen button is hidden in browsers that do not support it. Closing the lightbox does not leave fullscreen.
 
 ```
-<<lightbox-open filter:"[tag[Photo]]" theme:"light" buttons:"fullscreen fit theme">>
+<<lightbox-open images:"[[First photo]] Second" theme:"light" buttons:"fullscreen fit theme">>
 ```
 
-The lightbox is closed by the `lightbox-close` procedure.
+Only `lightbox-open` is a global procedure. Code outside the lightbox that needs to close it can `\import $:/plugins/tiddlywiki/lightbox/procedures` and call `lightbox-close`. Captions are rendered inside the lightbox, so they can call it directly.
 
 Keyboard shortcuts, configurable in the Control Panel:
 
@@ -53,6 +66,6 @@ Notes:
 * With `autohide`, moving the mouse or pressing a key shows the controls again, and a click or tap away from them hides or shows them. Swiping does not show them. The caption stays
 * `Ctrl`+wheel, including trackpad pinch in Chrome and Firefox, zooms the page rather than the image
 * Zoom goes up to 5 times, and is reset when moving to another image
-* Repeated entries in `filter` are shown once
+* Repeated entries in `images` are shown once, and `captions` are matched to the images that remain
 * Opening at the `start` image and keyboard control begin once that image has loaded
 * The image before and after the current one are preloaded

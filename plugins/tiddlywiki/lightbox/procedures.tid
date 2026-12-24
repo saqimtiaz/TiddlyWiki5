@@ -1,14 +1,20 @@
 title: $:/plugins/tiddlywiki/lightbox/procedures
-tags: $:/tags/Global
+
+<!-- captionFilter takes precedence over the captions list, which is matched to the images by position -->
+\function lightbox.caption()
+[{$:/temp/lightbox!!caption-filter}is[blank]] :then[enlist:raw{$:/temp/lightbox!!captions}nth<lightbox-number>]
+:else[subfilter{$:/temp/lightbox!!caption-filter}]
+\end
 
 \procedure lightbox-reset()
 <$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag $:/temp/lightbox/zoom $:/temp/lightbox/pointers $:/temp/lightbox/size $:/temp/lightbox/activity"/>
 \end
 
-\procedure lightbox-open(filter,captionFilter,start,class,upscale:"yes",fit:"contain",theme:"dark",counter:"yes",buttons,autohide:"no")
-<<lightbox-reset>>
-<$action-setfield $tiddler="$:/temp/lightbox" list={{{ [subfilter<filter>format:titlelist[]join[ ]] }}} caption-filter=<<captionFilter>> start=<<start>> class=<<class>> upscale=<<upscale>> fit=<<fit>> theme=<<theme>> counter=<<counter>> buttons=<<buttons>> autohide=<<autohide>>/>
-<$action-setfield $tiddler="$:/temp/lightbox/nav" width={{$:/info/browser/window/system/main/inner/width}}/>
+<!-- The name of each keyboard shortcut is also the name of the procedure that handles it -->
+\procedure lightbox-keyboard-handler()
+<$let lightbox-shortcut={{{ [<event-key-descriptor>removeprefix[((]removesuffix[))]] }}}>
+<$transclude $variable=<<lightbox-shortcut>>/>
+</$let>
 \end
 
 \procedure lightbox-close()
@@ -67,7 +73,7 @@ tags: $:/tags/Global
 <$action-sendmessage $message="tm-full-screen"/>
 \end
 
-\procedure lightbox-toggle-fit()
+\procedure lightbox-fit()
 <<lightbox-zoom-reset>>
 <$action-setfield $tiddler="$:/temp/lightbox" fit={{{ [{$:/temp/lightbox!!fit}match[cover]then[contain]else[cover]] }}}/>
 \end

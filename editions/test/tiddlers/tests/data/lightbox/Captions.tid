@@ -1,0 +1,20 @@
+title: Lightbox/Captions
+description: captions are matched to the images by position, keeping repeated captions
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$list filter="[list[$:/temp/lightbox]]" counter="lightbox-number"><$text text={{{ [<lightbox.caption>] }}}/>;</$list>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/globals
+<<lightbox-open images:"a [[b c]] d" captions:"[[A caption]] Same Same">>
++
+title: ExpectedResult
+
+<p>A caption;Same;Same;</p>
