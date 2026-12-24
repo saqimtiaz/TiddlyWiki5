@@ -165,6 +165,7 @@ type: text/css
 	overflow-y: auto;
 	padding-top: 0.75em;
 	text-align: center;
+	font.size: 1.1em;
 }
 
 .tc-lightbox-counter {

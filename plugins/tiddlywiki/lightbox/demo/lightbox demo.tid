@@ -10,7 +10,7 @@ This is a photo and this is a very very long caption that can be used for this p
 \end
 
 \procedure my-actions()
-<<lightbox-open filter:"https://picsum.photos/1200/600 https://picsum.photos/1800/900 https://picsum.photos/600/1300" captionFilter:"[[lightbox-data]get[text]]" buttons:"fullscreen fit theme zoom-in zoom-out" autohide="yes" autofit:"cover">>
+<<lightbox-open images:"https://picsum.photos/1200/600 https://picsum.photos/1800/900 https://picsum.photos/600/1300" captionFilter:"[[lightbox-data]get[text]]" buttons:"fullscreen fit theme zoom-in zoom-out" autohide="yes" autofit:"cover">>
 \end
 
 <$button actions=<<my-actions>>>
