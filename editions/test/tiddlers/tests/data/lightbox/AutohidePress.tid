@@ -1,0 +1,29 @@
+title: Lightbox/AutohidePress
+description: a press records that it was a touch
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a
+autohide: yes
++
+title: $:/temp/lightbox/activity
+idle: yes
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!touch}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{"pointerType":"touch"}'>
+<<lightbox-activity-press>>
+</$let>
++
+title: ExpectedResult
+
+<p>yes;;yes;tc-lightbox-idle</p>

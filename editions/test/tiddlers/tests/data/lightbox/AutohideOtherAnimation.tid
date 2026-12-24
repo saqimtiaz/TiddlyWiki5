@@ -1,0 +1,29 @@
+title: Lightbox/AutohideOtherAnimation
+description: the end of another animation is ignored
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a
+autohide: yes
++
+title: $:/temp/lightbox/activity
+phase: b
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!touch}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{"animationName":"spin"}'>
+<<lightbox-activity-end>>
+</$let>
++
+title: ExpectedResult
+
+<p>;b;;tc-lightbox-fade-b</p>

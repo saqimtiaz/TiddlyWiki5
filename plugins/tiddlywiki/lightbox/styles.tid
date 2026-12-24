@@ -43,6 +43,7 @@ type: text/css
 
 .tc-lightbox-gestures,
 .tc-lightbox-activity,
+.tc-lightbox-taps,
 .tc-lightbox-frame,
 .tc-lightbox-events,
 .tc-lightbox-track > div,
@@ -239,6 +240,36 @@ type: text/css
 }
 
 /* Autohiding the controls. A control with keyboard focus, or under a mouse, stays */
+
+/* Two identical animations: changing from one to the other restarts the countdown */
+@keyframes tc-lightbox-fade-a {
+	to { opacity: 0; }
+}
+
+@keyframes tc-lightbox-fade-b {
+	to { opacity: 0; }
+}
+
+.tc-lightbox-fade-a .tc-lightbox-counter,
+.tc-lightbox .tc-lightbox-fade-a button.tc-lightbox-button:not(:focus-visible) {
+	animation: tc-lightbox-fade-a 0.3s linear 3.5s forwards;
+}
+
+.tc-lightbox-fade-b .tc-lightbox-counter,
+.tc-lightbox .tc-lightbox-fade-b button.tc-lightbox-button:not(:focus-visible) {
+	animation: tc-lightbox-fade-b 0.3s linear 3.5s forwards;
+}
+
+/* An animation overrides normal declarations, so it has to be removed to keep a control */
+.tc-lightbox .tc-lightbox-frame .tc-lightbox-toolbar:has(:focus-visible) button.tc-lightbox-button {
+	animation: none;
+}
+
+@media (hover: hover) {
+	.tc-lightbox .tc-lightbox-frame button.tc-lightbox-button:hover {
+		animation: none;
+	}
+}
 
 .tc-lightbox button.tc-lightbox-button,
 .tc-lightbox-toolbar,

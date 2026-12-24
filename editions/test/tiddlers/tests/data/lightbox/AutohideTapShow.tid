@@ -1,0 +1,30 @@
+title: Lightbox/AutohideTapShow
+description: a tap while hidden shows the controls
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a
+autohide: yes
++
+title: $:/temp/lightbox/activity
+touch: yes
+idle: yes
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox/activity!!idle}}/>;<$text text={{$:/temp/lightbox/activity!!phase}}/>;<$text text={{$:/temp/lightbox/activity!!touch}}/>;<$text text={{{ [<lightbox.autohide-class>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{}' dom-class="tc-lightbox-events tc-lightbox-slides">
+<<lightbox-activity-tap>>
+</$let>
++
+title: ExpectedResult
+
+<p>no;b;yes;tc-lightbox-fade-b</p>

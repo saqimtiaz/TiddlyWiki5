@@ -45,6 +45,8 @@ tags: $:/tags/PageTemplate
 </$list>
 \end
 
+\function lightbox.autohide-off() [{$:/temp/lightbox!!autohide}match[yes]then[no]] :else[[yes]]
+
 \function lightbox.class()
 [[tc-lightbox]]
 [{$:/temp/lightbox!!theme}match[light]then[tc-lightbox-light]]
@@ -98,8 +100,7 @@ tags: $:/tags/PageTemplate
 <div class=<<lightbox.class>> role="dialog" aria-modal="true" aria-label="Image viewer">
 <!-- Cancels Safari's pinch gestures. Separate, because it has to cancel unconditionally -->
 <$eventcatcher tag="div" class="tc-lightbox-gestures" stopPropagation="always" $gesturestart="" $gesturechange="">
-<$idle class="tc-lightbox-activity" idleClass="tc-lightbox-idle" tapToggle="yes" disabled={{{ [{$:/temp/lightbox!!autohide}match[yes]then[no]else[yes]] }}}>
-<div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] [{$:/temp/lightbox/zoom!!scale}!is[blank]then[tc-lightbox-zoomed]] +[join[ ]] }}}>
+<div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] [{$:/temp/lightbox/zoom!!scale}!is[blank]then[tc-lightbox-zoomed]] [<lightbox.autohide-class>!is[blank]] +[join[ ]] }}}>
 <$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
 <$keyboard key="((lightbox-close))" actions=<<lightbox-close>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-previous))" actions=<<lightbox-previous>> class="tc-lightbox-keys">
@@ -111,10 +112,14 @@ tags: $:/tags/PageTemplate
 <$keyboard key="((lightbox-zoom-in))" actions=<<lightbox-zoom-in>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-zoom-out))" actions=<<lightbox-zoom-out>> class="tc-lightbox-keys">
 <$keyboard key="((lightbox-zoom-reset))" actions=<<lightbox-zoom-reset>> class="tc-lightbox-keys">
+<$eventcatcher tag="div" class="tc-lightbox-activity" disabled=<<lightbox.autohide-off>> stopPropagation="never" $pointerdown=<<lightbox-activity-press>> $pointermove=<<lightbox-activity>> $wheel=<<lightbox-activity>> $keydown=<<lightbox-activity>> $animationend=<<lightbox-activity-end>>>
+<$eventcatcher tag="div" class="tc-lightbox-taps" disabled=<<lightbox.autohide-off>> selector="button, a, .tc-lightbox-events, .tc-lightbox-counter" stopPropagation="never" $pointerdown=<<lightbox-activity-touch-control>> $click=<<lightbox-activity-tap>>>
 <$eventcatcher tag="div" class="tc-lightbox-events tc-lightbox-slides" selector=".tc-lightbox-slide, .tc-lightbox-stage" pointerCapture="dynamic" stopPropagation="never" $pointerdown=<<lightbox-drag-start>> $pointermove=<<lightbox-drag-move>> $pointerup=<<lightbox-drag-end>> $pointercancel=<<lightbox-drag-end>> $wheel=<<lightbox-wheel>>>
 <<lightbox-slides>>
 </$eventcatcher>
 <<lightbox-buttons>>
+</$eventcatcher>
+</$eventcatcher>
 </$keyboard>
 </$keyboard>
 </$keyboard>
@@ -127,7 +132,6 @@ tags: $:/tags/PageTemplate
 </$keyboard>
 </$scrollable>
 </div>
-</$idle>
 </$eventcatcher>
 </div>
 </$list>

@@ -2,7 +2,7 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 tags: $:/tags/Global
 
 \procedure lightbox-reset()
-<$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag $:/temp/lightbox/zoom $:/temp/lightbox/pointers $:/temp/lightbox/size"/>
+<$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag $:/temp/lightbox/zoom $:/temp/lightbox/pointers $:/temp/lightbox/size $:/temp/lightbox/activity"/>
 \end
 
 \procedure lightbox-open(filter,captionFilter,start,class,upscale:"yes",fit:"contain",theme:"dark",counter:"yes",buttons,autohide:"no")
@@ -288,4 +288,71 @@ tags: $:/tags/Global
 \procedure lightbox-drag-end()
 <<lightbox-slide-drag-end>>
 <$action-deletetiddler $tiddler="$:/temp/lightbox/pointers"/>
+\end
+
+<!--
+Autohiding the controls. CSS does the timing: the controls fade in an animation, which restarts when its
+name changes between tc-lightbox-fade-a and tc-lightbox-fade-b. Its end is recorded, so that a tap knows
+whether the controls are showing
+-->
+\function lightbox.autohide-state()
+[{$:/temp/lightbox/activity!!idle}match[yes]then[tc-lightbox-idle]]
+:else[{$:/temp/lightbox/activity!!phase}match[b]then[tc-lightbox-fade-b]]
+:else[[tc-lightbox-fade-a]]
+\end
+
+\function lightbox.autohide-class() [{$:/temp/lightbox!!autohide}match[yes]] :map[<lightbox.autohide-state>]
+
+\function lightbox.is-touch() [<eventJSON>jsonget[pointerType]match[touch]then[yes]]
+
+<!-- Show the controls and restart the countdown, writing at most once a second -->
+\procedure lightbox-wake()
+<$let stamp=<<now "[UTC]YYYY0MM0DD0hh0mm0ss">>>
+<%if [{$:/temp/lightbox/activity!!stamp}!match<stamp>] :else[{$:/temp/lightbox/activity!!idle}match[yes]] %>
+<$action-setfield $tiddler="$:/temp/lightbox/activity" stamp=<<stamp>> idle="no" phase={{{ [{$:/temp/lightbox/activity!!phase}match[b]then[a]else[b]] }}}/>
+<%endif%>
+</$let>
+\end
+
+<!-- A moving mouse or pen, a press, the wheel and keys are activity. Touch is not, so that swiping does not show the controls -->
+\procedure lightbox-activity()
+<%if [<lightbox.is-touch>!match[yes]] %>
+<<lightbox-wake>>
+<%endif%>
+\end
+
+<!-- Remember what kind of pointer a following click belongs to -->
+\procedure lightbox-activity-press()
+<$let touch={{{ [<lightbox.is-touch>match[yes]] :else[[no]] }}}>
+<%if [{$:/temp/lightbox/activity!!touch}!match<touch>] %>
+<$action-setfield $tiddler="$:/temp/lightbox/activity" touch=<<touch>>/>
+<%endif%>
+</$let>
+<<lightbox-activity>>
+\end
+
+\function lightbox.on-control() [<dom-class>split[ ]prefix[tc-lightbox-button]first[]then[yes]] ~[<dom-href>!is[blank]then[yes]]
+
+<!-- A tap on a control counts as activity. Buttons stop their clicks, so this happens on the press -->
+\procedure lightbox-activity-touch-control()
+<%if [<lightbox.is-touch>match[yes]] :filter[<lightbox.on-control>match[yes]] %>
+<<lightbox-wake>>
+<%endif%>
+\end
+
+<!-- A tap elsewhere toggles the controls. It is handled on click, after the browser has chosen the target, so that a tap cannot operate a control that it has only just revealed -->
+\procedure lightbox-activity-tap()
+<%if [{$:/temp/lightbox/activity!!touch}match[yes]] %>
+<%if [<lightbox.on-control>match[yes]] :else[{$:/temp/lightbox/activity!!idle}match[yes]] %>
+<<lightbox-wake>>
+<%else%>
+<$action-setfield $tiddler="$:/temp/lightbox/activity" idle="yes"/>
+<%endif%>
+<%endif%>
+\end
+
+\procedure lightbox-activity-end()
+<%if [<eventJSON>jsonget[animationName]prefix[tc-lightbox-fade]] :filter[{$:/temp/lightbox/activity!!idle}!match[yes]] %>
+<$action-setfield $tiddler="$:/temp/lightbox/activity" idle="yes"/>
+<%endif%>
 \end

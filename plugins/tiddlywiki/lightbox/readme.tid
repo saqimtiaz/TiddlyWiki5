@@ -22,7 +22,7 @@ View photos
 |`theme` |`dark` (default) or `light` |
 |`counter` |`yes` (default) shows the slide number in the top left corner, `no` hides it |
 |`buttons` |Optional. Space separated list of toolbar buttons, shown in the given order before the close button: `fullscreen`, `fit`, `theme`, `zoom-in`, `zoom-out` |
-|`autohide` |`no` (default) keeps the controls visible, `yes` hides them after 3 seconds without activity |
+|`autohide` |`no` (default) keeps the controls visible, `yes` hides them after about 3 seconds without activity |
 
 A theme or fit chosen with a button lasts until the lightbox is closed. The fullscreen button is hidden in browsers that do not support it. Closing the lightbox does not leave fullscreen.
 
