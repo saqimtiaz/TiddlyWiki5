@@ -11,7 +11,7 @@ tags: $:/tags/PageTemplate
 </$let>
 \end
 
-\function lightbox.caption() [<lightbox-image>] :map[subfilter{$:/temp/lightbox!!caption-filter}]
+\function lightbox.caption() [subfilter{$:/temp/lightbox!!caption-filter}]
 
 \function lightbox.transform()
 [[translate(]addsuffix<lightbox.zoom-x>addsuffix[px,]addsuffix<lightbox.zoom-y>addsuffix[px) scale(]addsuffix<lightbox.scale>addsuffix[)]]
@@ -37,7 +37,7 @@ tags: $:/tags/PageTemplate
 <figcaption class="tc-lightbox-caption">
 <div class="tc-lightbox-caption-text">
 <$let currentTiddler=<<lightbox-image>> lightbox-caption={{{ [<lightbox.caption>] }}}>
-<$transclude $variable="lightbox-caption" $mode="inline"/>
+<$transclude $variable="lightbox-caption" $mode="block"/>
 </$let>
 </div>
 </figcaption>
