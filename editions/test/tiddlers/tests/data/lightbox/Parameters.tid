@@ -14,8 +14,8 @@ title: Output
 title: Actions
 
 \import $:/plugins/tiddlywiki/lightbox/globals
-<<lightbox-open images:"a b" captions:"One Two" class:"my-class" upscale:"no" fit:"cover" theme:"light" counter:"no" buttons:"fit theme" autohide:"yes">>
+<<lightbox-open images:"a b" captions:"One Two" class:"my-class" upscale:"no" fit:"cover" theme:"light" counter:"no" buttons:"fit theme" autohide:"all">>
 +
 title: ExpectedResult
 
-<p>One Two;my-class;no;cover;light;no;fit theme;yes;</p>
+<p>One Two;my-class;no;cover;light;no;fit theme;all;</p>

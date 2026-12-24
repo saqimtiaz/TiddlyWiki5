@@ -46,13 +46,14 @@ tags: $:/tags/PageTemplate
 </$list>
 \end
 
-\function lightbox.autohide-off() [{$:/temp/lightbox!!autohide}match[yes]then[no]] :else[[yes]]
+\function lightbox.autohide-off() [<lightbox.autohide-on>match[yes]then[no]] :else[[yes]]
 
 \function lightbox.class()
 [[tc-lightbox]]
 [{$:/temp/lightbox!!theme}match[light]then[tc-lightbox-light]]
 [{$:/temp/lightbox!!fit}match[cover]then[tc-lightbox-cover]]
 [{$:/temp/lightbox!!upscale}match[no]then[tc-lightbox-no-upscale]]
+[{$:/temp/lightbox!!autohide}match[all]then[tc-lightbox-autohide-all]]
 [{$:/temp/lightbox!!class}!is[blank]]
 +[join[ ]]
 \end
@@ -99,8 +100,8 @@ tags: $:/tags/PageTemplate
 
 <$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
 <div class=<<lightbox.class>> role="dialog" aria-modal="true" aria-label="Image viewer">
-<!-- Cancels Safari's pinch gestures. Separate, because it has to cancel unconditionally -->
-<$eventcatcher tag="div" class="tc-lightbox-gestures" stopPropagation="always" $gesturestart="" $gesturechange="">
+<!-- Cancels Safari's pinch gestures, text selection and native dragging. Separate, because it has to cancel unconditionally -->
+<$eventcatcher tag="div" class="tc-lightbox-gestures" stopPropagation="always" $gesturestart="" $gesturechange="" $selectstart="" $dragstart="">
 <div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] [{$:/temp/lightbox/zoom!!scale}!is[blank]then[tc-lightbox-zoomed]] [<lightbox.autohide-class>!is[blank]] +[join[ ]] }}}>
 <$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
 <$keyboard key="((lightbox-close)) ((lightbox-previous)) ((lightbox-next)) ((lightbox-first)) ((lightbox-last)) ((lightbox-fullscreen)) ((lightbox-fit)) ((lightbox-zoom-in)) ((lightbox-zoom-out)) ((lightbox-zoom-reset))" actions=<<lightbox-keyboard-handler>> class="tc-lightbox-keys">

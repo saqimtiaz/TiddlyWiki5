@@ -1,0 +1,27 @@
+title: Lightbox/AutohideValues
+description: controls and all turn autohide on, anything else leaves it off
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a
+autohide: all
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.autohide-class>] }}}/>;<$text text={{$:/temp/lightbox/result}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$list filter="no yes controls all" variable="value">
+<$action-setfield $tiddler="$:/temp/lightbox" autohide=<<value>>/>
+<$action-listops $tiddler="$:/temp/lightbox/result" $field="text" $subfilter="[<lightbox.autohide-on>match[yes]then<value>]"/>
+</$list>
++
+title: ExpectedResult
+
+<p>tc-lightbox-fade-a;controls all</p>

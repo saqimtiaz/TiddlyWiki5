@@ -307,7 +307,9 @@ whether the controls are showing
 :else[[tc-lightbox-fade-a]]
 \end
 
-\function lightbox.autohide-class() [{$:/temp/lightbox!!autohide}match[yes]] :map[<lightbox.autohide-state>]
+\function lightbox.autohide-on() [{$:/temp/lightbox!!autohide}match[controls]] [{$:/temp/lightbox!!autohide}match[all]] +[then[yes]]
+
+\function lightbox.autohide-class() [<lightbox.autohide-on>match[yes]] :map[<lightbox.autohide-state>]
 
 \function lightbox.is-touch() [<eventJSON>jsonget[pointerType]match[touch]then[yes]]
 

@@ -91,6 +91,14 @@ type: text/css
 	touch-action: pan-x pan-y;
 }
 
+/* Dragging, or clicking repeatedly, selects nothing */
+.tc-lightbox,
+.tc-lightbox * {
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-user-drag: none;
+}
+
 .tc-lightbox-zoomed .tc-lightbox-slides {
 	touch-action: none;
 }
@@ -116,8 +124,6 @@ type: text/css
 	outline: none;
 	scroll-snap-align: center;
 	scroll-snap-stop: always;
-	user-select: none;
-	-webkit-user-select: none;
 }
 
 .tc-lightbox-stage {
@@ -165,7 +171,7 @@ type: text/css
 	overflow-y: auto;
 	padding-top: 0.75em;
 	text-align: center;
-	font.size: 1.1em;
+	font-size: 1.1em;
 }
 
 .tc-lightbox-counter {
@@ -261,20 +267,42 @@ type: text/css
 	animation: tc-lightbox-fade-b 0.3s linear 3.5s forwards;
 }
 
+.tc-lightbox-autohide-all .tc-lightbox-fade-a .tc-lightbox-caption:not(:has(:focus-visible)) {
+	animation: tc-lightbox-fade-a 0.3s linear 3.5s forwards;
+}
+
+.tc-lightbox-autohide-all .tc-lightbox-fade-b .tc-lightbox-caption:not(:has(:focus-visible)) {
+	animation: tc-lightbox-fade-b 0.3s linear 3.5s forwards;
+}
+
 /* An animation overrides normal declarations, so it has to be removed to keep a control */
 .tc-lightbox .tc-lightbox-frame .tc-lightbox-toolbar:has(:focus-visible) button.tc-lightbox-button {
 	animation: none;
 }
 
 @media (hover: hover) {
-	.tc-lightbox .tc-lightbox-frame button.tc-lightbox-button:hover {
+	.tc-lightbox .tc-lightbox-frame button.tc-lightbox-button:hover,
+	.tc-lightbox .tc-lightbox-frame .tc-lightbox-caption:hover {
 		animation: none;
+	}
+}
+
+.tc-lightbox-autohide-all .tc-lightbox-idle .tc-lightbox-caption:not(:has(:focus-visible)) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+@media (hover: hover) {
+	.tc-lightbox-autohide-all .tc-lightbox-idle .tc-lightbox-caption:hover {
+		opacity: 1;
+		pointer-events: auto;
 	}
 }
 
 .tc-lightbox button.tc-lightbox-button,
 .tc-lightbox-toolbar,
-.tc-lightbox-counter {
+.tc-lightbox-counter,
+.tc-lightbox-caption {
 	transition: opacity 0.3s;
 }
 
@@ -307,7 +335,8 @@ type: text/css
 @media (prefers-reduced-motion: reduce) {
 	.tc-lightbox button.tc-lightbox-button,
 	.tc-lightbox-toolbar,
-	.tc-lightbox-counter {
+	.tc-lightbox-counter,
+	.tc-lightbox-caption {
 		transition: none;
 	}
 }

@@ -6,7 +6,7 @@ test-plugins: $:/plugins/tiddlywiki/lightbox
 
 title: $:/temp/lightbox
 list: a
-autohide: yes
+autohide: controls
 +
 title: $:/temp/lightbox/activity
 hidden: yes
