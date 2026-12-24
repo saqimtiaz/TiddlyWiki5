@@ -2,6 +2,11 @@ title: $:/plugins/tiddlywiki/lightbox/styles
 tags: $:/tags/Stylesheet
 type: text/css
 
+/* No swiping back through history while panning */
+:root:has(.tc-lightbox) {
+	overscroll-behavior: none;
+}
+
 :root:has(.tc-lightbox) body {
 	overflow: hidden;
 }
@@ -36,6 +41,7 @@ type: text/css
 	text-decoration: underline;
 }
 
+.tc-lightbox-gestures,
 .tc-lightbox-activity,
 .tc-lightbox-frame,
 .tc-lightbox-events,
@@ -76,12 +82,21 @@ type: text/css
 
 .tc-lightbox-slides {
 	display: flex;
-	/* Swiping stays native, pinching is handled by the lightbox */
+}
+
+/* Swiping stays native, pinching the page is disabled. The lightbox handles pinching the image */
+.tc-lightbox,
+.tc-lightbox * {
 	touch-action: pan-x pan-y;
 }
 
 .tc-lightbox-zoomed .tc-lightbox-slides {
 	touch-action: none;
+}
+
+/* While zoomed, scrolling sideways pans instead of changing image */
+.tc-lightbox-zoomed .tc-lightbox-track {
+	overflow-x: hidden !important;
 }
 
 .tc-lightbox-zoomed .tc-lightbox-stage {

@@ -151,40 +151,35 @@ tags: $:/tags/Global
 \function lightbox.event-y() [<tv-selectednode-height>divide[2]negate[]add<event-fromselected-posy>]
 \function lightbox.on-stage() [<dom-class>match[tc-lightbox-stage]then[yes]]
 
+<!-- Nothing is cancelled here. Ctrl+wheel (which includes trackpad pinch in most browsers) is left to the browser, and the zoomed track cannot be scrolled natively -->
 \procedure lightbox-wheel()
+<%if [<eventJSON>jsonget[ctrlKey]match[true]] %>
+<%else%>
 <$let
 	unit={{{ [<eventJSON>jsonget[deltaMode]match[1]then[40]] :else[[1]] }}}
 >
 <$let
 	deltaX={{{ [<eventJSON>jsonget[deltaX]multiply<unit>] }}}
 	deltaY={{{ [<eventJSON>jsonget[deltaY]multiply<unit>] }}}
-	pinch={{{ [<eventJSON>jsonget[ctrlKey]match[true]then[yes]] }}}
 >
 <$let
 	vertical={{{ [<deltaX>abs[]multiply[2]] :filter[<deltaY>abs[]compare:number:gt<currentTiddler>] :map[[yes]] }}}
-	step={{{ [<pinch>match[yes]then[100]] :else[[300]] }}}
 >
-<%if [<pinch>match[yes]] %>
-<$action-preventdefault/>
-<%endif%>
-<%if [<lightbox.on-stage>match[yes]] :filter[<pinch>match[yes]] :else[<lightbox.on-stage>match[yes]] :filter[<vertical>match[yes]] %>
-<$action-preventdefault/>
-<$let exponent={{{ [<deltaY>min[100]max[-100]divide<step>negate[]] }}}>
+<%if [<vertical>match[yes]] %>
+<%if [<lightbox.on-stage>match[yes]] %>
+<$let exponent={{{ [<deltaY>min[100]max[-100]divide[300]negate[]] }}}>
 <$transclude $variable="lightbox-zoom-at" scale={{{ [[2]power<exponent>multiply<lightbox.scale>] }}} px=<<lightbox.event-x>> py=<<lightbox.event-y>>/>
 </$let>
-<%elseif [<vertical>!match[yes]] :filter[<pinch>!match[yes]] %>
-<%if [{$:/temp/lightbox/zoom!!scale}!is[blank]] %>
-<$action-preventdefault/>
-<%if [<lightbox.on-stage>match[yes]] %>
+<%endif%>
+<%elseif [{$:/temp/lightbox/zoom!!scale}is[blank]] %>
+<<lightbox-user-scroll>>
+<%elseif [<lightbox.on-stage>match[yes]] %>
 <$transclude $variable="lightbox-zoom-at" scale=<<lightbox.scale>> dx={{{ [<deltaX>negate[]] }}}/>
 <%endif%>
-<%else%>
-<<lightbox-user-scroll>>
+</$let>
+</$let>
+</$let>
 <%endif%>
-<%endif%>
-</$let>
-</$let>
-</$let>
 \end
 
 \procedure lightbox-drag-start()

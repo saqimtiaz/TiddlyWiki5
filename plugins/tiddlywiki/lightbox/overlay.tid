@@ -96,6 +96,8 @@ tags: $:/tags/PageTemplate
 
 <$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
 <div class=<<lightbox.class>> role="dialog" aria-modal="true" aria-label="Image viewer">
+<!-- Cancels Safari's pinch gestures. Separate, because it has to cancel unconditionally -->
+<$eventcatcher tag="div" class="tc-lightbox-gestures" stopPropagation="always" $gesturestart="" $gesturechange="">
 <$idle class="tc-lightbox-activity" idleClass="tc-lightbox-idle" tapToggle="yes" disabled={{{ [{$:/temp/lightbox!!autohide}match[yes]then[no]else[yes]] }}}>
 <div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] [{$:/temp/lightbox/zoom!!scale}!is[blank]then[tc-lightbox-zoomed]] +[join[ ]] }}}>
 <$scrollable class="tc-lightbox-track" bind="$:/temp/lightbox/scroll">
@@ -126,5 +128,6 @@ tags: $:/tags/PageTemplate
 </$scrollable>
 </div>
 </$idle>
+</$eventcatcher>
 </div>
 </$list>
