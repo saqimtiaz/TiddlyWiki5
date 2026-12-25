@@ -4,6 +4,12 @@ title: $:/plugins/tiddlywiki/lightbox/readme
 
 A fullscreen image viewer. Zoom with the mouse wheel, by pinching, or with the keyboard, and drag to pan while zoomed. Move between images by swiping, dragging with the mouse, or with the previous and next buttons. A drag moves to the nearest image on release.
 
+Example:
+<$button>
+<<lightbox-open images:"https://picsum.photos/1200/600 https://picsum.photos/1800/900 https://picsum.photos/600/1300" buttons:"fullscreen fit theme zoom-in zoom-out" autohide="controls" fit:"contain">>
+View an example
+</$button>
+
 The Builder tab of this plugin makes a button for you: choose images and options, try the result and copy the wikitext.
 
 Or open it from any action string with the `lightbox-open` procedure:
