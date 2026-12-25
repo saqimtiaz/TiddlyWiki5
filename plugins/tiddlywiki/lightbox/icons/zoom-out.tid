@@ -1,4 +1,3 @@
 title: $:/plugins/tiddlywiki/lightbox/images/zoom-out
-tags: $:/tags/Image
 
 <svg width="22pt" height="22pt" class="tc-image-lightbox-zoom-out tc-image-button" viewBox="0 0 128 128"><path d="M52 0a52 52 0 0141.6 83.200L126 115.6 115.6 126 83.200 93.600A52 52 0 1152 0zm0 14a38 38 0 100 76 38 38 0 000-76z"/><path d="M28 46h48v12H28z"/></svg>
