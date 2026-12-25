@@ -17,10 +17,26 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 </$let>
 \end
 
+<!-- Starts the closing animation. The lightbox is removed when that ends -->
 \procedure lightbox-close()
+<$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
+<$action-setfield $tiddler="$:/temp/lightbox" closing="yes"/>
+</$list>
+\end
+
+\procedure lightbox-remove()
 <$action-deletetiddler $tiddler="$:/temp/lightbox"/>
 <<lightbox-reset>>
 \end
+
+\procedure lightbox-animation-end()
+<%if [<eventJSON>jsonget[animationName]match[tc-lightbox-closed]] :filter[{$:/temp/lightbox!!closing}match[yes]] %>
+<<lightbox-remove>>
+<%endif%>
+\end
+
+<!-- Opening takes the configured animation duration, closing half of it. It is never zero, so that the end of the closing animation is still reported -->
+\function lightbox.duration() [{$:/config/AnimationDuration}!is[blank]] :else[[400]] +[max[1]addprefix[--lightbox-duration:]addsuffix[ms]]
 
 \function lightbox.total() [list[$:/temp/lightbox]count[]]
 <!-- The width that the current scroll position belongs to. It lags behind the window width until lightbox-resize has run -->

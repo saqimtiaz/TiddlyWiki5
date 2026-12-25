@@ -4,6 +4,6 @@ tags: $:/tags/Global
 \procedure lightbox-open(images,captions,captionFilter,start,class,upscale:"yes",fit:"contain",theme:"dark",counter:"yes",buttons,autohide:"no")
 \import $:/plugins/tiddlywiki/lightbox/procedures
 <<lightbox-reset>>
-<$action-setfield $tiddler="$:/temp/lightbox" list=<<images>> captions=<<captions>> caption-filter=<<captionFilter>> start=<<start>> class=<<class>> upscale=<<upscale>> fit=<<fit>> theme=<<theme>> counter=<<counter>> buttons=<<buttons>> autohide=<<autohide>>/>
+<$action-setfield $tiddler="$:/temp/lightbox" list=<<images>> captions=<<captions>> caption-filter=<<captionFilter>> start=<<start>> class=<<class>> upscale=<<upscale>> fit=<<fit>> theme=<<theme>> counter=<<counter>> buttons=<<buttons>> autohide=<<autohide>> closing=""/>
 <$action-setfield $tiddler="$:/temp/lightbox/nav" width={{$:/info/browser/window/system/main/inner/width}}/>
 \end

@@ -283,6 +283,80 @@ type: text/css
 	background: var(--lightbox-button);
 }
 
+/*
+Opening and closing. The names must not start with tc-lightbox-fade, which the autohiding looks for
+*/
+
+@keyframes tc-lightbox-open {
+	from { opacity: 0; }
+}
+
+@keyframes tc-lightbox-close {
+	to { opacity: 0; }
+}
+
+/* Changes nothing: its end tells the wikitext that closing is over */
+@keyframes tc-lightbox-closed {
+	to { visibility: visible; }
+}
+
+.tc-lightbox {
+	animation: tc-lightbox-open var(--lightbox-duration,400ms) ease-out;
+}
+
+.tc-lightbox.tc-lightbox-closing {
+	animation: tc-lightbox-close calc(var(--lightbox-duration,400ms) / 2) ease-in forwards;
+}
+
+.tc-lightbox-closing .tc-lightbox-gestures {
+	animation: tc-lightbox-closed calc(var(--lightbox-duration,400ms) / 2);
+}
+
+.tc-lightbox-closing,
+.tc-lightbox.tc-lightbox-closing * {
+	pointer-events: none;
+}
+
+/*
+The slides appear once the start image has loaded and the track has moved to it. If that does not happen,
+for instance because the image is missing, they appear anyway after a while
+*/
+
+@keyframes tc-lightbox-reveal {
+	from { opacity: 0; }
+}
+
+@keyframes tc-lightbox-reveal-late {
+	from { opacity: 0; }
+}
+
+@keyframes tc-lightbox-grow {
+	from { transform: scale(0.96); }
+}
+
+.tc-lightbox-slide {
+	animation: tc-lightbox-reveal-late var(--lightbox-duration,400ms) ease-out 2s backwards;
+}
+
+.tc-lightbox-smooth .tc-lightbox-slide {
+	animation: tc-lightbox-reveal var(--lightbox-duration,400ms) ease-out backwards;
+}
+
+.tc-lightbox-smooth .tc-lightbox-stage {
+	animation: tc-lightbox-grow var(--lightbox-duration,400ms) ease-out backwards;
+}
+
+/* As good as none, but the end of the closing animation is still reported */
+@media (prefers-reduced-motion: reduce) {
+	.tc-lightbox,
+	.tc-lightbox.tc-lightbox-closing,
+	.tc-lightbox-closing .tc-lightbox-gestures,
+	.tc-lightbox-smooth .tc-lightbox-slide,
+	.tc-lightbox-smooth .tc-lightbox-stage {
+		animation-duration: 1ms;
+	}
+}
+
 /* Autohiding the controls. A control with keyboard focus, or under a mouse, stays */
 
 /* Two identical animations: changing from one to the other restarts the countdown */

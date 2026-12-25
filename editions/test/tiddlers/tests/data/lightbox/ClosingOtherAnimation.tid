@@ -1,0 +1,26 @@
+title: Lightbox/ClosingOtherAnimation
+description: another animation ending does not remove a closing lightbox
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a b
+closing: yes
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox!!list}}/>;<$text text={{$:/temp/lightbox!!closing}}/>;<$text text={{{ [<lightbox.duration>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/globals $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{"animationName":"tc-lightbox-fade-a"}'>
+<<lightbox-animation-end>>
+</$let>
++
+title: ExpectedResult
+
+<p>a b;yes;--lightbox-duration:400ms</p>

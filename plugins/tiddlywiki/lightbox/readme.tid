@@ -67,6 +67,7 @@ Notes:
 * Variables used by `captionFilter` must be global, as it runs inside the lightbox
 * With `autohide`, moving the mouse or pressing a key shows the controls again, and a click or tap away from them hides or shows them. Swiping does not show them. With `controls` the caption stays
 * `Ctrl`+wheel, including trackpad pinch in Chrome and Firefox, zooms the page rather than the image
+* The lightbox fades in over the time set in `$:/config/AnimationDuration` and out over half of it. With reduced motion turned on, neither is animated
 * Zoom goes up to 5 times, and is reset when moving to another image
 * Repeated entries in `images` are shown once, and `captions` are matched to the images that remain
 * Opening at the `start` image and keyboard control begin once that image has loaded

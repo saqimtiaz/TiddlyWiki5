@@ -1,31 +1,26 @@
 title: Lightbox/Close
-description: closing removes the lightbox
+description: the lightbox is removed when the closing animation ends
 type: text/vnd.tiddlywiki-multiple
 tags: [[$:/tags/wiki-test-spec]]
 test-plugins: $:/plugins/tiddlywiki/lightbox
 
-title: Photo A
-type: image/png
-caption: Caption for A
-
-iVBORw0KGgoAAAANSUhEUg==
-+
-title: Photo B
-type: image/jpeg
-_canonical_uri: images/b.jpg
+title: $:/temp/lightbox
+list: a b
+closing: yes
 +
 title: Output
 
+\whitespace trim
 \import $:/plugins/tiddlywiki/lightbox/procedures
-{{$:/plugins/tiddlywiki/lightbox/overlay}}
+<$text text={{$:/temp/lightbox!!list}}/>;<$text text={{$:/temp/lightbox!!closing}}/>;<$text text={{{ [<lightbox.duration>] }}}/>
 +
 title: Actions
 
-\import $:/plugins/tiddlywiki/lightbox/globals
-\import $:/plugins/tiddlywiki/lightbox/procedures
-<<lightbox-open images:"[[Photo A]]">>
-<<lightbox-close>>
+\import $:/plugins/tiddlywiki/lightbox/globals $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON='{"animationName":"tc-lightbox-closed"}'>
+<<lightbox-animation-end>>
+</$let>
 +
 title: ExpectedResult
 
-<p></p>
+<p>;;--lightbox-duration:400ms</p>

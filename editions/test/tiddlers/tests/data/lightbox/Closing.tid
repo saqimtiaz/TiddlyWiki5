@@ -1,0 +1,23 @@
+title: Lightbox/Closing
+description: closing marks the lightbox as closing
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox
+list: a b
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{$:/temp/lightbox!!list}}/>;<$text text={{$:/temp/lightbox!!closing}}/>;<$text text={{{ [<lightbox.duration>] }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/globals $:/plugins/tiddlywiki/lightbox/procedures
+<<lightbox-close>>
++
+title: ExpectedResult
+
+<p>a b;yes;--lightbox-duration:400ms</p>
