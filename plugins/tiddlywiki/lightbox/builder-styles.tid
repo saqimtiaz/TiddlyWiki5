@@ -1,0 +1,48 @@
+title: $:/plugins/tiddlywiki/lightbox/builder-styles
+tags: $:/tags/Stylesheet
+type: text/css
+
+.tc-lightbox-builder-section {
+	margin-bottom: 1em;
+	padding: 0 1em 0.5em;
+	border: 1px solid rgba(128,128,128,0.3);
+	border-radius: 6px;
+}
+
+.tc-lightbox-builder-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25em 1em;
+	margin-bottom: 0.75em;
+}
+
+.tc-lightbox-builder-row > :first-child {
+	flex: 0 0 10em;
+}
+
+.tc-lightbox-builder-row > :last-child {
+	flex: 1 1 14em;
+	min-width: 0;
+}
+
+.tc-lightbox-builder-checks,
+.tc-lightbox-builder-actions,
+.tc-lightbox-builder-preview {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25em 1.25em;
+}
+
+.tc-lightbox-builder-preview {
+	gap: 0.5em;
+	margin-bottom: 0.75em;
+}
+
+.tc-lightbox-builder-preview img {
+	width: 4em;
+	height: 4em;
+	object-fit: cover;
+	border-radius: 4px;
+}

@@ -1,0 +1,32 @@
+title: Lightbox/BuilderFilter
+description: the builder actions open the lightbox with a filter and a caption field
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox-builder
+filter: [tag[Photo]]
+captionSource: field
++
+title: Photo A
+tags: Photo
++
+title: Photo B
+tags: Photo
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/builder
+<$list filter="list captions caption-filter fit theme class buttons autohide" variable="f"><$text text={{{ [[$:/temp/lightbox]get<f>] }}}/>;</$list>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/globals $:/plugins/tiddlywiki/lightbox/builder
+<$let lbb-generated=<<lbb.actions>>>
+<$transclude $variable="lbb-generated"/>
+</$let>
++
+title: ExpectedResult
+
+<p>[[Photo A]] [[Photo B]];;[&lt;currentTiddler&gt;get[caption]];contain;dark;;;no;</p>

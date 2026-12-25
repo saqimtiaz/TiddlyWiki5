@@ -1,0 +1,27 @@
+title: Lightbox/BuilderDefaults
+description: the builder writes only the images when nothing else is chosen
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox-builder
+filter: [tag[Photo]]
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/builder
+<$text text=<<lbb.code>>/>
++
+title: Actions
+
+
++
+title: ExpectedResult
+
+<p>&lt;$button actions="""
+&lt;$transclude $variable="lightbox-open"
+ images={{{ [tag[Photo]] +[format:titlelist[]join[ ]] }}}/&gt;
+"""&gt;
+View photos
+&lt;/$button&gt;</p>

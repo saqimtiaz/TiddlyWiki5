@@ -2,6 +2,6 @@
 	"title": "$:/plugins/tiddlywiki/lightbox",
 	"name": "Lightbox",
 	"description": "Fullscreen image lightbox built with wikitext and CSS",
-	"list": "readme",
+	"list": "readme builder",
 	"stability": "STABILITY_1_EXPERIMENTAL"
 }

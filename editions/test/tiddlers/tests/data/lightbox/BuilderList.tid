@@ -1,0 +1,34 @@
+title: Lightbox/BuilderList
+description: the builder turns lines into title lists, keeping blank and repeated captions
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox-builder
+source: list
+captionSource: list
+theme: light
+overlay: yes
+buttons: fit theme
+autohide: all
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/builder
+<$text text=<<lbb.actions>>/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/builder
+<$action-setfield $tiddler="$:/temp/lightbox-builder" imageList={{{ [[a;b c;d]search-replace:g[;],<lbb.newline>] }}} captions={{{ [[Same;;Same]search-replace:g[;],<lbb.newline>] }}}/>
++
+title: ExpectedResult
+
+<p>&lt;$transclude $variable="lightbox-open"
+ images="a [[b c]] d"
+ captions="Same [[ ]] Same"
+ theme="light"
+ buttons="fit theme"
+ autohide="all"
+ class="tc-lightbox-overlay"/&gt;</p>
