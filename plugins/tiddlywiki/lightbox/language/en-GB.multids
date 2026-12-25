@@ -1,0 +1,71 @@
+title: $:/plugins/tiddlywiki/lightbox/language/en-GB/
+
+Builder/Appearance/Autohide: Hide automatically
+Builder/Appearance/Autohide/All: The controls and captions
+Builder/Appearance/Autohide/Controls: The controls
+Builder/Appearance/Autohide/No: Nothing
+Builder/Appearance/Counter: Show slide numbers
+Builder/Appearance/Fit: Image size
+Builder/Appearance/Fit/Contain: Show the whole image
+Builder/Appearance/Fit/Cover: Fill the screen, cropping
+Builder/Appearance/Heading: Appearance
+Builder/Appearance/Overlay: Controls and captions over the image
+Builder/Appearance/Theme: Theme
+Builder/Appearance/Theme/Dark: Dark
+Builder/Appearance/Theme/Light: Light
+Builder/Appearance/Upscale: Enlarge small images
+Builder/Buttons/Fit: Fill screen
+Builder/Buttons/Fullscreen: Fullscreen
+Builder/Buttons/Heading: Toolbar buttons
+Builder/Buttons/Hint: Shown in the order you tick them, before the close button.
+Builder/Buttons/Theme: Light or dark
+Builder/Buttons/ZoomIn: Zoom in
+Builder/Buttons/ZoomOut: Zoom out
+Builder/Captions/Field: Field name
+Builder/Captions/Filter: Filter
+Builder/Captions/Heading: Captions
+Builder/Captions/List: One per line, in image order
+Builder/Captions/Source: Captions from
+Builder/Captions/Source/Field: A field of each image tiddler
+Builder/Captions/Source/Filter: A filter (advanced)
+Builder/Captions/Source/List: A list I type
+Builder/Captions/Source/None: No captions
+Builder/Images/Filter: Filter
+Builder/Images/Heading: Images
+Builder/Images/List/Label: One per line
+Builder/Images/List/Placeholder: My photo or https://example.com/photo.jpg
+Builder/Images/Selected: <<lbb-count>> images selected
+Builder/Images/Source: Choose by
+Builder/Images/Source/Filter: Filter
+Builder/Images/Source/List: List of titles or addresses
+Builder/Images/Start: Start at
+Builder/Images/Start/First: The first image
+Builder/Images/UseAll: Use all images in this wiki
+Builder/Intro: Choose your images and options, try the lightbox, then copy the button into any tiddler.
+Builder/Output/Class: Extra CSS classes
+Builder/Output/Copy: Copy wikitext
+Builder/Output/Heading: Your button
+Builder/Output/Label: Button text
+Builder/Output/Label/Default: View photos
+Builder/Output/Open: Open lightbox
+Builder/Output/Reset: Reset the form
+Builder/Output/Unquotable: A value contains both `"` and `'`, so the wikitext below will not work. Use only one kind of quote.
+Buttons/Close: Close
+Buttons/Fit: Fill screen
+Buttons/Fullscreen: Toggle fullscreen
+Buttons/Next: Next image
+Buttons/Previous: Previous image
+Buttons/Theme: Light theme
+Buttons/ZoomIn: Zoom in
+Buttons/ZoomOut: Zoom out
+Shortcuts/close: Lightbox: close
+Shortcuts/first: Lightbox: first image
+Shortcuts/fit: Lightbox: toggle fill screen
+Shortcuts/fullscreen: Lightbox: toggle fullscreen
+Shortcuts/last: Lightbox: last image
+Shortcuts/next: Lightbox: next image
+Shortcuts/previous: Lightbox: previous image
+Shortcuts/zoom-in: Lightbox: zoom in
+Shortcuts/zoom-out: Lightbox: zoom out
+Shortcuts/zoom-reset: Lightbox: reset zoom
+Viewer: Image viewer

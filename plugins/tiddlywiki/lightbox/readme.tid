@@ -47,6 +47,8 @@ A theme or fit chosen with a button lasts until the lightbox is closed. The full
 
 Only `lightbox-open` is a global procedure. Code outside the lightbox that needs to close it can `\import $:/plugins/tiddlywiki/lightbox/procedures` and call `lightbox-close`. Captions are rendered inside the lightbox, so they can call it directly.
 
+The text of the viewer, the shortcut descriptions and the builder follows the active language. To translate it, add tiddlers under `$:/plugins/tiddlywiki/lightbox/language/<name>/`, where `<name>` is the name of the language plugin, for example `de-DE`, using the same titles as under `$:/plugins/tiddlywiki/lightbox/language/en-GB/`. Any text without a translation is shown in en-GB.
+
 Keyboard shortcuts, configurable in the Control Panel:
 
 |!Shortcut |!Default keys |

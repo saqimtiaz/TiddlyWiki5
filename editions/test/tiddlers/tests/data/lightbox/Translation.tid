@@ -1,0 +1,46 @@
+title: Lightbox/Translation
+description: the text of the builder and the viewer follows the active language plugin, with en-GB for missing keys
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/language
+
+$:/languages/xx-XX
++
+title: $:/languages/xx-XX
+name: xx-XX
+
++
+title: $:/plugins/tiddlywiki/lightbox/language/xx-XX/Builder/Output/Label/Default
+
+Vis bilder
++
+title: $:/plugins/tiddlywiki/lightbox/language/xx-XX/Builder/Output/Open
+
+Åpne
++
+title: $:/plugins/tiddlywiki/lightbox/language/xx-XX/Buttons/Close
+
+Lukk
++
+title: $:/plugins/tiddlywiki/lightbox/language/xx-XX/Shortcuts/close
+
+Lukk lysboksen
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/builder
+<$text text=<<lbb.code>>/>;<<lbb.lingo "Output/Open">>;<$button tooltip=<<lightbox.text "Buttons/Close">>/>;{{$:/config/ShortcutInfo/lightbox-close}};<<lbb.lingo "Output/Copy">>;<$button tooltip=<<lightbox.text "Buttons/Next">>/>
++
+title: Actions
+
++
+title: ExpectedResult
+
+<p>&lt;$button actions="""
+&lt;$transclude $variable="lightbox-open"/&gt;
+"""&gt;
+Vis bilder
+&lt;/$button&gt;;Åpne;<button class="" title="Lukk"></button>;Lukk lysboksen;Copy wikitext;<button class="" title="Next image"></button></p>

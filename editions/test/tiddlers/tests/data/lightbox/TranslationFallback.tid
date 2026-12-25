@@ -1,0 +1,23 @@
+title: Lightbox/TranslationFallback
+description: a language without lightbox translations is shown in en-GB
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/language
+
+$:/languages/xx-XX
++
+title: $:/languages/xx-XX
+name: xx-XX
+
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/builder
+<<lbb.lingo "Output/Open">>;<$button tooltip=<<lightbox.text "Buttons/Close">>/>;{{$:/config/ShortcutInfo/lightbox-close}}
++
+title: ExpectedResult
+
+<p>Open lightbox;<button class="" title="Close"></button>;Lightbox: close</p>

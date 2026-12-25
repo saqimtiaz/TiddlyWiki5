@@ -3,6 +3,7 @@ tags: $:/tags/PageTemplate
 
 \whitespace trim
 \import $:/plugins/tiddlywiki/lightbox/procedures
+\import $:/plugins/tiddlywiki/lightbox/lingo
 
 \procedure lightbox-ready()
 <$let index=<<lightbox.current>>>
@@ -61,24 +62,24 @@ tags: $:/tags/PageTemplate
 
 \procedure lightbox-button-fullscreen()
 <$list filter="[{$:/info/browser/fullscreen-enabled}!match[no]]" variable="ignore">
-<$button class="tc-lightbox-button tc-lightbox-fullscreen" actions=<<lightbox-fullscreen>> aria-label="Toggle fullscreen" tooltip="Toggle fullscreen">{{$:/core/images/full-screen-button}}</$button>
+<$button class="tc-lightbox-button tc-lightbox-fullscreen" actions=<<lightbox-fullscreen>> aria-label=<<lightbox.text "Buttons/Fullscreen">> tooltip=<<lightbox.text "Buttons/Fullscreen">>>{{$:/core/images/full-screen-button}}</$button>
 </$list>
 \end
 
 \procedure lightbox-button-fit()
-<$button class="tc-lightbox-button tc-lightbox-fit" actions=<<lightbox-fit>> aria-label="Fill screen" aria-pressed={{{ [{$:/temp/lightbox!!fit}match[cover]then[true]else[false]] }}} tooltip="Fill screen">{{$:/plugins/tiddlywiki/lightbox/images/fit}}</$button>
+<$button class="tc-lightbox-button tc-lightbox-fit" actions=<<lightbox-fit>> aria-label=<<lightbox.text "Buttons/Fit">> aria-pressed={{{ [{$:/temp/lightbox!!fit}match[cover]then[true]else[false]] }}} tooltip=<<lightbox.text "Buttons/Fit">>>{{$:/plugins/tiddlywiki/lightbox/images/fit}}</$button>
 \end
 
 \procedure lightbox-button-theme()
-<$button class="tc-lightbox-button tc-lightbox-theme" actions=<<lightbox-toggle-theme>> aria-label="Light theme" aria-pressed={{{ [{$:/temp/lightbox!!theme}match[light]then[true]else[false]] }}} tooltip="Light theme">{{$:/plugins/tiddlywiki/lightbox/images/theme}}</$button>
+<$button class="tc-lightbox-button tc-lightbox-theme" actions=<<lightbox-toggle-theme>> aria-label=<<lightbox.text "Buttons/Theme">> aria-pressed={{{ [{$:/temp/lightbox!!theme}match[light]then[true]else[false]] }}} tooltip=<<lightbox.text "Buttons/Theme">>>{{$:/plugins/tiddlywiki/lightbox/images/theme}}</$button>
 \end
 
 \procedure lightbox-button-zoom-in()
-<$button class={{{ tc-lightbox-button tc-lightbox-zoom-in [<lightbox.scale>compare:number:gteq<lightbox.max-scale>then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-zoom-in>> aria-label="Zoom in" aria-disabled={{{ [<lightbox.scale>compare:number:gteq<lightbox.max-scale>then[true]else[false]] }}} tooltip="Zoom in">{{$:/plugins/tiddlywiki/lightbox/images/zoom-in}}</$button>
+<$button class={{{ tc-lightbox-button tc-lightbox-zoom-in [<lightbox.scale>compare:number:gteq<lightbox.max-scale>then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-zoom-in>> aria-label=<<lightbox.text "Buttons/ZoomIn">> aria-disabled={{{ [<lightbox.scale>compare:number:gteq<lightbox.max-scale>then[true]else[false]] }}} tooltip=<<lightbox.text "Buttons/ZoomIn">>>{{$:/plugins/tiddlywiki/lightbox/images/zoom-in}}</$button>
 \end
 
 \procedure lightbox-button-zoom-out()
-<$button class={{{ tc-lightbox-button tc-lightbox-zoom-out [<lightbox.scale>match[1]then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-zoom-out>> aria-label="Zoom out" aria-disabled={{{ [<lightbox.scale>match[1]then[true]else[false]] }}} tooltip="Zoom out">{{$:/plugins/tiddlywiki/lightbox/images/zoom-out}}</$button>
+<$button class={{{ tc-lightbox-button tc-lightbox-zoom-out [<lightbox.scale>match[1]then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-zoom-out>> aria-label=<<lightbox.text "Buttons/ZoomOut">> aria-disabled={{{ [<lightbox.scale>match[1]then[true]else[false]] }}} tooltip=<<lightbox.text "Buttons/ZoomOut">>>{{$:/plugins/tiddlywiki/lightbox/images/zoom-out}}</$button>
 \end
 
 \procedure lightbox-toolbar()
@@ -86,7 +87,7 @@ tags: $:/tags/PageTemplate
 <$list filter="[enlist{$:/temp/lightbox!!buttons}] :intersection[enlist[fullscreen fit theme zoom-in zoom-out]]" variable="lightbox-button-name">
 <$transclude $variable=`lightbox-button-$(lightbox-button-name)$`/>
 </$list>
-<$button class="tc-lightbox-button tc-lightbox-close" actions=<<lightbox-close>> aria-label="Close" tooltip="Close">{{$:/core/images/close-button}}</$button>
+<$button class="tc-lightbox-button tc-lightbox-close" actions=<<lightbox-close>> aria-label=<<lightbox.text "Buttons/Close">> tooltip=<<lightbox.text "Buttons/Close">>>{{$:/core/images/close-button}}</$button>
 </div>
 \end
 
@@ -94,13 +95,13 @@ tags: $:/tags/PageTemplate
 <$list filter="[{$:/temp/lightbox!!counter}!match[no]]" variable="ignore">
 <div class="tc-lightbox-counter"><<lightbox.current>><$text text=" / "/><<lightbox.total>></div>
 </$list>
-<$button class={{{ tc-lightbox-button tc-lightbox-previous [<lightbox.current>match[1]then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-previous>> aria-label="Previous image" aria-disabled={{{ [<lightbox.current>match[1]then[true]else[false]] }}} tooltip="Previous image">‹</$button>
-<$button class={{{ tc-lightbox-button tc-lightbox-next [<lightbox.current>match<lightbox.total>then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-next>> aria-label="Next image" aria-disabled={{{ [<lightbox.current>match<lightbox.total>then[true]else[false]] }}} tooltip="Next image">›</$button>
+<$button class={{{ tc-lightbox-button tc-lightbox-previous [<lightbox.current>match[1]then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-previous>> aria-label=<<lightbox.text "Buttons/Previous">> aria-disabled={{{ [<lightbox.current>match[1]then[true]else[false]] }}} tooltip=<<lightbox.text "Buttons/Previous">>>‹</$button>
+<$button class={{{ tc-lightbox-button tc-lightbox-next [<lightbox.current>match<lightbox.total>then[tc-lightbox-disabled]] +[join[ ]] }}} actions=<<lightbox-next>> aria-label=<<lightbox.text "Buttons/Next">> aria-disabled={{{ [<lightbox.current>match<lightbox.total>then[true]else[false]] }}} tooltip=<<lightbox.text "Buttons/Next">>>›</$button>
 <<lightbox-toolbar>>
 \end
 
 <$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
-<div class=<<lightbox.class>> style=<<lightbox.duration>> role="dialog" aria-modal="true" aria-label="Image viewer">
+<div class=<<lightbox.class>> style=<<lightbox.duration>> role="dialog" aria-modal="true" aria-label=<<lightbox.text "Viewer">>>
 <!-- Cancels Safari's pinch gestures, text selection and native dragging. Separate, because it has to cancel unconditionally. Also removes the lightbox when it has finished closing -->
 <$eventcatcher tag="div" class="tc-lightbox-gestures" stopPropagation="always" $gesturestart="" $gesturechange="" $selectstart="" $dragstart="" $animationend=<<lightbox-animation-end>>>
 <div class={{{ tc-lightbox-frame [<lightbox.snap-off>!is[blank]then[tc-lightbox-dragging]] [{$:/temp/lightbox/nav!!ready}match[yes]then[tc-lightbox-smooth]] [{$:/temp/lightbox/zoom!!scale}!is[blank]then[tc-lightbox-zoomed]] [<lightbox.autohide-class>!is[blank]] +[join[ ]] }}}>

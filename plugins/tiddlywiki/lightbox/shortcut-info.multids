@@ -1,12 +1,12 @@
 title: $:/config/ShortcutInfo/
 
-lightbox-close: Lightbox: close
-lightbox-previous: Lightbox: previous image
-lightbox-next: Lightbox: next image
-lightbox-first: Lightbox: first image
-lightbox-last: Lightbox: last image
-lightbox-fullscreen: Lightbox: toggle fullscreen
-lightbox-fit: Lightbox: toggle fill screen
-lightbox-zoom-in: Lightbox: zoom in
-lightbox-zoom-out: Lightbox: zoom out
-lightbox-zoom-reset: Lightbox: reset zoom
+lightbox-close: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/close">></$importvariables>
+lightbox-previous: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/previous">></$importvariables>
+lightbox-next: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/next">></$importvariables>
+lightbox-first: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/first">></$importvariables>
+lightbox-last: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/last">></$importvariables>
+lightbox-fullscreen: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/fullscreen">></$importvariables>
+lightbox-fit: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/fit">></$importvariables>
+lightbox-zoom-in: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/zoom-in">></$importvariables>
+lightbox-zoom-out: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/zoom-out">></$importvariables>
+lightbox-zoom-reset: <$importvariables filter="$:/plugins/tiddlywiki/lightbox/lingo"><<lightbox.text "Shortcuts/zoom-reset">></$importvariables>

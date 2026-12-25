@@ -1,6 +1,11 @@
 title: $:/plugins/tiddlywiki/lightbox/builder
 
 \whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/lingo
+
+\procedure lbb.lingo(key)
+<$transclude $tiddler={{{ [<key>addprefix[Builder/]] :map[function[lightbox.lingo-title],<currentTiddler>] }}} $mode="inline"/>
+\end
 
 <!-- The form keeps its values in $:/temp/lightbox-builder, in fields named after the parameters of lightbox-open where there is one -->
 
@@ -69,11 +74,13 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 \procedure lbb.button-start() <$button actions="""
 \procedure lbb.button-end() </$button>
 
+\function lbb.default-label() [function[lightbox.text],[Builder/Output/Label/Default]]
+
 \function lbb.code()
 [<lbb.button-start>]
 [<lbb.actions>]
 [[""">]]
-[{$:/temp/lightbox-builder!!label}!is[blank]else[View photos]]
+[{$:/temp/lightbox-builder!!label}!is[blank]else<lbb.default-label>]
 [<lbb.button-end>]
 +[join<lbb.newline>]
 \end
@@ -86,54 +93,58 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 
 \procedure lbb-checkbox(field,label,default:"yes")
 <label class="tc-lightbox-builder-check">
-<$checkbox tiddler="$:/temp/lightbox-builder" field=<<field>> checked="yes" unchecked="no" default=<<default>>> <<label>></$checkbox>
+<$checkbox tiddler="$:/temp/lightbox-builder" field=<<field>> checked="yes" unchecked="no" default=<<default>>> <$transclude $variable="lbb.lingo" key=<<label>>/></$checkbox>
 </label>
 \end
 
 \procedure lbb-button-choice(value,label)
 <label class="tc-lightbox-builder-check">
-<$checkbox tiddler="$:/temp/lightbox-builder" listField="buttons" checked=<<value>>> <<label>></$checkbox>
+<$checkbox tiddler="$:/temp/lightbox-builder" listField="buttons" checked=<<value>>> <$transclude $variable="lbb.lingo" key=<<label>>/></$checkbox>
 </label>
 \end
 
 <div class="tc-lightbox-builder">
 
-<p class="tc-muted">Choose your images and options, try the lightbox, then copy the button into any tiddler.</p>
+<p class="tc-muted"><<lbb.lingo "Intro">></p>
 
 <div class="tc-lightbox-builder-section">
-<h3>Images</h3>
+<h3><<lbb.lingo "Images/Heading">></h3>
 <label class="tc-lightbox-builder-row">
-<span>Choose by</span>
+<span><<lbb.lingo "Images/Source">></span>
 <$select tiddler="$:/temp/lightbox-builder" field="source" default="filter">
-<option value="filter">Filter</option>
-<option value="list">List of titles or addresses</option>
+<option value="filter"><<lbb.lingo "Images/Source/Filter">></option>
+<option value="list"><<lbb.lingo "Images/Source/List">></option>
 </$select>
 </label>
 <%if [{$:/temp/lightbox-builder!!source}match[list]] %>
 <label class="tc-lightbox-builder-row">
-<span>One per line</span>
-<$edit-text tiddler="$:/temp/lightbox-builder" field="imageList" tag="textarea" class="tc-edit-texteditor" rows="4" placeholder="My photo&#10;https://example.com/photo.jpg" default=""/>
+<span><<lbb.lingo "Images/List/Label">></span>
+<$edit-text tiddler="$:/temp/lightbox-builder" field="imageList" tag="textarea" class="tc-edit-texteditor" rows="4" placeholder=<<lightbox.text "Builder/Images/List/Placeholder">> default=""/>
 </label>
 <%else%>
 <label class="tc-lightbox-builder-row">
-<span>Filter</span>
+<span><<lbb.lingo "Images/Filter">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="filter" tag="input" placeholder="[tag[Photo]]" default=""/>
 </label>
 <div class="tc-lightbox-builder-row">
 <span></span>
-<div><$button class="tc-btn-invisible tc-tiddlylink"><$action-setfield $tiddler="$:/temp/lightbox-builder" filter="[is[image]]"/>Use all images in this wiki</$button></div>
+<div><$button class="tc-btn-invisible tc-tiddlylink"><$action-setfield $tiddler="$:/temp/lightbox-builder" filter="[is[image]]"/><<lbb.lingo "Images/UseAll">></$button></div>
 </div>
 <%endif%>
-<p class="tc-muted"><$count filter="[subfilter<lbb.image-filter>]"/><$text text=" images selected"/></p>
+<p class="tc-muted">
+<$let lbb-count={{{ [subfilter<lbb.image-filter>count[]] }}}>
+<<lbb.lingo "Images/Selected">>
+</$let>
+</p>
 <div class="tc-lightbox-builder-preview">
 <$list filter="[subfilter<lbb.image-filter>limit[8]]">
 <$image source=<<currentTiddler>> tooltip=<<currentTiddler>>/>
 </$list>
 </div>
 <label class="tc-lightbox-builder-row">
-<span>Start at</span>
+<span><<lbb.lingo "Images/Start">></span>
 <$select tiddler="$:/temp/lightbox-builder" field="start" default="">
-<option value="">The first image</option>
+<option value=""><<lbb.lingo "Images/Start/First">></option>
 <$list filter="[subfilter<lbb.image-filter>]">
 <option value=<<currentTiddler>>><$text text=<<currentTiddler>>/></option>
 </$list>
@@ -142,95 +153,95 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 </div>
 
 <div class="tc-lightbox-builder-section">
-<h3>Captions</h3>
+<h3><<lbb.lingo "Captions/Heading">></h3>
 <label class="tc-lightbox-builder-row">
-<span>Captions from</span>
+<span><<lbb.lingo "Captions/Source">></span>
 <$select tiddler="$:/temp/lightbox-builder" field="captionSource" default="none">
-<option value="none">No captions</option>
-<option value="field">A field of each image tiddler</option>
-<option value="list">A list I type</option>
-<option value="filter">A filter (advanced)</option>
+<option value="none"><<lbb.lingo "Captions/Source/None">></option>
+<option value="field"><<lbb.lingo "Captions/Source/Field">></option>
+<option value="list"><<lbb.lingo "Captions/Source/List">></option>
+<option value="filter"><<lbb.lingo "Captions/Source/Filter">></option>
 </$select>
 </label>
 <%if [{$:/temp/lightbox-builder!!captionSource}match[field]] %>
 <label class="tc-lightbox-builder-row">
-<span>Field name</span>
+<span><<lbb.lingo "Captions/Field">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="captionField" tag="input" placeholder="caption" default=""/>
 </label>
 <%elseif [{$:/temp/lightbox-builder!!captionSource}match[list]] %>
 <label class="tc-lightbox-builder-row">
-<span>One per line, in image order</span>
+<span><<lbb.lingo "Captions/List">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="captions" tag="textarea" class="tc-edit-texteditor" rows="4" default=""/>
 </label>
 <%elseif [{$:/temp/lightbox-builder!!captionSource}match[filter]] %>
 <label class="tc-lightbox-builder-row">
-<span>Filter</span>
+<span><<lbb.lingo "Captions/Filter">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="captionFilter" tag="input" placeholder="[<currentTiddler>get[description]]" default=""/>
 </label>
 <%endif%>
 </div>
 
 <div class="tc-lightbox-builder-section">
-<h3>Appearance</h3>
+<h3><<lbb.lingo "Appearance/Heading">></h3>
 <label class="tc-lightbox-builder-row">
-<span>Theme</span>
+<span><<lbb.lingo "Appearance/Theme">></span>
 <$select tiddler="$:/temp/lightbox-builder" field="theme" default="dark">
-<option value="dark">Dark</option>
-<option value="light">Light</option>
+<option value="dark"><<lbb.lingo "Appearance/Theme/Dark">></option>
+<option value="light"><<lbb.lingo "Appearance/Theme/Light">></option>
 </$select>
 </label>
 <label class="tc-lightbox-builder-row">
-<span>Image size</span>
+<span><<lbb.lingo "Appearance/Fit">></span>
 <$select tiddler="$:/temp/lightbox-builder" field="fit" default="contain">
-<option value="contain">Show the whole image</option>
-<option value="cover">Fill the screen, cropping</option>
+<option value="contain"><<lbb.lingo "Appearance/Fit/Contain">></option>
+<option value="cover"><<lbb.lingo "Appearance/Fit/Cover">></option>
 </$select>
 </label>
 <label class="tc-lightbox-builder-row">
-<span>Hide automatically</span>
+<span><<lbb.lingo "Appearance/Autohide">></span>
 <$select tiddler="$:/temp/lightbox-builder" field="autohide" default="no">
-<option value="no">Nothing</option>
-<option value="controls">The controls</option>
-<option value="all">The controls and captions</option>
+<option value="no"><<lbb.lingo "Appearance/Autohide/No">></option>
+<option value="controls"><<lbb.lingo "Appearance/Autohide/Controls">></option>
+<option value="all"><<lbb.lingo "Appearance/Autohide/All">></option>
 </$select>
 </label>
 <div class="tc-lightbox-builder-checks">
-<<lbb-checkbox overlay "Controls and captions over the image" "no">>
-<<lbb-checkbox upscale "Enlarge small images">>
-<<lbb-checkbox counter "Show slide numbers">>
+<<lbb-checkbox overlay "Appearance/Overlay" "no">>
+<<lbb-checkbox upscale "Appearance/Upscale">>
+<<lbb-checkbox counter "Appearance/Counter">>
 </div>
 </div>
 
 <div class="tc-lightbox-builder-section">
-<h3>Toolbar buttons</h3>
-<p class="tc-muted">Shown in the order you tick them, before the close button.</p>
+<h3><<lbb.lingo "Buttons/Heading">></h3>
+<p class="tc-muted"><<lbb.lingo "Buttons/Hint">></p>
 <div class="tc-lightbox-builder-checks">
-<<lbb-button-choice fullscreen "Fullscreen">>
-<<lbb-button-choice fit "Fill screen">>
-<<lbb-button-choice theme "Light or dark">>
-<<lbb-button-choice zoom-in "Zoom in">>
-<<lbb-button-choice zoom-out "Zoom out">>
+<<lbb-button-choice fullscreen "Buttons/Fullscreen">>
+<<lbb-button-choice fit "Buttons/Fit">>
+<<lbb-button-choice theme "Buttons/Theme">>
+<<lbb-button-choice zoom-in "Buttons/ZoomIn">>
+<<lbb-button-choice zoom-out "Buttons/ZoomOut">>
 </div>
 </div>
 
 <div class="tc-lightbox-builder-section">
-<h3>Your button</h3>
+<h3><<lbb.lingo "Output/Heading">></h3>
 <label class="tc-lightbox-builder-row">
-<span>Button text</span>
-<$edit-text tiddler="$:/temp/lightbox-builder" field="label" tag="input" placeholder="View photos" default=""/>
+<span><<lbb.lingo "Output/Label">></span>
+<$edit-text tiddler="$:/temp/lightbox-builder" field="label" tag="input" placeholder=<<lightbox.text "Builder/Output/Label/Default">> default=""/>
 </label>
 <label class="tc-lightbox-builder-row">
-<span>Extra CSS classes</span>
+<span><<lbb.lingo "Output/Class">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="extraClass" tag="input" default=""/>
 </label>
 <%if [<lbb.unquotable>!is[blank]] %>
-<div class="tc-message-box"><p>A value contains both <code>"</code> and <code>'</code>, so the wikitext below will not work. Use only one kind of quote.</p></div>
+<div class="tc-message-box"><p><<lbb.lingo "Output/Unquotable">></p></div>
 <%endif%>
 <$codeblock code=<<lbb.code>>/>
 <div class="tc-lightbox-builder-actions">
-<$button class="tc-btn-big-green" actions=<<lbb.actions>> disabled={{{ [subfilter<lbb.image-filter>count[]match[0]then[yes]else[no]] }}}>Open lightbox</$button>
-<$button class="tc-btn-big-green" message="tm-copy-to-clipboard" param=<<lbb.code>>>{{$:/core/images/copy-clipboard}} Copy wikitext</$button>
-<$button class="tc-btn-invisible tc-tiddlylink"><$action-deletetiddler $tiddler="$:/temp/lightbox-builder"/>Reset the form</$button>
+<$button class="tc-btn-big-green" actions=<<lbb.actions>> disabled={{{ [subfilter<lbb.image-filter>count[]match[0]then[yes]else[no]] }}}><<lbb.lingo "Output/Open">></$button>
+<$button class="tc-btn-big-green" message="tm-copy-to-clipboard" param=<<lbb.code>>>{{$:/core/images/copy-clipboard}} <<lbb.lingo "Output/Copy">></$button>
+<$button class="tc-btn-invisible tc-tiddlylink"><$action-deletetiddler $tiddler="$:/temp/lightbox-builder"/><<lbb.lingo "Output/Reset">></$button>
 </div>
 </div>
 

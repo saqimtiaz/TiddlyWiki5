@@ -1,0 +1,5 @@
+title: $:/plugins/tiddlywiki/lightbox/lingo
+
+\function lightbox.lingo-base() [{$:/language}get[name]addprefix[$:/plugins/tiddlywiki/lightbox/language/]addsuffix[/]]
+\function lightbox.lingo-title(key) [<lightbox.lingo-base>addsuffix<key>has[text]] :else[<key>addprefix[$:/plugins/tiddlywiki/lightbox/language/en-GB/]]
+\function lightbox.text(key) [function[lightbox.lingo-title],<key>get[text]]
