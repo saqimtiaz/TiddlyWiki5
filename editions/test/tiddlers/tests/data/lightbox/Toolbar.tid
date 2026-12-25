@@ -7,10 +7,7 @@ test-plugins: $:/plugins/tiddlywiki/lightbox
 title: $:/info/browser/window/system/main/inner/width
 
 1000
-+
-title: $:/info/browser/fullscreen-enabled
 
-yes
 +
 title: $:/temp/lightbox
 list: a
