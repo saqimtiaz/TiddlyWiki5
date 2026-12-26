@@ -124,13 +124,13 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 
 \procedure lbb-checkbox(field,label,default:"yes")
 <label class="tc-lightbox-builder-check">
-<$checkbox tiddler="$:/temp/lightbox-builder" field=<<field>> checked="yes" unchecked="no" default=<<default>>> <$transclude $variable="lbb.lingo" key=<<label>>/></$checkbox>
+<$checkbox tiddler="$:/temp/lightbox-builder" field=<<field>> checked="yes" unchecked="no" default=<<default>>><span class="tc-tiny-gap"><$transclude $variable="lbb.lingo" key=<<label>>/></span></$checkbox>
 </label>
 \end
 
 \procedure lbb-button-choice(value,label)
 <label class="tc-lightbox-builder-check">
-<$checkbox tiddler="$:/temp/lightbox-builder" listField="buttons" checked=<<value>>> <$transclude $variable="lbb.lingo" key=<<label>>/></$checkbox>
+<$checkbox tiddler="$:/temp/lightbox-builder" listField="buttons" checked=<<value>>><span class="tc-tiny-gap"><$transclude $variable="lbb.lingo" key=<<label>>/></span></$checkbox>
 </label>
 \end
 
@@ -142,8 +142,8 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <div class="tc-lightbox-builder-row" role="radiogroup" aria-label=<<lightbox.text "Builder/Type">>>
 <span><<lbb.lingo "Type">></span>
 <div class="tc-lightbox-builder-choices">
-<$radio tiddler="$:/temp/lightbox-builder" field="output" value="button" default="button" class="tc-lightbox-builder-choice"> <<lbb.lingo "Type/Button">></$radio>
-<$radio tiddler="$:/temp/lightbox-builder" field="output" value="gallery" default="button" class="tc-lightbox-builder-choice"> <<lbb.lingo "Type/Gallery">></$radio>
+<$radio tiddler="$:/temp/lightbox-builder" field="output" value="button" default="button" class="tc-lightbox-builder-choice"><span class="tc-tiny-gap"><<lbb.lingo "Type/Button">></span></$radio>
+<$radio tiddler="$:/temp/lightbox-builder" field="output" value="gallery" default="button" class="tc-lightbox-builder-choice"><span class="tc-tiny-gap"><<lbb.lingo "Type/Gallery">></span></$radio>
 </div>
 </div>
 <%endif%>
