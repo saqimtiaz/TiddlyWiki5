@@ -359,9 +359,10 @@ ListWidget.prototype.handleListChanges = function(changedTiddlers) {
 };
 
 /*
-Match the existing list items to the new list by title, remove the unmatched ones and move the rest into their new order. Returns an object with:
-items: array with the reused widget for each position in the new list, or undefined where a new item is needed
-hasChanged: true if any item was removed or moved
+Match the existing list items to the new list by title, remove the unmatched ones and reorder the rest
+Returns an object with:
+	items: array with the reused widget for each position in the new list, or undefined where a new item is needed
+	hasChanged: true if any item was removed or moved
 */
 ListWidget.prototype.reorderListItems = function() {
 	var self = this,
@@ -372,7 +373,7 @@ ListWidget.prototype.reorderListItems = function() {
 			// With a join, an item that gains or loses the last position must be recreated
 			return !hasJoin || widget.parseTreeNode.isLast === (index === lastIndex);
 		};
-	// Shortcut for the common cases of an unchanged or appended list, where nothing needs to be removed or moved
+	// If unchanged or appended list, where nothing needs to be removed or moved, return early
 	if(this.children.length <= this.list.length && this.children.every(function(widget,index) {
 		return widget.parseTreeNode.itemTitle === self.list[index] && canReuse(widget,index);
 	})) {
@@ -420,9 +421,6 @@ ListWidget.prototype.reorderListItems = function() {
 		}),
 		stationary = findLongestIncreasingSubsequence(positions),
 		canMoveBefore = !!this.parentDomNode.moveBefore;
-	// The departing items are not removed until the new ones have been inserted, so that a replacement
-	// appears before the item it replaces (storyviews animate both at once). Until then each one stays
-	// in this.children, following the stationary item that it follows in the DOM
 	var stationaryItems = new Set(kept.filter(function(item,index) {
 			return stationary.has(index);
 		})),
