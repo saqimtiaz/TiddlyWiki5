@@ -11,6 +11,13 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 
 \function lbb.newline() [charcode[10]]
 
+<!-- A gallery can only be chosen when the photo gallery plugin is installed -->
+\function lbb.is-gallery()
+[[$:/plugins/tiddlywiki/photo-gallery/globals]is[shadow]]
+:filter[{$:/temp/lightbox-builder!!output}match[gallery]]
++[then[yes]] ~[[no]]
+\end
+
 \function lbb.list-images() [{$:/temp/lightbox-builder!!imageList}splitregexp[\n]trim[]!is[blank]] +[format:titlelist[]join[ ]]
 
 <!-- One caption per line. A blank line stands for an image without a caption, and repeated captions are kept -->
@@ -53,15 +60,28 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 \function lbb.captions-attribute() [{$:/temp/lightbox-builder!!captionSource}match[list]] :map[function[lbb.attribute],[captions],<lbb.list-captions>]
 
 \procedure lbb.transclude-start() <$transclude $variable="lightbox-open"
+\procedure lbb.gallery-start() <$transclude $variable="lightbox-gallery"
+\function lbb.start() [<lbb.is-gallery>match[yes]then<lbb.gallery-start>] ~[<lbb.transclude-start>]
+
+<!-- An option whose field in the form is named differently from the parameter -->
+\function lbb.option-as(field,name,default) [[$:/temp/lightbox-builder]get<field>!match<default>] :map[function[lbb.attribute],<name>,<currentTiddler>]
+
+\function lbb.start-attribute() [<lbb.is-gallery>match[no]then[start]] :map[function[lbb.option],<currentTiddler>,[]]
+\function lbb.fit-name() [<lbb.is-gallery>match[yes]then[lightboxFit]] ~[[fit]]
+\function lbb.thumbnail-option(field,name,default) [<lbb.is-gallery>match[yes]then<field>] :map[function[lbb.option-as],<currentTiddler>,<name>,<default>]
 
 \function lbb.actions()
-[<lbb.transclude-start>]
+[<lbb.start>]
 [<lbb.filter-attribute>]
 [<lbb.list-attribute>]
 [<lbb.captions-attribute>]
 [function[lbb.attribute],[captionFilter],<lbb.caption-filter>]
-[function[lbb.option],[start],[]]
-[function[lbb.option],[fit],[contain]]
+[function[lbb.thumbnail-option],[thumbnailFit],[fit],[cover]]
+[function[lbb.thumbnail-option],[size],[size],[140px]]
+[function[lbb.thumbnail-option],[ratio],[ratio],[4/3]]
+[function[lbb.thumbnail-option],[showCaptions],[showCaptions],[yes]]
+[<lbb.start-attribute>]
+[function[lbb.option-as],[fit],<lbb.fit-name>,[contain]]
 [function[lbb.option],[upscale],[yes]]
 [function[lbb.option],[theme],[dark]]
 [function[lbb.option],[counter],[yes]]
@@ -76,7 +96,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 
 \function lbb.default-label() [function[lightbox.text],[Builder/Output/Label/Default]]
 
-\function lbb.code()
+\function lbb.button-code()
 [<lbb.button-start>]
 [<lbb.actions>]
 [[""">]]
@@ -84,6 +104,8 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 [<lbb.button-end>]
 +[join<lbb.newline>]
 \end
+
+\function lbb.code() [<lbb.is-gallery>match[yes]then<lbb.actions>] ~[function[lbb.button-code]]
 
 <!-- Values that cannot be written as an attribute: both kinds of quote, or a triple quote -->
 \function lbb.unquotable()
@@ -106,6 +128,16 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <div class="tc-lightbox-builder">
 
 <p class="tc-muted"><<lbb.lingo "Intro">></p>
+
+<%if [[$:/plugins/tiddlywiki/photo-gallery/globals]is[shadow]] %>
+<label class="tc-lightbox-builder-row">
+<span><<lbb.lingo "Type">></span>
+<$select tiddler="$:/temp/lightbox-builder" field="output" default="button">
+<option value="button"><<lbb.lingo "Type/Button">></option>
+<option value="gallery"><<lbb.lingo "Type/Gallery">></option>
+</$select>
+</label>
+<%endif%>
 
 <div class="tc-lightbox-builder-section">
 <h3><<lbb.lingo "Images/Heading">></h3>
@@ -136,6 +168,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <<lbb.lingo "Images/Selected">>
 </$let>
 </p>
+<%if [<lbb.is-gallery>match[no]] %>
 <div class="tc-lightbox-builder-preview">
 <$list filter="[subfilter<lbb.image-filter>limit[8]]">
 <$image source=<<currentTiddler>> tooltip=<<currentTiddler>>/>
@@ -150,6 +183,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 </$list>
 </$select>
 </label>
+<%endif%>
 </div>
 
 <div class="tc-lightbox-builder-section">
@@ -180,6 +214,30 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 </label>
 <%endif%>
 </div>
+
+<%if [<lbb.is-gallery>match[yes]] %>
+<div class="tc-lightbox-builder-section">
+<h3><<lbb.lingo "Thumbnails/Heading">></h3>
+<label class="tc-lightbox-builder-row">
+<span><<lbb.lingo "Thumbnails/Fit">></span>
+<$select tiddler="$:/temp/lightbox-builder" field="thumbnailFit" default="cover">
+<option value="cover"><<lbb.lingo "Thumbnails/Fit/Cover">></option>
+<option value="contain"><<lbb.lingo "Thumbnails/Fit/Contain">></option>
+</$select>
+</label>
+<label class="tc-lightbox-builder-row">
+<span><<lbb.lingo "Thumbnails/Size">></span>
+<$edit-text tiddler="$:/temp/lightbox-builder" field="size" tag="input" placeholder="140px" default=""/>
+</label>
+<label class="tc-lightbox-builder-row">
+<span><<lbb.lingo "Thumbnails/Ratio">></span>
+<$edit-text tiddler="$:/temp/lightbox-builder" field="ratio" tag="input" placeholder="4/3" default=""/>
+</label>
+<div class="tc-lightbox-builder-checks">
+<<lbb-checkbox showCaptions "Thumbnails/Captions">>
+</div>
+</div>
+<%endif%>
 
 <div class="tc-lightbox-builder-section">
 <h3><<lbb.lingo "Appearance/Heading">></h3>
@@ -225,11 +283,15 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 </div>
 
 <div class="tc-lightbox-builder-section">
+<%if [<lbb.is-gallery>match[yes]] %>
+<h3><<lbb.lingo "Output/Heading/Gallery">></h3>
+<%else%>
 <h3><<lbb.lingo "Output/Heading">></h3>
 <label class="tc-lightbox-builder-row">
 <span><<lbb.lingo "Output/Label">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="label" tag="input" placeholder=<<lightbox.text "Builder/Output/Label/Default">> default=""/>
 </label>
+<%endif%>
 <label class="tc-lightbox-builder-row">
 <span><<lbb.lingo "Output/Class">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="extraClass" tag="input" default=""/>
@@ -237,9 +299,16 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <%if [<lbb.unquotable>!is[blank]] %>
 <div class="tc-message-box"><p><<lbb.lingo "Output/Unquotable">></p></div>
 <%endif%>
+<%if [<lbb.is-gallery>match[yes]] %>
+<$let lbb-preview=<<lbb.actions>>>
+<$transclude $variable="lbb-preview" $mode="block"/>
+</$let>
+<%endif%>
 <$codeblock code=<<lbb.code>>/>
 <div class="tc-lightbox-builder-actions">
+<%if [<lbb.is-gallery>match[no]] %>
 <$button class="tc-btn-big-green" actions=<<lbb.actions>> disabled={{{ [subfilter<lbb.image-filter>count[]match[0]then[yes]else[no]] }}}><<lbb.lingo "Output/Open">></$button>
+<%endif%>
 <$button class="tc-btn-big-green" message="tm-copy-to-clipboard" param=<<lbb.code>>>{{$:/core/images/copy-clipboard}} <<lbb.lingo "Output/Copy">></$button>
 <$button class="tc-btn-invisible tc-tiddlylink"><$action-deletetiddler $tiddler="$:/temp/lightbox-builder"/><<lbb.lingo "Output/Reset">></$button>
 </div>

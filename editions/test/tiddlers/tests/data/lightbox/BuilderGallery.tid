@@ -1,0 +1,29 @@
+title: Lightbox/BuilderGallery
+description: the builder writes a lightbox gallery, renaming the lightbox fit and leaving out the start image
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox $:/plugins/tiddlywiki/photo-gallery
+
+title: $:/temp/lightbox-builder
+output: gallery
+filter: [tag[Photo]]
+start: ignored
+fit: cover
+thumbnailFit: contain
+size: 200px
+showCaptions: no
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/builder
+<$text text=<<lbb.code>>/>
++
+title: ExpectedResult
+
+<p>&lt;$transclude $variable="lightbox-gallery"
+ images={{{ [tag[Photo]] +[format:titlelist[]join[ ]] }}}
+ fit="contain"
+ size="200px"
+ showCaptions="no"
+ lightboxFit="cover"/&gt;</p>

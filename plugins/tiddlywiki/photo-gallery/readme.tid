@@ -13,7 +13,7 @@ Shows a grid of image thumbnails. There are two procedures:
 <<lightbox-gallery images:"[[$:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Forest]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk]]" captionFilter:"[<currentTiddler>get[caption]]" buttons:"fullscreen fit theme zoom-in zoom-out" autohide:"controls">>
 ```
 
-See the ''examples'' tab for more.
+See the ''examples'' tab for more. The builder tab of the Lightbox plugin can also write a `lightbox-gallery` for you.
 
 !! Parameters of both procedures
 
@@ -23,7 +23,7 @@ See the ''examples'' tab for more.
 |`captionFilter` | |Filter run for each image with `currentTiddler` set to the title or URL. The first result is the caption |
 |`showCaptions` |`yes` |Whether to show captions under the thumbnails |
 |`fit` |`cover` |`cover` fills the thumbnail, `contain` shows the whole image |
-|`size` |`180px` |Minimum width of a thumbnail |
+|`size` |`140px` |Minimum width of a thumbnail |
 |`ratio` |`4/3` |Aspect ratio of the thumbnails |
 |`empty` |No images to show. |Text shown when there are no images |
 

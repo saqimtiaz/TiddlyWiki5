@@ -24,4 +24,4 @@ title: Output
 +
 title: ExpectedResult
 
-<p><div class="tc-photo-gallery tc-eventcatcher"><div class="tc-photo-gallery-grid" style="--photo-gallery-fit:cover;--photo-gallery-size:180px;--photo-gallery-ratio:4/3;"></div><p class="tc-photo-gallery-empty">Ingen bilder</p></div></p>
+<p><div class="tc-photo-gallery tc-eventcatcher"><div class="tc-photo-gallery-grid" style="--photo-gallery-fit:cover;--photo-gallery-size:140px;--photo-gallery-ratio:4/3;"></div><p class="tc-photo-gallery-empty">Ingen bilder</p></div></p>

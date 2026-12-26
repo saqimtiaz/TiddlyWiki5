@@ -41,15 +41,26 @@ Builder/Images/Source/List: List of titles or addresses
 Builder/Images/Start: Start at
 Builder/Images/Start/First: The first image
 Builder/Images/UseAll: Use all images in this wiki
-Builder/Intro: Choose your images and options, try the lightbox, then copy the button into any tiddler.
+Builder/Intro: Choose your images and options, try the lightbox, then copy the wikitext into any tiddler.
 Builder/Output/Class: Extra CSS classes
 Builder/Output/Copy: Copy wikitext
 Builder/Output/Heading: Your button
+Builder/Output/Heading/Gallery: Your gallery
 Builder/Output/Label: Button text
 Builder/Output/Label/Default: View photos
 Builder/Output/Open: Open lightbox
 Builder/Output/Reset: Reset the form
 Builder/Output/Unquotable: A value contains both `"` and `'`, so the wikitext below will not work. Use only one kind of quote.
+Builder/Thumbnails/Captions: Show captions
+Builder/Thumbnails/Fit: Image in thumbnail
+Builder/Thumbnails/Fit/Contain: Show the whole image
+Builder/Thumbnails/Fit/Cover: Fill the thumbnail, cropping
+Builder/Thumbnails/Heading: Thumbnails
+Builder/Thumbnails/Ratio: Aspect ratio
+Builder/Thumbnails/Size: Minimum width
+Builder/Type: Create
+Builder/Type/Button: A button that opens the lightbox
+Builder/Type/Gallery: A thumbnail gallery
 Buttons/Close: Close
 Buttons/Fit: Fill screen
 Buttons/Fullscreen: Toggle fullscreen

@@ -3,7 +3,7 @@ tags: $:/tags/Stylesheet
 
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline
 
-.tc-photo-gallery-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(var(--photo-gallery-size, 180px), 100%), 1fr)); }
+.tc-photo-gallery-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(var(--photo-gallery-size, 140px), 100%), 1fr)); }
 .tc-photo-gallery-item { display: flex; flex-direction: column; min-width: 0; }
 .tc-photo-gallery-grid button.tc-photo-gallery-tile { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tc-photo-gallery-frame { display: block; position: relative; width: 100%; aspect-ratio: var(--photo-gallery-ratio, 4/3); overflow: hidden; border-radius: 10px; background: rgba(127,127,127,.14); }
