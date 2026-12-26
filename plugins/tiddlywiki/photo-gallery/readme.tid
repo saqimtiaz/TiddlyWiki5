@@ -1,0 +1,48 @@
+title: $:/plugins/tiddlywiki/photo-gallery/readme
+
+! Photo Gallery
+
+Shows a grid of image thumbnails. There are two procedures:
+
+* `photo-gallery`: clicking a thumbnail opens the image tiddler, or the URL in a new window, or runs your own actions
+* `lightbox-gallery`: clicking a thumbnail opens all the images in the [[Lightbox|$:/plugins/tiddlywiki/lightbox]] plugin, starting at that one. It needs that plugin to be installed
+
+```
+<<<<photo-gallery images:"[[$:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Forest]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk]]" captionFilter:"[<currentTiddler>get[caption]]">>>>
+
+<<lightbox-gallery images:"[[$:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Forest]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk]]" captionFilter:"[<currentTiddler>get[caption]]" buttons:"fullscreen fit theme zoom-in zoom-out" autohide:"controls">>
+```
+
+See the ''examples'' tab for more.
+
+!! Parameters of both procedures
+
+|!Parameter |!Default |!Description |
+|`images` | |Title list of image tiddlers or image URLs |
+|`captions` | |Title list of captions, in the same order as the images. Use `[[ ]]` for an image without a caption. Ignored if `captionFilter` is given |
+|`captionFilter` | |Filter run for each image with `currentTiddler` set to the title or URL. The first result is the caption |
+|`showCaptions` |`yes` |Whether to show captions under the thumbnails |
+|`fit` |`cover` |`cover` fills the thumbnail, `contain` shows the whole image |
+|`size` |`180px` |Minimum width of a thumbnail |
+|`ratio` |`4/3` |Aspect ratio of the thumbnails |
+|`empty` |No images to show. |Text shown when there are no images |
+
+Captions are rendered as wikitext, and an image has no caption unless `captions` or `captionFilter` supplies one. To use the `caption` field:
+
+```
+<<photo-gallery images:"[[First image]] [[Second image]]" captionFilter:"[<currentTiddler>get[caption]]">>
+```
+
+In `captionFilter`, refer to `<currentTiddler>` explicitly. For `lightbox-gallery` any other variables it uses must be global, as it also runs inside the lightbox.
+
+!! `photo-gallery` only
+
+`actions`: action string to run on click, in place of opening the image. It can use the variables `photo-gallery-image`, `photo-gallery-caption` and `photo-gallery-number`.
+
+!! `lightbox-gallery` only
+
+`class`, `upscale`, `theme`, `counter`, `buttons` and `autohide` are passed to `lightbox-open`. The lightbox's `fit` parameter is called `lightboxFit` here, because `fit` applies to the thumbnails.
+
+!! Translation
+
+To translate the plugin, add tiddlers under `$:/plugins/tiddlywiki/photo-gallery/language/<name>/`, where `<name>` is the name of the language plugin, using the same titles as under `$:/plugins/tiddlywiki/photo-gallery/language/en-GB/`.

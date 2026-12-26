@@ -1,0 +1,11 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/2-custom-actions
+tags: $:/tags/PhotoGalleryExample
+caption: Images chosen by a filter, shown whole, with a custom action
+
+\procedure pick-photo()
+<$action-setfield $tiddler="$:/temp/photo-gallery-example" text=<<photo-gallery-caption>>/>
+\end
+
+<$transclude $variable="photo-gallery" images={{{ [all[shadows+tiddlers]tag[$:/tags/PhotoGalleryExampleImage]sort[title]format:titlelist[]join[ ]] }}} captions="[[First shot]] [[Second shot]]" fit="contain" size="140px" ratio="1" actions=<<pick-photo>>/>
+
+Picked: <$text text={{{ [[$:/temp/photo-gallery-example]get[text]else[nothing yet]] }}}/>

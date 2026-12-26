@@ -1,0 +1,5 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/3-derived-captions
+tags: $:/tags/PhotoGalleryExample
+caption: Captions computed by a filter
+
+<<photo-gallery images:"[[$:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Forest]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk]]" captionFilter:"[<currentTiddler>get[caption]addprefix[Photo: ]]">>

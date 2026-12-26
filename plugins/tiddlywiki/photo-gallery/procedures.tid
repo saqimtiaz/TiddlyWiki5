@@ -1,0 +1,43 @@
+title: $:/plugins/tiddlywiki/photo-gallery/procedures
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/photo-gallery/lingo
+
+\procedure photo-gallery-click()
+<$let
+	photo-gallery-image=<<dom-data-photo-gallery-image>>
+	photo-gallery-caption=<<dom-data-photo-gallery-caption>>
+	photo-gallery-number=<<dom-data-photo-gallery-number>>
+>
+<%if [<actions>trim[]!is[blank]] %>
+<<actions>>
+<%elseif [<photo-gallery-image>is[tiddler]] [<photo-gallery-image>is[shadow]] %>
+<$action-navigate $to=<<photo-gallery-image>>/>
+<%else%>
+<$action-sendmessage $message="tm-open-external-window" $param=<<photo-gallery-image>>/>
+<%endif%>
+</$let>
+\end
+
+\function photo-gallery.file-name() [<photo-gallery-image>!prefix[data:]split[?]first[]split[#]first[]split[/]last[]decodeuricomponent[]]
+
+<!-- Captions are handled as in the lightbox: captionFilter takes precedence over the captions list, which is matched to the images by position -->
+\function photo-gallery.caption()
+[<captionFilter>is[blank]] :then[<captions>enlist-input:raw[]nth<photo-gallery-number>]
+:else[subfilter<captionFilter>]
+\end
+
+<!-- Names a thumbnail for screen readers when it has no caption -->
+\function photo-gallery.label()
+[<photo-gallery-caption>trim[]!is[blank]]
+:else[<photo-gallery-image>is[tiddler]]
+:else[<photo-gallery-image>is[shadow]]
+:else[function[photo-gallery.file-name]]
+\end
+
+\procedure photo-gallery-open-lightbox()
+<$transclude $variable="lightbox-open"
+	images=<<images>> captions=<<captions>> captionFilter=<<captionFilter>> start=<<photo-gallery-image>>
+	class=<<class>> upscale=<<upscale>> fit=<<lightboxFit>> theme=<<theme>>
+	counter=<<counter>> buttons=<<buttons>> autohide=<<autohide>>/>
+\end

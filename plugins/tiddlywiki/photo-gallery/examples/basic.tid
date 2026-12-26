@@ -1,0 +1,5 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/1-basic
+tags: $:/tags/PhotoGalleryExample
+caption: A list of images; clicking one opens it
+
+<<photo-gallery images:"[[$:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Forest]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk]]" captionFilter:"[<currentTiddler>get[caption]]">>

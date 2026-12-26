@@ -1,0 +1,27 @@
+title: PhotoGallery/Empty
+description: a gallery without images shows a translatable message
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/photo-gallery
+
+title: $:/language
+
+$:/languages/xx-XX
++
+title: $:/languages/xx-XX
+name: xx-XX
+
++
+title: $:/plugins/tiddlywiki/photo-gallery/language/xx-XX/Empty
+
+Ingen bilder
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/photo-gallery/globals
+<<photo-gallery>>
++
+title: ExpectedResult
+
+<p><div class="tc-photo-gallery tc-eventcatcher"><div class="tc-photo-gallery-grid" style="--photo-gallery-fit:cover;--photo-gallery-size:180px;--photo-gallery-ratio:4/3;"></div><p class="tc-photo-gallery-empty">Ingen bilder</p></div></p>

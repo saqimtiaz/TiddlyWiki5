@@ -1,0 +1,13 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/4-lightbox
+tags: $:/tags/PhotoGalleryExample
+caption: Open the images in the lightbox
+
+<%if [all[shadows+tiddlers]title[$:/plugins/tiddlywiki/lightbox/globals]] %>
+
+<<lightbox-gallery images:"[[$:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Forest]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk]]" captionFilter:"[<currentTiddler>get[caption]]" buttons:"fullscreen fit theme zoom-in zoom-out" autohide:"controls">>
+
+<%else%>
+
+Install the ''Lightbox'' plugin to try this example.
+
+<%endif%>

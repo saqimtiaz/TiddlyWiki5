@@ -1,0 +1,11 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples
+
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/PhotoGalleryExample]sort[title]]">
+
+!! <$text text={{!!caption}}/>
+
+<$codeblock code={{!!text}}/>
+
+<$transclude $mode="block"/>
+
+</$list>

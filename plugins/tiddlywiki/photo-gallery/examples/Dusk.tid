@@ -1,0 +1,6 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk
+tags: $:/tags/PhotoGalleryExampleImage
+type: image/svg+xml
+caption: Dusk
+
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500"><rect width="1200" height="500" fill="#4b3f72"/><circle cx="840.0" cy="150.0" r="60.0" fill="#ff8a5c"/><path d="M0 375.0L420.0 225.0L720.0 350.0L960.0 275.0L1200 360.0V500H0Z" fill="#1d1a33"/></svg>

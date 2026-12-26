@@ -1,0 +1,35 @@
+title: $:/plugins/tiddlywiki/photo-gallery/globals
+tags: $:/tags/Global
+
+\whitespace trim
+
+\procedure photo-gallery(images, captions, actions, fit:"cover", size:"180px", ratio:"4/3", showCaptions:"yes", empty, captionFilter)
+\import $:/plugins/tiddlywiki/photo-gallery/procedures
+<$let
+	photo-gallery-fit={{{ [<fit>match[contain]then[contain]else[cover]] }}}
+	photo-gallery-style=`--photo-gallery-fit:$(photo-gallery-fit)$;--photo-gallery-size:$(size)$;--photo-gallery-ratio:$(ratio)$`
+>
+<$eventcatcher tag="div" class="tc-photo-gallery" selector=".tc-photo-gallery-tile" $click=<<photo-gallery-click>>>
+<div class="tc-photo-gallery-grid" style=<<photo-gallery-style>>>
+<$list filter="[enlist<images>]" variable="photo-gallery-image" counter="photo-gallery-number">
+<$let currentTiddler=<<photo-gallery-image>> photo-gallery-caption={{{ [<photo-gallery.caption>] }}}>
+<div class="tc-photo-gallery-item">
+<button type="button" class="tc-photo-gallery-tile" data-photo-gallery-image=<<photo-gallery-image>> data-photo-gallery-caption=<<photo-gallery-caption>> data-photo-gallery-number=<<photo-gallery-number>> aria-label=<<photo-gallery.label>> title=<<photo-gallery-caption>>>
+<span class="tc-photo-gallery-frame"><$image source=<<photo-gallery-image>> alt=<<photo-gallery-caption>> loading="lazy"/></span>
+</button>
+<%if [<showCaptions>match[yes]] :filter[<photo-gallery-caption>trim[]!is[blank]] %>
+<div class="tc-photo-gallery-caption"><$transclude $variable="photo-gallery-caption" $mode="block"/></div>
+<%endif%>
+</div>
+</$let>
+</$list>
+</div>
+<$list filter="[enlist<images>count[]match[0]]" variable="ignore"><p class="tc-photo-gallery-empty"><$text text={{{ [<empty>!is[blank]] :else[function[photo-gallery.text],[Empty]] }}}/></p></$list>
+</$eventcatcher>
+</$let>
+\end
+
+\procedure lightbox-gallery(images, captions, captionFilter, fit:"cover", size:"180px", ratio:"4/3", showCaptions:"yes", empty, class, upscale:"yes", lightboxFit:"contain", theme:"dark", counter:"yes", buttons, autohide:"no")
+\import $:/plugins/tiddlywiki/photo-gallery/procedures
+<$transclude $variable="photo-gallery" images=<<images>> captions=<<captions>> captionFilter=<<captionFilter>> actions=<<photo-gallery-open-lightbox>> fit=<<fit>> size=<<size>> ratio=<<ratio>> showCaptions=<<showCaptions>> empty=<<empty>>/>
+\end

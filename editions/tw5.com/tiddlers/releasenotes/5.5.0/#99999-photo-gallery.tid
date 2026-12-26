@@ -1,0 +1,10 @@
+title: $:/changenotes/5.5.0/#99999-photo-gallery
+tags: $:/tags/ChangeNote
+release: 5.5.0
+change-type: feature
+change-category: plugin
+description: New photo gallery plugin with optional lightbox integration
+github-links: https://github.com/TiddlyWiki/TiddlyWiki5/pull/99999
+github-contributors: saqimtiaz
+
+The new `tiddlywiki/photo-gallery` plugin shows images as a grid of thumbnails, with captions from a list or a filter, as in the lightbox. The `photo-gallery` procedure opens the clicked image or runs custom actions, and `lightbox-gallery` opens the images in the lightbox plugin.

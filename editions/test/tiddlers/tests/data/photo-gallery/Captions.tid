@@ -1,0 +1,31 @@
+title: PhotoGallery/Captions
+description: captions come from the filter, or else the list, with no other fallback
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/photo-gallery
+
+title: One
+caption: Field one
+
++
+title: Two
+caption: Field two
+
++
+title: Three
+
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/photo-gallery/procedures
+\procedure captions-of(captions, captionFilter)
+<$list filter="One Two Three https://example.com/a%20b.jpg?x=1" variable="photo-gallery-image" counter="photo-gallery-number">
+<$let currentTiddler=<<photo-gallery-image>> photo-gallery-caption={{{ [<photo-gallery.caption>] }}}><$text text=<<photo-gallery-caption>>/>=<$text text=<<photo-gallery.label>>/>;</$let>
+</$list>
+\end
+<<captions-of captions:"[[List caption]]">>|<<captions-of captions:"[[List caption]]" captionFilter:"[<currentTiddler>get[caption]addprefix[Photo: ]]">>
++
+title: ExpectedResult
+
+<p>List caption=List caption;=Two;=Three;=a b.jpg;|Photo: Field one=Photo: Field one;Photo: Field two=Photo: Field two;=Three;=a b.jpg;</p>

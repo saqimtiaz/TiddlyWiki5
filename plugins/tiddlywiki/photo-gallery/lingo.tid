@@ -1,0 +1,5 @@
+title: $:/plugins/tiddlywiki/photo-gallery/lingo
+
+\function photo-gallery.lingo-base() [{$:/language}get[name]addprefix[$:/plugins/tiddlywiki/photo-gallery/language/]addsuffix[/]]
+\function photo-gallery.lingo-title(key) [<photo-gallery.lingo-base>addsuffix<key>has[text]] :else[<key>addprefix[$:/plugins/tiddlywiki/photo-gallery/language/en-GB/]]
+\function photo-gallery.text(key) [function[photo-gallery.lingo-title],<key>get[text]]

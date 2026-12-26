@@ -1,0 +1,6 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/images/Forest
+tags: $:/tags/PhotoGalleryExampleImage
+type: image/svg+xml
+caption: Forest ridge
+
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800"><rect width="600" height="800" fill="#d8e8d0"/><circle cx="420.0" cy="240.0" r="72.0" fill="#f2b84b"/><path d="M0 600.0L210.0 360.0L360.0 560.0L480.0 440.00000000000006L600 576.0V800H0Z" fill="#2f5d3a"/></svg>

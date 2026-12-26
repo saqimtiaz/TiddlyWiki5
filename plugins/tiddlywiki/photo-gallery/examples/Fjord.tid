@@ -1,0 +1,6 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord
+tags: $:/tags/PhotoGalleryExampleImage
+type: image/svg+xml
+caption: Morning on the fjord
+
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#9cc9e8"/><circle cx="560.0" cy="180.0" r="72.0" fill="#fff4c2"/><path d="M0 450.0L280.0 270.0L480.0 420.0L640.0 330.0L800 432.0V600H0Z" fill="#24506b"/></svg>

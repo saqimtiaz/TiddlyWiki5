@@ -9,7 +9,8 @@
 		"tiddlywiki/bibtex",
 		"tiddlywiki/markdown",
 		"tiddlywiki/freelinks",
-		"tiddlywiki/lightbox"
+		"tiddlywiki/lightbox",
+		"tiddlywiki/photo-gallery"
 	],
 	"themes": [
 		"tiddlywiki/vanilla",

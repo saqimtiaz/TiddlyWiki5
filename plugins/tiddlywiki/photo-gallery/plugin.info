@@ -1,0 +1,7 @@
+{
+	"title": "$:/plugins/tiddlywiki/photo-gallery",
+	"name": "Photo Gallery",
+	"description": "Grid of image thumbnails, with optional lightbox integration",
+	"list": "readme examples",
+	"stability": "STABILITY_1_EXPERIMENTAL"
+}
