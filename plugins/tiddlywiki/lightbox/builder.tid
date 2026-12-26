@@ -49,6 +49,8 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 +[join[ ]]
 \end
 
+\function lbb.class-name() [<lbb.is-gallery>match[yes]then[lightboxClass]] ~[[class]]
+
 \function lbb.quoted(value) [<value>!search:title:literal["]addprefix["]addsuffix["]] :else[<value>addprefix[']addsuffix[']]
 
 \function lbb.attribute(name,value) [<value>!is[blank]] :map[function[lbb.quoted],<currentTiddler>addprefix[=]addprefix<name>addprefix[ ]]
@@ -86,6 +88,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 [function[lbb.thumbnail-option],[size],[size],[140px]]
 [function[lbb.thumbnail-option],[ratio],[ratio],[4/3]]
 [function[lbb.thumbnail-option],[showCaptions],[showCaptions],[yes]]
+[function[lbb.thumbnail-option],[galleryClass],[class],[]]
 [<lbb.start-attribute>]
 [function[lbb.option-as],[fit],<lbb.fit-name>,[contain]]
 [function[lbb.option],[upscale],[yes]]
@@ -93,7 +96,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 [function[lbb.option],[counter],[yes]]
 [function[lbb.option],[buttons],[]]
 [function[lbb.option],[autohide],[no]]
-[function[lbb.attribute],[class],<lbb.class>]
+[function[lbb.attribute],<lbb.class-name>,<lbb.class>]
 +[!is[blank]join<lbb.newline>addsuffix[/>]]
 \end
 
@@ -115,7 +118,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 
 <!-- Values that cannot be written as an attribute: both kinds of quote, or a triple quote -->
 \function lbb.unquotable()
-[<lbb.list-images>] [<lbb.list-captions>] [<lbb.caption-filter>] [<lbb.class>]
+[<lbb.list-images>] [<lbb.list-captions>] [<lbb.caption-filter>] [<lbb.class>] [{$:/temp/lightbox-builder!!galleryClass}]
 :filter[search:title:literal["]search:title:literal[']]
 \end
 
@@ -136,13 +139,13 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <p class="tc-muted"><<lbb.lingo "Intro">></p>
 
 <%if [[$:/plugins/tiddlywiki/photo-gallery/globals]is[shadow]] %>
-<label class="tc-lightbox-builder-row">
+<div class="tc-lightbox-builder-row" role="radiogroup" aria-label=<<lightbox.text "Builder/Type">>>
 <span><<lbb.lingo "Type">></span>
-<$select tiddler="$:/temp/lightbox-builder" field="output" default="button">
-<option value="button"><<lbb.lingo "Type/Button">></option>
-<option value="gallery"><<lbb.lingo "Type/Gallery">></option>
-</$select>
-</label>
+<div class="tc-lightbox-builder-choices">
+<$radio tiddler="$:/temp/lightbox-builder" field="output" value="button" default="button" class="tc-lightbox-builder-choice"> <<lbb.lingo "Type/Button">></$radio>
+<$radio tiddler="$:/temp/lightbox-builder" field="output" value="gallery" default="button" class="tc-lightbox-builder-choice"> <<lbb.lingo "Type/Gallery">></$radio>
+</div>
+</div>
 <%endif%>
 
 <div class="tc-lightbox-builder-section">
@@ -298,8 +301,18 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <$edit-text tiddler="$:/temp/lightbox-builder" field="label" tag="input" placeholder=<<lightbox.text "Builder/Output/Label/Default">> default=""/>
 </label>
 <%endif%>
+<%if [<lbb.is-gallery>match[yes]] %>
 <label class="tc-lightbox-builder-row">
+<span><<lbb.lingo "Output/GalleryClass">></span>
+<$edit-text tiddler="$:/temp/lightbox-builder" field="galleryClass" tag="input" placeholder="tc-photo-gallery-columns-3" default=""/>
+</label>
+<%endif%>
+<label class="tc-lightbox-builder-row">
+<%if [<lbb.is-gallery>match[yes]] %>
+<span><<lbb.lingo "Output/LightboxClass">></span>
+<%else%>
 <span><<lbb.lingo "Output/Class">></span>
+<%endif%>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="extraClass" tag="input" default=""/>
 </label>
 <%if [<lbb.unquotable>!is[blank]] %>

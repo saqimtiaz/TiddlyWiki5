@@ -26,6 +26,7 @@ See the ''examples'' tab for more. The builder tab of the Lightbox plugin can al
 |`size` |`140px` |Minimum width of a thumbnail |
 |`ratio` |`4/3` |Aspect ratio of the thumbnails |
 |`empty` |No images to show. |Text shown when there are no images |
+|`class` | |Extra CSS classes for the gallery |
 
 Captions are rendered as wikitext, and an image has no caption unless `captions` or `captionFilter` supplies one. To use the `caption` field:
 
@@ -35,13 +36,21 @@ Captions are rendered as wikitext, and an image has no caption unless `captions`
 
 In `captionFilter`, refer to `<currentTiddler>` explicitly. For `lightbox-gallery` any other variables it uses must be global, as it also runs inside the lightbox.
 
+!! Maximum number of columns
+
+Add one of the classes `tc-photo-gallery-columns-1` to `tc-photo-gallery-columns-6` to limit the number of columns. The thumbnails then stretch to fill the width, also when there are fewer images than columns. A narrow gallery uses fewer columns, so that thumbnails stay at least `size` wide.
+
+```
+<<photo-gallery images:"[[First image]] [[Second image]]" class:"tc-photo-gallery-columns-3">>
+```
+
 !! `photo-gallery` only
 
 `actions`: action string to run on click, in place of opening the image. It can use the variables `photo-gallery-image`, `photo-gallery-caption` and `photo-gallery-number`.
 
 !! `lightbox-gallery` only
 
-`class`, `upscale`, `theme`, `counter`, `buttons` and `autohide` are passed to `lightbox-open`. The lightbox's `fit` parameter is called `lightboxFit` here, because `fit` applies to the thumbnails.
+`upscale`, `theme`, `counter`, `buttons` and `autohide` are passed to `lightbox-open`, and `lightboxClass` is passed as its `class`. The lightbox's `fit` parameter is called `lightboxFit` here, because `fit` applies to the thumbnails.
 
 !! Translation
 

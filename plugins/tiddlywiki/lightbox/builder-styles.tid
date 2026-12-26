@@ -1,6 +1,7 @@
 title: $:/plugins/tiddlywiki/lightbox/builder-styles
 tags: $:/tags/Stylesheet
-type: text/css
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline
 
 .tc-lightbox-builder-section {
 	margin-bottom: 1em;
@@ -45,4 +46,25 @@ type: text/css
 	height: 4em;
 	object-fit: cover;
 	border-radius: 4px;
+}
+
+.tc-lightbox-builder {
+	max-width: 48em;
+}
+
+.tc-lightbox-builder-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5em;
+}
+
+.tc-lightbox-builder-choices .tc-lightbox-builder-choice {
+	padding: 0.6em 0.8em;
+	border: 2px solid rgba(128,128,128,0.3);
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.tc-lightbox-builder-choices .tc-lightbox-builder-choice:has(input:checked) {
+	border-color: <<colour primary>>;
 }

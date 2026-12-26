@@ -4,6 +4,14 @@ tags: $:/tags/Stylesheet
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline
 
 .tc-photo-gallery-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(var(--photo-gallery-size, 140px), 100%), 1fr)); }
+/* At most this many columns, each as wide as the space allows. A narrow gallery still uses fewer, keeping thumbnails at least the minimum size */
+.tc-photo-gallery-columns-1 { --photo-gallery-columns: 1; }
+.tc-photo-gallery-columns-2 { --photo-gallery-columns: 2; }
+.tc-photo-gallery-columns-3 { --photo-gallery-columns: 3; }
+.tc-photo-gallery-columns-4 { --photo-gallery-columns: 4; }
+.tc-photo-gallery-columns-5 { --photo-gallery-columns: 5; }
+.tc-photo-gallery-columns-6 { --photo-gallery-columns: 6; }
+.tc-photo-gallery[class*="tc-photo-gallery-columns-"] .tc-photo-gallery-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--photo-gallery-size, 140px), (100% - (var(--photo-gallery-columns) - 1) * 16px) / var(--photo-gallery-columns))), 1fr)); }
 .tc-photo-gallery-item { display: flex; flex-direction: column; min-width: 0; }
 .tc-photo-gallery-grid button.tc-photo-gallery-tile { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tc-photo-gallery-frame { display: block; position: relative; width: 100%; aspect-ratio: var(--photo-gallery-ratio, 4/3); overflow: hidden; border-radius: 10px; background: rgba(127,127,127,.14); }

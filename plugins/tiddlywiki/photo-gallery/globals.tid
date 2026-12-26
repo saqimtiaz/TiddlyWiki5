@@ -3,13 +3,13 @@ tags: $:/tags/Global
 
 \whitespace trim
 
-\procedure photo-gallery(images, captions, actions, fit:"cover", size:"140px", ratio:"4/3", showCaptions:"yes", empty, captionFilter)
+\procedure photo-gallery(images, captions, actions, fit:"cover", size:"140px", ratio:"4/3", showCaptions:"yes", empty, captionFilter, class)
 \import $:/plugins/tiddlywiki/photo-gallery/procedures
 <$let
 	photo-gallery-fit={{{ [<fit>match[contain]then[contain]else[cover]] }}}
 	photo-gallery-style=`--photo-gallery-fit:$(photo-gallery-fit)$;--photo-gallery-size:$(size)$;--photo-gallery-ratio:$(ratio)$`
 >
-<$eventcatcher tag="div" class="tc-photo-gallery" selector=".tc-photo-gallery-tile" $click=<<photo-gallery-click>>>
+<$eventcatcher tag="div" class={{{ [[tc-photo-gallery]] [<class>] +[join[ ]] }}} selector=".tc-photo-gallery-tile" $click=<<photo-gallery-click>>>
 <div class="tc-photo-gallery-grid" style=<<photo-gallery-style>>>
 <$list filter="[enlist:raw<images>]" variable="photo-gallery-image" counter="photo-gallery-number">
 <$let currentTiddler=<<photo-gallery-image>> photo-gallery-caption={{{ [<photo-gallery.caption>] }}}>
@@ -29,7 +29,7 @@ tags: $:/tags/Global
 </$let>
 \end
 
-\procedure lightbox-gallery(images, captions, captionFilter, fit:"cover", size:"140px", ratio:"4/3", showCaptions:"yes", empty, class, upscale:"yes", lightboxFit:"contain", theme:"dark", counter:"yes", buttons, autohide:"no")
+\procedure lightbox-gallery(images, captions, captionFilter, fit:"cover", size:"140px", ratio:"4/3", showCaptions:"yes", empty, class, lightboxClass, upscale:"yes", lightboxFit:"contain", theme:"dark", counter:"yes", buttons, autohide:"no")
 \import $:/plugins/tiddlywiki/photo-gallery/procedures
-<$transclude $variable="photo-gallery" images=<<images>> captions=<<captions>> captionFilter=<<captionFilter>> actions=<<photo-gallery-open-lightbox>> fit=<<fit>> size=<<size>> ratio=<<ratio>> showCaptions=<<showCaptions>> empty=<<empty>>/>
+<$transclude $variable="photo-gallery" images=<<images>> captions=<<captions>> captionFilter=<<captionFilter>> actions=<<photo-gallery-open-lightbox>> fit=<<fit>> size=<<size>> ratio=<<ratio>> showCaptions=<<showCaptions>> empty=<<empty>> class=<<class>>/>
 \end

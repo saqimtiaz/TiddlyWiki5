@@ -38,6 +38,6 @@ title: $:/plugins/tiddlywiki/photo-gallery/procedures
 \procedure photo-gallery-open-lightbox()
 <$transclude $variable="lightbox-open"
 	images=<<images>> captions=<<captions>> captionFilter=<<captionFilter>> startIndex=<<photo-gallery-number>>
-	class=<<class>> upscale=<<upscale>> fit=<<lightboxFit>> theme=<<theme>>
+	class=<<lightboxClass>> upscale=<<upscale>> fit=<<lightboxFit>> theme=<<theme>>
 	counter=<<counter>> buttons=<<buttons>> autohide=<<autohide>>/>
 \end

@@ -12,6 +12,8 @@ fit: cover
 thumbnailFit: contain
 size: 200px
 showCaptions: no
+galleryClass: tc-photo-gallery-columns-3
+overlay: yes
 +
 title: Output
 
@@ -26,4 +28,6 @@ title: ExpectedResult
  fit="contain"
  size="200px"
  showCaptions="no"
- lightboxFit="cover"/&gt;</p>
+ class="tc-photo-gallery-columns-3"
+ lightboxFit="cover"
+ lightboxClass="tc-lightbox-overlay"/&gt;</p>

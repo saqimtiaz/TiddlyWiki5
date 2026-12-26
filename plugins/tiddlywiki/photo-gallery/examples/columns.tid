@@ -1,0 +1,5 @@
+title: $:/plugins/tiddlywiki/photo-gallery/examples/5-columns
+tags: $:/tags/PhotoGalleryExample
+caption: At most two columns
+
+<<photo-gallery images:"[[$:/plugins/tiddlywiki/photo-gallery/examples/images/Fjord]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Forest]] [[$:/plugins/tiddlywiki/photo-gallery/examples/images/Dusk]]" class:"tc-photo-gallery-columns-2">>
