@@ -12,15 +12,15 @@ title: Actions
 
 \import [all[shadows+tiddlers]tag[$:/tags/Global]]
 \import $:/plugins/tiddlywiki/photo-gallery/procedures
-<$let images="One Two" photo-gallery-image="Two" captions="ignored" captionFilter="[<currentTiddler>get[caption]]" lightboxFit="cover" theme="light">
+<$let images="One Two" photo-gallery-image="Two" photo-gallery-number="2" captions="ignored" captionFilter="[<currentTiddler>get[caption]]" lightboxFit="cover" theme="light">
 <<photo-gallery-open-lightbox>>
 </$let>
 +
 title: Output
 
 \whitespace trim
-<$text text={{{ [[$:/temp/lightbox]get[list]] }}}/>;<$text text={{{ [[$:/temp/lightbox]get[start]] }}}/>;<$text text={{{ [[$:/temp/lightbox]get[fit]] }}}/>;<$text text={{{ [[$:/temp/lightbox]get[theme]] }}}/>;<$list filter="One Two"><$text text={{{ [subfilter{$:/temp/lightbox!!caption-filter}] }}}/>;</$list>
+<$text text={{{ [[$:/temp/lightbox]get[images]] }}}/>;<$text text={{{ [[$:/temp/lightbox]get[start-index]] }}}/>;<$text text={{{ [[$:/temp/lightbox]get[fit]] }}}/>;<$text text={{{ [[$:/temp/lightbox]get[theme]] }}}/>;<$list filter="One Two"><$text text={{{ [subfilter{$:/temp/lightbox!!caption-filter}] }}}/>;</$list>
 +
 title: ExpectedResult
 
-<p>One Two;Two;cover;light;Field caption;;</p>
+<p>One Two;2;cover;light;Field caption;;</p>

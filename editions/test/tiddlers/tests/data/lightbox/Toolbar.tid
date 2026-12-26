@@ -10,7 +10,7 @@ title: $:/info/browser/window/system/main/inner/width
 
 +
 title: $:/temp/lightbox
-list: a
+images: a
 buttons: theme bogus fullscreen fit
 theme: light
 fit: cover

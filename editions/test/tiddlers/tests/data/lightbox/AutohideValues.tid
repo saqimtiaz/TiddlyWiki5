@@ -5,7 +5,7 @@ tags: [[$:/tags/wiki-test-spec]]
 test-plugins: $:/plugins/tiddlywiki/lightbox
 
 title: $:/temp/lightbox
-list: a
+images: a
 autohide: all
 +
 title: Output

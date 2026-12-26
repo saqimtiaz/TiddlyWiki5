@@ -1,0 +1,24 @@
+title: Lightbox/Repeated
+description: a repeated image keeps both copies, and startIndex picks one
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: Actions
+
+\import [all[shadows+tiddlers]tag[$:/tags/Global]]
+<<lightbox-open images:"a b a" startIndex:"3">>
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$text text={{{ [<lightbox.total>] }}}/>;<$text text={{{ [<lightbox.current>] }}}/>
++
+title: ExpectedResult
+
+<p>3;3</p>

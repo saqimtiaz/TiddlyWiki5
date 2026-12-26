@@ -18,7 +18,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 +[then[yes]] ~[[no]]
 \end
 
-\function lbb.list-images() [{$:/temp/lightbox-builder!!imageList}splitregexp[\n]trim[]!is[blank]] +[format:titlelist[]join[ ]]
+\function lbb.list-images() =[{$:/temp/lightbox-builder!!imageList}splitregexp[\n]trim[]!is[blank]] +[format:titlelist[]join[ ]]
 
 <!-- One caption per line. A blank line stands for an image without a caption, and repeated captions are kept -->
 \function lbb.list-captions()
@@ -27,7 +27,13 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 +[format:titlelist[]join[ ]]
 \end
 
-\function lbb.image-filter() [{$:/temp/lightbox-builder!!source}!match[list]then{$:/temp/lightbox-builder!!filter}] :else[[enlist<lbb.list-images>]]
+\function lbb.image-filter() [{$:/temp/lightbox-builder!!source}!match[list]then{$:/temp/lightbox-builder!!filter}] :else[[enlist:raw<lbb.list-images>]]
+
+<!-- subfilter drops repeats, so a typed list is counted directly -->
+\function lbb.image-count()
+[{$:/temp/lightbox-builder!!source}match[list]] :map[enlist:raw<lbb.list-images>count[]]
+:else[subfilter<lbb.image-filter>count[]]
+\end
 
 \procedure lbb.field-prefix() [<currentTiddler>get[
 \procedure lbb.field-suffix() ]]
@@ -164,7 +170,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 </div>
 <%endif%>
 <p class="tc-muted">
-<$let lbb-count={{{ [subfilter<lbb.image-filter>count[]] }}}>
+<$let lbb-count=<<lbb.image-count>>>
 <<lbb.lingo "Images/Selected">>
 </$let>
 </p>

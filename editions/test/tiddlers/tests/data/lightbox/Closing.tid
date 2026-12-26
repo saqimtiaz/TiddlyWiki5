@@ -5,13 +5,13 @@ tags: [[$:/tags/wiki-test-spec]]
 test-plugins: $:/plugins/tiddlywiki/lightbox
 
 title: $:/temp/lightbox
-list: a b
+images: a b
 +
 title: Output
 
 \whitespace trim
 \import $:/plugins/tiddlywiki/lightbox/procedures
-<$text text={{$:/temp/lightbox!!list}}/>;<$text text={{$:/temp/lightbox!!closing}}/>;<$text text={{{ [<lightbox.duration>] }}}/>
+<$text text={{$:/temp/lightbox!!images}}/>;<$text text={{$:/temp/lightbox!!closing}}/>;<$text text={{{ [<lightbox.duration>] }}}/>
 +
 title: Actions
 

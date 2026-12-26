@@ -18,7 +18,7 @@ See the ''examples'' tab for more. The builder tab of the Lightbox plugin can al
 !! Parameters of both procedures
 
 |!Parameter |!Default |!Description |
-|`images` | |Title list of image tiddlers or image URLs |
+|`images` | |Title list of image tiddlers or image URLs. An image listed twice is shown twice |
 |`captions` | |Title list of captions, in the same order as the images. Use `[[ ]]` for an image without a caption. Ignored if `captionFilter` is given |
 |`captionFilter` | |Filter run for each image with `currentTiddler` set to the title or URL. The first result is the caption |
 |`showCaptions` |`yes` |Whether to show captions under the thumbnails |

@@ -19,7 +19,7 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 
 <!-- Starts the closing animation. The lightbox is removed when that ends -->
 \procedure lightbox-close()
-<$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
+<$list filter="[{$:/temp/lightbox!!images}!is[blank]]" variable="ignore">
 <$action-setfield $tiddler="$:/temp/lightbox" closing="yes"/>
 </$list>
 \end
@@ -38,10 +38,15 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 <!-- Opening takes the configured animation duration, closing half of it. It is never zero, so that the end of the closing animation is still reported -->
 \function lightbox.duration() [{$:/config/AnimationDuration}!is[blank]] :else[[400]] +[max[1]addprefix[--lightbox-duration:]addsuffix[ms]]
 
-\function lightbox.total() [list[$:/temp/lightbox]count[]]
+\function lightbox.total() [enlist:raw{$:/temp/lightbox!!images}count[]]
 <!-- The width that the current scroll position belongs to. It lags behind the window width until lightbox-resize has run -->
 \function lightbox.width() [{$:/temp/lightbox/nav!!width}!is[blank]] :else[{$:/info/browser/window/system/main/inner/width}]
-\function lightbox.start-index() [list[$:/temp/lightbox]allbefore:include{$:/temp/lightbox!!start}count[]!match[0]] ~[[1]]
+<!-- startIndex picks one copy of a repeated image, so it takes precedence over start -->
+\function lightbox.start-index()
+[{$:/temp/lightbox!!start-index}compare:integer:gteq[1]compare:integer:lteq<lightbox.total>]
+:else[enlist:raw{$:/temp/lightbox!!images}allbefore:include{$:/temp/lightbox!!start}count[]!match[0]]
+~[[1]]
+\end
 
 \function lightbox.current()
 [{$:/temp/lightbox/nav!!target}!is[blank]]
@@ -100,7 +105,7 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 
 <!-- Stay on the same image when the window changes size. Writing the bound tiddler makes $scrollable jump without animation -->
 \procedure lightbox-resize()
-<$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
+<$list filter="[{$:/temp/lightbox!!images}!is[blank]]" variable="ignore">
 <$let index=<<lightbox.current>> width={{$:/info/browser/window/system/main/inner/width}}>
 <$action-deletetiddler $tiddler="$:/temp/lightbox/drag"/>
 <$action-setfield $tiddler="$:/temp/lightbox/nav" width=<<width>>/>

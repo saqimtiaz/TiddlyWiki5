@@ -27,7 +27,7 @@ tags: $:/tags/PageTemplate
 \end
 
 \procedure lightbox-slides()
-<$list filter="[list[$:/temp/lightbox]]" variable="lightbox-image" counter="lightbox-number">
+<$list filter="[enlist:raw{$:/temp/lightbox!!images}]" variable="lightbox-image" counter="lightbox-number">
 <figure class="tc-lightbox-slide" data-lightbox-index=<<lightbox-number>> tabindex="-1">
 <div class="tc-lightbox-stage">
 <div class="tc-lightbox-zoom" style.transform={{{ [<lightbox-number>match<lightbox.current>then<lightbox.transform>] }}}>
@@ -100,7 +100,7 @@ tags: $:/tags/PageTemplate
 <<lightbox-toolbar>>
 \end
 
-<$list filter="[{$:/temp/lightbox!!list}!is[blank]]" variable="ignore">
+<$list filter="[{$:/temp/lightbox!!images}!is[blank]]" variable="ignore">
 <div class=<<lightbox.class>> style=<<lightbox.duration>> role="dialog" aria-modal="true" aria-label=<<lightbox.text "Viewer">>>
 <!-- Cancels Safari's pinch gestures, text selection and native dragging. Separate, because it has to cancel unconditionally. Also removes the lightbox when it has finished closing -->
 <$eventcatcher tag="div" class="tc-lightbox-gestures" stopPropagation="always" $gesturestart="" $gesturechange="" $selectstart="" $dragstart="" $animationend=<<lightbox-animation-end>>>

@@ -11,7 +11,7 @@ tags: $:/tags/Global
 >
 <$eventcatcher tag="div" class="tc-photo-gallery" selector=".tc-photo-gallery-tile" $click=<<photo-gallery-click>>>
 <div class="tc-photo-gallery-grid" style=<<photo-gallery-style>>>
-<$list filter="[enlist<images>]" variable="photo-gallery-image" counter="photo-gallery-number">
+<$list filter="[enlist:raw<images>]" variable="photo-gallery-image" counter="photo-gallery-number">
 <$let currentTiddler=<<photo-gallery-image>> photo-gallery-caption={{{ [<photo-gallery.caption>] }}}>
 <div class="tc-photo-gallery-item">
 <button type="button" class="tc-photo-gallery-tile" data-photo-gallery-image=<<photo-gallery-image>> data-photo-gallery-caption=<<photo-gallery-caption>> data-photo-gallery-number=<<photo-gallery-number>> aria-label=<<photo-gallery.label>> title=<<photo-gallery-caption>>>

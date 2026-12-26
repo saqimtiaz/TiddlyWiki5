@@ -8,7 +8,7 @@ title: Output
 
 \whitespace trim
 \import $:/plugins/tiddlywiki/lightbox/procedures
-<$list filter="[list[$:/temp/lightbox]]" counter="lightbox-number"><$text text={{{ [<lightbox.caption>] }}}/>;</$list>
+<$list filter="[enlist:raw{$:/temp/lightbox!!images}]" counter="lightbox-number"><$text text={{{ [<lightbox.caption>] }}}/>;</$list>
 +
 title: Actions
 
