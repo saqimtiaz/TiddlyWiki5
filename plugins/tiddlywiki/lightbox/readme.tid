@@ -2,7 +2,7 @@ title: $:/plugins/tiddlywiki/lightbox/readme
 
 ! Lightbox
 
-A fullscreen image viewer. Zoom with the mouse wheel, by pinching, or with the keyboard, and drag to pan while zoomed. Move between images by swiping, dragging with the mouse, or with the previous and next buttons. A drag moves to the nearest image on release.
+A fullscreen image viewer. Zoom with the mouse wheel, by pinching, or with the keyboard, and drag to pan while zoomed. Move between images by swiping, dragging with the mouse, or with the previous and next buttons. A drag moves to the nearest image on release. On touch devices, swipe down on the image to close.
 
 Example:
 <$button>

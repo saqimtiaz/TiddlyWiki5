@@ -7,7 +7,7 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 \end
 
 \procedure lightbox-reset()
-<$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag $:/temp/lightbox/zoom $:/temp/lightbox/pointers $:/temp/lightbox/size $:/temp/lightbox/activity"/>
+<$action-deletetiddler $filter="$:/temp/lightbox/nav $:/temp/lightbox/scroll $:/temp/lightbox/drag $:/temp/lightbox/zoom $:/temp/lightbox/pointers $:/temp/lightbox/swipe $:/temp/lightbox/size $:/temp/lightbox/activity"/>
 \end
 
 <!-- The name of each keyboard shortcut is also the name of the procedure that handles it -->
@@ -212,6 +212,7 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 \procedure lightbox-drag-start()
 <$let lightbox-from={{{ [<lightbox.current>subtract[1]multiply<lightbox.width>] }}}>
 <<lightbox-user-scroll>>
+<<lightbox-swipe-start>>
 <%if [<eventJSON>jsonget[pointerType]!match[mouse]] :else[<event-mousebutton>match[left]] %>
 <!-- A primary pointer starts a new gesture, so forget any pointer whose release was missed -->
 <%if [<eventJSON>jsonget[isPrimary]match[true]] %>
@@ -293,9 +294,54 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 </$let>
 \end
 
+<!-- Swiping down with one finger closes, unless the image is zoomed. A second finger means a pinch -->
+\procedure lightbox-swipe-start()
+<$action-deletetiddler $tiddler="$:/temp/lightbox/swipe"/>
+<%if [<eventJSON>jsonget[pointerType]match[touch]] :filter[<eventJSON>jsonget[isPrimary]match[true]] :filter[<lightbox.on-stage>match[yes]] :filter[{$:/temp/lightbox/zoom!!scale}is[blank]] %>
+<$action-setfield $tiddler="$:/temp/lightbox/swipe" pointer={{{ [<eventJSON>jsonget[pointerId]] }}} x=<<event-fromviewport-posx>> y=<<event-fromviewport-posy>>/>
+<%endif%>
+\end
+
+\function lightbox.swipe-pointer() [<eventJSON>jsonget[pointerId]match{$:/temp/lightbox/swipe!!pointer}then[yes]]
+
+<!-- The image follows the finger once it has clearly moved down. Sideways movement is left to native scrolling -->
+\procedure lightbox-swipe-move()
+<%if [<lightbox.swipe-pointer>match[yes]] %>
+<$let
+	dx={{{ [<event-fromviewport-posx>subtract{$:/temp/lightbox/swipe!!x}abs[]] }}}
+	dy={{{ [<event-fromviewport-posy>subtract{$:/temp/lightbox/swipe!!y}max[0]] }}}
+>
+<%if [{$:/temp/lightbox/swipe!!offset}!is[blank]] :else[<dy>compare:number:gt[10]] :filter[<dy>compare:number:gt<dx>] :else[{$:/temp/lightbox/swipe!!offset}!is[blank]] %>
+<$action-setfield $tiddler="$:/temp/lightbox/swipe" offset=<<dy>>/>
+<%endif%>
+</$let>
+<%endif%>
+\end
+
+\function lightbox.swipe-distance() [[100]]
+
+<!-- Close after a long enough swipe, otherwise slide back -->
+\procedure lightbox-swipe-end()
+<%if [<lightbox.swipe-pointer>match[yes]] :filter[{$:/temp/lightbox/swipe!!offset}!is[blank]] %>
+<%if [{$:/temp/lightbox/swipe!!offset}compare:number:gt<lightbox.swipe-distance>] %>
+<<lightbox-close>>
+<%else%>
+<$action-setfield $tiddler="$:/temp/lightbox/swipe" offset="0" back="yes"/>
+<%endif%>
+<%endif%>
+\end
+
 \procedure lightbox-drag-move()
 <<lightbox-slide-drag-move>>
 <<lightbox-pan>>
+<<lightbox-swipe-move>>
+\end
+
+<!-- The browser took over the gesture, so it was not a swipe down -->
+\procedure lightbox-drag-cancel()
+<$action-deletetiddler $tiddler="$:/temp/lightbox/swipe"/>
+<<lightbox-slide-drag-end>>
+<$action-deletetiddler $tiddler="$:/temp/lightbox/pointers"/>
 \end
 
 \procedure lightbox-slide-drag-end()
@@ -313,6 +359,7 @@ title: $:/plugins/tiddlywiki/lightbox/procedures
 \end
 
 \procedure lightbox-drag-end()
+<<lightbox-swipe-end>>
 <<lightbox-slide-drag-end>>
 <$action-deletetiddler $tiddler="$:/temp/lightbox/pointers"/>
 \end

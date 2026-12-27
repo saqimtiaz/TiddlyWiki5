@@ -99,6 +99,23 @@ type: text/css
 	-webkit-user-drag: none;
 }
 
+/* Vertical movement over the image is left to the lightbox, for swiping down to close */
+.tc-lightbox .tc-lightbox-stage {
+	touch-action: pan-x;
+}
+
+.tc-lightbox-swipe-back,
+.tc-lightbox-swipe-back .tc-lightbox-zoom {
+	transition: opacity 0.2s, transform 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tc-lightbox-swipe-back,
+	.tc-lightbox-swipe-back .tc-lightbox-zoom {
+		transition: none;
+	}
+}
+
 .tc-lightbox-zoomed .tc-lightbox-slides {
 	touch-action: none;
 }

@@ -1,0 +1,27 @@
+title: Lightbox/SwipeStart
+description: a primary touch on the image can become a swipe
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+images: a b c d
+start: b
++
+title: Output
+
+\whitespace trim
+<$text text={{$:/temp/lightbox/swipe!!pointer}}/><$text text=" "/><$text text={{$:/temp/lightbox/swipe!!y}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON="""{"pointerType":"touch","pointerId":1,"isPrimary":true}""" event-fromviewport-posx="500" event-fromviewport-posy="100" dom-class="tc-lightbox-stage"><<lightbox-drag-start>></$let>
++
+title: ExpectedResult
+
+<p>1 100</p>

@@ -1,0 +1,33 @@
+title: Lightbox/SwipeClose
+description: releasing after a long swipe down closes
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+images: a b c d
+start: b
++
+title: $:/temp/lightbox/swipe
+pointer: 1
+x: 500
+y: 100
+offset: 150
++
+title: Output
+
+\whitespace trim
+<$text text={{{ [{$:/temp/lightbox/swipe!!offset}!is[blank]] ~none }}}/><$text text=" "/><$text text={{{ [{$:/temp/lightbox!!closing}!is[blank]] ~open }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON="""{"pointerType":"touch","pointerId":1,"isPrimary":true}""" event-fromviewport-posx="500" event-fromviewport-posy="250" dom-class="tc-lightbox-stage"><<lightbox-drag-end>></$let>
++
+title: ExpectedResult
+
+<p>150 yes</p>

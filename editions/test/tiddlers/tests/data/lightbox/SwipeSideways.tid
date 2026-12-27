@@ -1,0 +1,32 @@
+title: Lightbox/SwipeSideways
+description: a sideways touch is not a swipe down
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/info/browser/window/system/main/inner/width
+
+1000
++
+title: $:/temp/lightbox
+images: a b c d
+start: b
++
+title: $:/temp/lightbox/swipe
+pointer: 1
+x: 500
+y: 100
++
+title: Output
+
+\whitespace trim
+<$text text={{{ [{$:/temp/lightbox/swipe!!offset}!is[blank]] ~none }}}/><$text text=" "/><$text text={{{ [{$:/temp/lightbox!!closing}!is[blank]] ~open }}}/>
++
+title: Actions
+
+\import $:/plugins/tiddlywiki/lightbox/procedures
+<$let eventJSON="""{"pointerType":"touch","pointerId":1,"isPrimary":true}""" event-fromviewport-posx="600" event-fromviewport-posy="130" dom-class="tc-lightbox-stage"><<lightbox-drag-move>></$let>
++
+title: ExpectedResult
+
+<p>none open</p>
