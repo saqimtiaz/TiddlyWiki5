@@ -49,6 +49,29 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 +[join[ ]]
 \end
 
+<!-- The ticked buttons, in the order of the sortable list -->
+\function lbb.buttons()
+[list[$:/temp/lightbox-builder-buttons]]
+:filter[{$:/temp/lightbox-builder!!buttons}enlist-input[]match<currentTiddler>]
++[join[ ]]
+\end
+
+\function lbb.button-label()
+[<currentTiddler>match[fullscreen]then[Buttons/Fullscreen]]
+[<currentTiddler>match[fit]then[Buttons/Fit]]
+[<currentTiddler>match[theme]then[Buttons/Theme]]
+[<currentTiddler>match[zoom-in]then[Buttons/ZoomIn]]
+[<currentTiddler>match[zoom-out]then[Buttons/ZoomOut]]
+\end
+
+\function lbb.gallery-class()
+[{$:/temp/lightbox-builder!!maxColumns}!is[blank]addprefix[tc-photo-gallery-columns-]]
+[{$:/temp/lightbox-builder!!galleryClass}!is[blank]]
++[join[ ]]
+\end
+
+\function lbb.gallery-attribute() [<lbb.is-gallery>match[yes]then<lbb.gallery-class>] :map[function[lbb.attribute],[class],<currentTiddler>]
+
 \function lbb.class-name() [<lbb.is-gallery>match[yes]then[lightboxClass]] ~[[class]]
 
 \function lbb.quoted(value) [<value>!search:title:literal["]addprefix["]addsuffix["]] :else[<value>addprefix[']addsuffix[']]
@@ -88,13 +111,13 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 [function[lbb.thumbnail-option],[size],[size],[140px]]
 [function[lbb.thumbnail-option],[ratio],[ratio],[4/3]]
 [function[lbb.thumbnail-option],[showCaptions],[showCaptions],[yes]]
-[function[lbb.thumbnail-option],[galleryClass],[class],[]]
+[<lbb.gallery-attribute>]
 [<lbb.start-attribute>]
 [function[lbb.option-as],[fit],<lbb.fit-name>,[contain]]
 [function[lbb.option],[upscale],[yes]]
 [function[lbb.option],[theme],[dark]]
 [function[lbb.option],[counter],[yes]]
-[function[lbb.option],[buttons],[]]
+[function[lbb.attribute],[buttons],<lbb.buttons>]
 [function[lbb.option],[autohide],[no]]
 [function[lbb.attribute],<lbb.class-name>,<lbb.class>]
 +[!is[blank]join<lbb.newline>addsuffix[/>]]
@@ -242,6 +265,15 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <span><<lbb.lingo "Thumbnails/Ratio">></span>
 <$edit-text tiddler="$:/temp/lightbox-builder" field="ratio" tag="input" placeholder="4/3" default=""/>
 </label>
+<label class="tc-lightbox-builder-row">
+<span><<lbb.lingo "Thumbnails/Columns">></span>
+<$select tiddler="$:/temp/lightbox-builder" field="maxColumns" default="">
+<option value=""><<lbb.lingo "Thumbnails/Columns/None">></option>
+<$list filter="[range[1,6]]" variable="columns">
+<option value=<<columns>>><<columns>></option>
+</$list>
+</$select>
+</label>
 <div class="tc-lightbox-builder-checks">
 <<lbb-checkbox showCaptions "Thumbnails/Captions">>
 </div>
@@ -282,13 +314,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <div class="tc-lightbox-builder-section">
 <h3><<lbb.lingo "Buttons/Heading">></h3>
 <p class="tc-muted"><<lbb.lingo "Buttons/Hint">></p>
-<div class="tc-lightbox-builder-checks">
-<<lbb-button-choice fullscreen "Buttons/Fullscreen">>
-<<lbb-button-choice fit "Buttons/Fit">>
-<<lbb-button-choice theme "Buttons/Theme">>
-<<lbb-button-choice zoom-in "Buttons/ZoomIn">>
-<<lbb-button-choice zoom-out "Buttons/ZoomOut">>
-</div>
+<<list-links-draggable tiddler:"$:/temp/lightbox-builder-buttons" class:"tc-horizontal-list tc-lightbox-builder-buttons" itemTemplate:"$:/plugins/tiddlywiki/lightbox/builder-button-item">>
 </div>
 
 <div class="tc-lightbox-builder-section">
@@ -304,7 +330,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <%if [<lbb.is-gallery>match[yes]] %>
 <label class="tc-lightbox-builder-row">
 <span><<lbb.lingo "Output/GalleryClass">></span>
-<$edit-text tiddler="$:/temp/lightbox-builder" field="galleryClass" tag="input" placeholder="tc-photo-gallery-columns-3" default=""/>
+<$edit-text tiddler="$:/temp/lightbox-builder" field="galleryClass" tag="input" default=""/>
 </label>
 <%endif%>
 <label class="tc-lightbox-builder-row">
@@ -329,7 +355,7 @@ title: $:/plugins/tiddlywiki/lightbox/builder
 <$button class="tc-btn-big-green" actions=<<lbb.actions>> disabled={{{ [subfilter<lbb.image-filter>count[]match[0]then[yes]else[no]] }}}><<lbb.lingo "Output/Open">></$button>
 <%endif%>
 <$button class="tc-btn-big-green" message="tm-copy-to-clipboard" param=<<lbb.code>>>{{$:/core/images/copy-clipboard}} <<lbb.lingo "Output/Copy">></$button>
-<$button class="tc-btn-invisible tc-tiddlylink"><$action-deletetiddler $tiddler="$:/temp/lightbox-builder"/><<lbb.lingo "Output/Reset">></$button>
+<$button class="tc-btn-invisible tc-tiddlylink"><$action-deletetiddler $filter="$:/temp/lightbox-builder $:/temp/lightbox-builder-buttons"/><<lbb.lingo "Output/Reset">></$button>
 </div>
 </div>
 

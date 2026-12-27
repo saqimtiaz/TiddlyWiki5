@@ -1,0 +1,8 @@
+title: $:/plugins/tiddlywiki/lightbox/builder-button-item
+
+\whitespace trim
+<%if [<lbb.button-label>!is[blank]] %>
+<$draggable tiddler=<<currentTiddler>>>
+<$transclude $variable="lbb-button-choice" value=<<currentTiddler>> label=<<lbb.button-label>>/>
+</$draggable>
+<%endif%>

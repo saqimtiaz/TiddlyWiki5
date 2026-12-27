@@ -17,7 +17,7 @@ Builder/Appearance/Upscale: Enlarge small images
 Builder/Buttons/Fit: Fill screen
 Builder/Buttons/Fullscreen: Fullscreen
 Builder/Buttons/Heading: Toolbar buttons
-Builder/Buttons/Hint: Shown in the order you tick them, before the close button.
+Builder/Buttons/Hint: Tick the buttons to show, and drag them to change their order. The close button always comes last.
 Builder/Buttons/Theme: Light or dark
 Builder/Buttons/ZoomIn: Zoom in
 Builder/Buttons/ZoomOut: Zoom out
@@ -54,6 +54,8 @@ Builder/Output/Open: Open lightbox
 Builder/Output/Reset: Reset the form
 Builder/Output/Unquotable: A value contains both `"` and `'`, so the wikitext below will not work. Use only one kind of quote.
 Builder/Thumbnails/Captions: Show captions
+Builder/Thumbnails/Columns: Maximum columns
+Builder/Thumbnails/Columns/None: No limit
 Builder/Thumbnails/Fit: Image in thumbnail
 Builder/Thumbnails/Fit/Contain: Show the whole image
 Builder/Thumbnails/Fit/Cover: Fill the thumbnail, cropping

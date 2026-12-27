@@ -68,3 +68,12 @@ tags: $:/tags/Stylesheet
 .tc-lightbox-builder-choices .tc-lightbox-builder-choice:has(input:checked) {
 	border-color: <<colour primary>>;
 }
+
+.tc-lightbox-builder .tc-lightbox-builder-buttons {
+	gap: 0.25em 1em;
+	margin-bottom: 0.5em;
+}
+
+.tc-lightbox-builder-buttons label {
+	cursor: move;
+}

@@ -1,0 +1,23 @@
+title: Lightbox/BuilderButtons
+description: the builder writes the ticked buttons in the order of the sortable list
+type: text/vnd.tiddlywiki-multiple
+tags: [[$:/tags/wiki-test-spec]]
+test-plugins: $:/plugins/tiddlywiki/lightbox
+
+title: $:/temp/lightbox-builder-buttons
+list: zoom-in theme fit fullscreen zoom-out
+
++
+title: $:/temp/lightbox-builder
+buttons: fit fullscreen zoom-in
+
++
+title: Output
+
+\whitespace trim
+\import $:/plugins/tiddlywiki/lightbox/builder
+<$text text=<<lbb.buttons>>/>
++
+title: ExpectedResult
+
+<p>zoom-in fit fullscreen</p>
