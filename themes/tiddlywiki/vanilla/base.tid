@@ -2536,8 +2536,17 @@ html body.tc-body.tc-single-tiddler-window {
 	border-radius: 4px;
 }
 
-.tc-import-table {
+.tc-import-table,
+.tc-import-sources {
 	width: 100%;
+}
+
+.tc-import-sources {
+	margin-bottom: 1em;
+}
+
+.tc-import-sources .tc-row-warning {
+	background: <<colour diff-delete-background>>50;
 }
 
 .tc-import-table svg.tc-image-edit-button {

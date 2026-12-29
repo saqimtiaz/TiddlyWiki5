@@ -9,8 +9,8 @@ Navigator widget
 
 "use strict";
 
-var IMPORT_TITLE = "$:/Import";
 
+var IMPORT_TITLE = "$:/Import";
 var Widget = require("$:/core/modules/widgets/widget.js").widget;
 
 var NavigatorWidget = function(parseTreeNode,options) {
@@ -38,6 +38,7 @@ NavigatorWidget.prototype.render = function(parent,nextSibling) {
 		{type: "tm-new-tiddler", handler: "handleNewTiddlerEvent"},
 		{type: "tm-import-tiddlers", handler: "handleImportTiddlersEvent"},
 		{type: "tm-perform-import", handler: "handlePerformImportEvent"},
+		{type: "tm-reparse-import", handler: "handleReparseImportEvent"},
 		{type: "tm-fold-tiddler", handler: "handleFoldTiddlerEvent"},
 		{type: "tm-fold-other-tiddlers", handler: "handleFoldOtherTiddlersEvent"},
 		{type: "tm-fold-all-tiddlers", handler: "handleFoldAllTiddlersEvent"},
@@ -500,50 +501,15 @@ NavigatorWidget.prototype.handleNewTiddlerEvent = function(event) {
 
 // Import JSON tiddlers into a pending import tiddler
 NavigatorWidget.prototype.handleImportTiddlersEvent = function(event) {
-	// Get the tiddlers
-	var tiddlers = $tw.utils.parseJSONSafe(event.param,[]);
-	// Get the current $:/Import tiddler
+	// Widgets that read files provide the sources. Otherwise the tiddlers are ready-made
+	var sources = event.sources || [{kind: "fixed", tiddlers: $tw.utils.parseJSONSafe(event.param,[])}];
 	var paramObject = event.paramObject || {},
-		importTitle = event.importTitle || paramObject.importTitle || IMPORT_TITLE,
-		importTiddler = this.wiki.getTiddler(importTitle),
-		importData = this.wiki.getTiddlerData(importTitle,{}),
-		newFields = new Object({
-			title: importTitle,
-			type: "application/json",
-			"plugin-type": "import",
-			"status": "pending"
-		}),
-		incomingTiddlers = [];
-	// Process each tiddler
-	importData.tiddlers = importData.tiddlers || {};
-	$tw.utils.each(tiddlers,function(tiddlerFields) {
-		tiddlerFields.title = $tw.utils.trim(tiddlerFields.title);
-		var title = tiddlerFields.title;
-		if(title) {
-			incomingTiddlers.push(title);
-			importData.tiddlers[title] = tiddlerFields;
-		}
+		importTitle = event.importTitle || paramObject.importTitle || IMPORT_TITLE;
+	// Each source keeps the content types filter it arrived with
+	sources = sources.map(function(source) {
+		return $tw.utils.extend({},source,{contentTypesFilter: event.contentTypesFilter, filterWidget: event.widget});
 	});
-	// Give the active upgrader modules a chance to process the incoming tiddlers
-	var messages = this.wiki.invokeUpgraders(incomingTiddlers,importData.tiddlers);
-	// Deselect any disabled, but _not_ suppressed tiddlers
-	var systemMessage = $tw.language.getString("Import/Upgrader/Tiddler/Unselected");
-	$tw.utils.each(messages,function(message,title) {
-		newFields["message-" + title] = message;
-		if(message.indexOf(systemMessage) !== -1) {
-			newFields["selection-" + title] = "unchecked";
-		}
-	});
-	// Deselect suppressed tiddlers ... they have been removed and can't be selected anymore
-	$tw.utils.each(importData.tiddlers,function(tiddler,title) {
-		if($tw.utils.count(tiddler) === 0) {
-			newFields["selection-" + title] = "unchecked";
-			newFields["suppressed-" + title] = "yes";
-		}
-	});
-	// Save the $:/Import tiddler
-	newFields.text = JSON.stringify(importData,null,$tw.config.preferences.jsonSpaces);
-	this.wiki.addTiddler(new $tw.Tiddler(importTiddler,newFields));
+	this.wiki.addImportSources(importTitle,sources,{replace: (event.importMode || paramObject.importMode) === "replace"});
 	// Update the story and history details
 	var autoOpenOnImport = event.autoOpenOnImport || paramObject.autoOpenOnImport || this.getVariable("tv-auto-open-on-import");
 	if(autoOpenOnImport !== "no") {
@@ -563,7 +529,20 @@ NavigatorWidget.prototype.handleImportTiddlersEvent = function(event) {
 };
 
 //
+// Parse a source of an import again with the deserializer that the user chose
+NavigatorWidget.prototype.handleReparseImportEvent = function(event) {
+	var paramObject = event.paramObject || {},
+		importTiddler = this.wiki.getTiddler(event.param),
+		deserializer = paramObject.deserializer || (importTiddler && importTiddler.fields["deserializer-" + paramObject.source]);
+	this.wiki.reparseImportSource(event.param,paramObject.source,deserializer);
+	return false;
+};
+
 NavigatorWidget.prototype.handlePerformImportEvent = function(event) {
+	// Don't import while a source is being parsed again
+	if(this.wiki.isReadingImport(event.param)) {
+		return false;
+	}
 	var self = this,
 		importTiddler = this.wiki.getTiddler(event.param),
 		importData,

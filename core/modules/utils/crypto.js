@@ -68,6 +68,9 @@ exports.decryptStoreAreaInteractive = function(encryptedStoreArea,callback,optio
 			callback: function(data) {
 				// Exit if the user cancelled
 				if(!data) {
+					if(options && options.onCancel) {
+						options.onCancel();
+					}
 					return false;
 				}
 				// Attempt to decrypt the tiddlers

@@ -10,13 +10,29 @@ tags: $:/tags/AboveStory
 
 !! ~TiddlyWiki version <<version>>
 
+<$list filter="[[$:/Import]!field:status[complete]]" variable="ignore">
+
+<div class="tc-upgrade-drop">
+
 <$list filter="[[$:/Import]is[missing]]">
 
 {{$:/core/images/download-button}}
 
 Drag a ~TiddlyWiki file here to upgrade it
 
-or click to pick a file <$browse/>
+or click to pick a file
+
+</$list>
+
+<$list filter="[[$:/Import]!is[missing]]">
+
+Drag another file here, or click, to replace the one below
+
+</$list>
+
+<$browse importMode="replace"/>
+
+</div>
 
 </$list>
 
@@ -24,7 +40,11 @@ or click to pick a file <$browse/>
 
 The following tiddlers will be included in the upgrade <$button message="tm-perform-import" param="$:/Import">Upgrade</$button>
 
+<$let tv-import-hide-deserializer="yes">
+
 {{$:/Import||$:/core/ui/ImportListing}}
+
+</$let>
 
 </$reveal>
 

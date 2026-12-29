@@ -48,7 +48,86 @@ title: $:/core/ui/ImportListing
 </$list>
 \end
 
+\procedure reparseActions()
 \whitespace trim
+<$action-sendmessage $message="tm-reparse-import" $param=<<currentTiddler>> source=<<sourceId>>/>
+\end
+
+\procedure deserializerSelect()
+\whitespace trim
+<$let sourceId={{{ [<importJson>jsonget[sources],<sourceIndex>,[id]] }}}
+	stateTitle={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]] }}}
+	isDisabled={{{ [<stateTitle>get[reading]match[no]then[no]else[yes]] }}}>
+<$select tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[deserializer-]] }}} default={{{ [<importJson>jsonget[sources],<sourceIndex>,[deserializer]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
+<optgroup label={{$:/language/Import/Listing/Sources/Suggested}}>
+<$list filter="[<importJson>jsonget[sources],<sourceIndex>,[suggested]]" variable="key">
+<option value=<<key>>><$text text=<<key>>/></option>
+</$list>
+</optgroup>
+<optgroup label={{$:/language/Import/Listing/Sources/Others}}>
+<$list filter="[deserializers[]] -[[(DOM)]] -[<importJson>jsonget[sources],<sourceIndex>,[suggested]] +[sort[]]" variable="key">
+<option value=<<key>>><$text text=<<key>>/></option>
+</$list>
+</optgroup>
+</$select>
+</$let>
+\end
+
+\procedure importSources()
+\whitespace trim
+<$let importJson={{{ [<currentTiddler>get[text]] }}}>
+<%if [<importJson>jsonindexes[sources]] %>
+<div class="tc-table-wrapper">
+<table class="tc-import-sources">
+<tbody>
+<tr>
+<th align="left"><<lingo Listing/Sources/Name/Caption>></th>
+<th align="left"><<lingo Listing/Sources/Type/Caption>></th>
+<th align="left"><<lingo Listing/Sources/Deserializer/Caption>></th>
+<th align="left"><<lingo Listing/Sources/Count/Caption>></th>
+<th align="left"><<lingo Listing/Status/Caption>></th>
+</tr>
+<$list filter="[<importJson>jsonindexes[sources]]" variable="sourceIndex">
+<$let sourceName={{{ [<importJson>jsonget[sources],<sourceIndex>,[name]] }}}
+	sourceError={{{ [<importJson>jsonget[sources],<sourceIndex>,[error]] }}}
+	tiddlerCount={{{ [<importJson>jsonindexes[sources],<sourceIndex>,[titles]count[]] }}}>
+<tr class={{{ [<sourceError>!is[blank]then[tc-row-warning]] :else[<tiddlerCount>match[0]then[tc-row-warning]] }}}>
+<td class="tc-word-break">
+<%if [<sourceName>!is[blank]] %><$text text=<<sourceName>>/><%else%><<lingo Listing/Sources/OtherData>><%endif%>
+</td>
+<td class="tc-word-break"><$text text={{{ [<importJson>jsonget[sources],<sourceIndex>,[mimeType]] }}}/></td>
+<td class="tc-word-break">
+<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]match[file]] :filter[<tv-import-hide-deserializer>!match[yes]] %>
+<<deserializerSelect>>
+<%else%>
+<$text text={{{ [<importJson>jsonget[sources],<sourceIndex>,[deserializer]] }}}/>
+<%endif%>
+</td>
+<td><<tiddlerCount>></td>
+<td class="tc-word-break">
+<%if [<sourceError>!is[blank]] %>
+<div><<lingo Listing/Sources/Error>>&#32;<$text text=<<sourceError>>/></div>
+<%elseif [<tiddlerCount>match[0]] %>
+<div><<lingo Listing/Sources/Empty>></div>
+<%endif%>
+<%if [<importJson>jsonindexes[sources],<sourceIndex>,[replaced]] %>
+<div>
+<<lingo Listing/Sources/Replaced>>&#32;<$list filter="[<importJson>jsonget[sources],<sourceIndex>,[replaced]]" variable="replacedTitle" join=", "><$text text=<<replacedTitle>>/></$list>
+</div>
+<%endif%>
+</td>
+</tr>
+</$let>
+</$list>
+</tbody>
+</table>
+</div>
+<%endif%>
+</$let>
+\end
+
+\whitespace trim
+<<importSources>>
 <%if [all[shadows+tiddlers]tag[$:/tags/ImportOptions]limit[1]] %>
 	<$reveal type="nomatch" state="$:/state/import/options" text="yes" tag="div">
 		<$button class="tc-btn-invisible tc-btn-dropdown" set="$:/state/import/options" setTo="yes" aria-label={{$:/language/Import/Listing/ImportOptions/Caption}} aria-expanded="false">
@@ -59,7 +138,7 @@ title: $:/core/ui/ImportListing
 		<$button class="tc-btn-invisible tc-btn-dropdown" set="$:/state/import/options" setTo="no" aria-label={{$:/language/Import/Listing/ImportOptions/Caption}} aria-expanded="true">
 			<span class="tc-small-gap-right">{{$:/core/images/down-arrow}}</span><<lingo Listing/ImportOptions/Caption>>
 		</$button>
-		<$let importJson={{{ [{$:/Import}] }}}
+		<$let importJson={{{ [<currentTiddler>get[text]] }}}
 			importTitles={{{ [<importJson>jsonindexes[tiddlers]] }}}
 			importTypes={{{ [(importTitles)] :map[<importJson>jsonget[tiddlers],<currentTiddler>,[type]] }}}
 			anyMatch={{{ [all[shadows+tiddlers]tag[$:/tags/ImportOptions]get[condition]] :map[(importTypes)subfilter<currentTiddler>] +[!is[blank]limit[1]] }}}>

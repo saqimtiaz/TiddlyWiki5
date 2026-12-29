@@ -63,10 +63,12 @@ BrowseWidget.prototype.render = function(parent,nextSibling) {
 	domNode.addEventListener("change",function (event) {
 		if(self.message) {
 			self.dispatchEvent({type: self.message, param: self.param, files: event.target.files});
-		} else {
+		} else if(event.target.files.length) {
 			self.wiki.readFiles(event.target.files,{
-				callback: function(tiddlerFieldsArray) {
-					self.dispatchEvent({type: "tm-import-tiddlers", param: JSON.stringify(tiddlerFieldsArray)});
+				callback: function(tiddlerFieldsArray,sources) {
+					if(!self.wiki.isEmptyImport(sources)) {
+						self.dispatchEvent({type: "tm-import-tiddlers", param: JSON.stringify(tiddlerFieldsArray), sources: sources, importMode: self.importMode});
+					}
 				},
 				deserializer: self.deserializer
 			});
@@ -90,6 +92,7 @@ Compute the internal state of the widget
 BrowseWidget.prototype.execute = function() {
 	this.browseMultiple = this.getAttribute("multiple");
 	this.deserializer = this.getAttribute("deserializer");
+	this.importMode = this.getAttribute("importMode");
 	this.message = this.getAttribute("message");
 	this.param = this.getAttribute("param");
 	this.tooltip = this.getAttribute("tooltip");

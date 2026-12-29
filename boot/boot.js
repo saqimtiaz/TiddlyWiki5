@@ -1665,35 +1665,48 @@ $tw.Wiki.prototype.processSafeMode = function() {
 };
 
 /*
+Work out which deserializer to use for a content type or file extension. Returns:
+	deserializerType: the key of the deserializer in $tw.Wiki.tiddlerDeserializerModules
+	type: the content type to pass to that deserializer
+options.deserializer: the key of a deserializer to use in preference, if it exists
+*/
+var resolveDeserializer = function(type,options) {
+	var modules = $tw.Wiki.tiddlerDeserializerModules;
+	if(options && modules[options.deserializer]) {
+		return {deserializerType: options.deserializer, type: type};
+	}
+	if(!modules[type] && $tw.utils.getFileExtensionInfo(type)) {
+		// If we didn't find the serializer, try converting it from an extension to a content type
+		type = $tw.utils.getFileExtensionInfo(type).type;
+	}
+	if(!modules[type] && $tw.config.contentTypeInfo[type]) {
+		// see if this type has a different deserializer registered with it
+		type = $tw.config.contentTypeInfo[type].deserializerType;
+	}
+	// If we still don't have a deserializer, treat it as plain text
+	return {deserializerType: modules[type] ? type : "text/plain", type: type};
+};
+
+/*
+Get the key of the deserializer that deserializeTiddlers() would use for the same type and options
+*/
+$tw.Wiki.prototype.getDeserializerType = function(type,options) {
+	return resolveDeserializer(type,options).deserializerType;
+};
+
+/*
 Extracts tiddlers from a typed block of text, specifying default field values
 */
 $tw.Wiki.prototype.deserializeTiddlers = function(type,text,srcFields,options) {
 	srcFields = srcFields || Object.create(null);
-	options = options || {};
-	var deserializer = $tw.Wiki.tiddlerDeserializerModules[options.deserializer],
+	var resolved = resolveDeserializer(type,options),
+		deserializer = $tw.Wiki.tiddlerDeserializerModules[resolved.deserializerType],
 		fields = Object.create(null);
-	if(!deserializer) {
-		deserializer = $tw.Wiki.tiddlerDeserializerModules[type];
-	}
-	if(!deserializer && $tw.utils.getFileExtensionInfo(type)) {
-		// If we didn't find the serializer, try converting it from an extension to a content type
-		type = $tw.utils.getFileExtensionInfo(type).type;
-		deserializer = $tw.Wiki.tiddlerDeserializerModules[type];
-	}
-	if(!deserializer && $tw.config.contentTypeInfo[type]) {
-		// see if this type has a different deserializer registered with it
-		type = $tw.config.contentTypeInfo[type].deserializerType;
-		deserializer = $tw.Wiki.tiddlerDeserializerModules[type];
-	}
-	if(!deserializer) {
-		// If we still don't have a deserializer, treat it as plain text
-		deserializer = $tw.Wiki.tiddlerDeserializerModules["text/plain"];
-	}
 	for(var f in srcFields) {
 		fields[f] = srcFields[f];
 	}
 	if(deserializer) {
-		return deserializer.call(this,text,fields,type);
+		return deserializer.call(this,text,fields,resolved.type);
 	} else {
 		// Return a raw tiddler for unknown types
 		fields.text = text;

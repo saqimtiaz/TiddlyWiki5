@@ -42,7 +42,14 @@ tags: $:/tags/Stylesheet
 	text-align: left;
 }
 
-.tc-upgrade-wizard input[type=file] {
+.tc-upgrade-drop {
+	position: relative;
+	overflow: hidden;
+	padding: 0 1em;
+	border: 2px dashed <<colour muted-foreground>>;
+}
+
+.tc-upgrade-drop input[type=file] {
 	position: absolute;
 	top: 0;
 	left: 0;

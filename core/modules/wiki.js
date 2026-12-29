@@ -1627,7 +1627,99 @@ exports.invokeActionString = function(actions,event,variables,options) {
 };
 
 /*
-Read an array of browser File objects, invoking callback(tiddlerFieldsArray) once they're all read
+Keep only the tiddlers whose type is allowed by the content types filter, if there is one
+*/
+exports.filterImportTiddlers = function(tiddlers,contentTypesFilter,widget) {
+	if(!contentTypesFilter) {
+		return tiddlers || [];
+	}
+	var types = [];
+	$tw.utils.each(tiddlers,function(tiddler) {
+		types.push(tiddler.type || "");
+	});
+	var filteredTypes = this.filterTiddlers(contentTypesFilter,widget,this.makeTiddlerIterator(types));
+	return (tiddlers || []).filter(function(tiddler) {
+		return filteredTypes.indexOf(tiddler.type) !== -1;
+	});
+};
+
+/*
+Make a pending import tiddler from an array of sources, each with a tiddlers array and optionally a contentTypesFilter. The tiddlers of a later source win. The tiddler is returned without being added to the store
+*/
+exports.makeImportTiddler = function(importTitle,sources) {
+	var self = this;
+	var importData = {tiddlers: {}},
+		sourceList = [],
+		newFields = {
+			title: importTitle,
+			type: "application/json",
+			"plugin-type": "import",
+			"status": "pending"
+		},
+		incomingTiddlers = [],
+		titleOwners = Object.create(null);
+	$tw.utils.each(sources,function(source,index) {
+		var metadata = {
+			id: String(index + 1),
+			kind: source.kind,
+			name: source.name,
+			mimeType: source.mimeType,
+			deserializer: source.deserializer,
+			titles: [],
+			error: source.error
+		};
+		if(source.kind === "file") {
+			metadata.suggested = [self.getDeserializerType(source.mimeType)];
+			$tw.utils.pushTop(metadata.suggested,"text/plain");
+		}
+		sourceList.push(metadata);
+		// Process each tiddler
+		$tw.utils.each(self.filterImportTiddlers(source.tiddlers,source.contentTypesFilter,source.filterWidget),function(incomingFields) {
+			// Copy the fields so that the caller's objects aren't changed
+			var tiddlerFields = $tw.utils.extend({},incomingFields);
+			tiddlerFields.title = $tw.utils.trim(tiddlerFields.title);
+			var title = tiddlerFields.title;
+			if(title) {
+				$tw.utils.pushTop(metadata.titles,title);
+				// Note on an earlier source that its tiddler of this title isn't the one being imported
+				var owner = titleOwners[title];
+				if(owner && owner !== metadata) {
+					owner.replaced = owner.replaced || [];
+					$tw.utils.pushTop(owner.replaced,title);
+				}
+				titleOwners[title] = metadata;
+				$tw.utils.pushTop(incomingTiddlers,title);
+				importData.tiddlers[title] = tiddlerFields;
+			}
+		});
+	});
+	// Ready-made tiddlers have nothing to show or choose, so only record the sources if a file is involved
+	if($tw.utils.count(sources) && sources.some(function(source) {return !!source.name;})) {
+		importData.sources = sourceList;
+	}
+	// Give the active upgrader modules a chance to process the incoming tiddlers
+	var messages = this.invokeUpgraders(incomingTiddlers,importData.tiddlers);
+	// Deselect any disabled, but _not_ suppressed tiddlers
+	var systemMessage = $tw.language.getString("Import/Upgrader/Tiddler/Unselected");
+	$tw.utils.each(messages,function(message,title) {
+		newFields["message-" + title] = message;
+		if(message.indexOf(systemMessage) !== -1) {
+			newFields["selection-" + title] = "unchecked";
+		}
+	});
+	// Deselect suppressed tiddlers ... they have been removed and can't be selected anymore
+	$tw.utils.each(importData.tiddlers,function(tiddler,title) {
+		if($tw.utils.count(tiddler) === 0) {
+			newFields["selection-" + title] = "unchecked";
+			newFields["suppressed-" + title] = "yes";
+		}
+	});
+	newFields.text = JSON.stringify(importData,null,$tw.config.preferences.jsonSpaces);
+	return new $tw.Tiddler(newFields);
+};
+
+/*
+Read an array of browser File objects, invoking callback(tiddlerFieldsArray,sources) once they're all read. Both arrays are in the order of the files, whichever order the reads finish in
 */
 exports.readFiles = function(files,options) {
 	var callback;
@@ -1637,31 +1729,28 @@ exports.readFiles = function(files,options) {
 	} else {
 		callback = options.callback;
 	}
-	var result = [],
+	var results = [],
+		sources = [],
 		outstanding = files.length,
-		readFileCallback = function(tiddlerFieldsArray) {
-			result.push.apply(result,tiddlerFieldsArray);
-			if(--outstanding === 0) {
-				callback(result);
-			}
+		makeCallback = function(index) {
+			return function(tiddlerFieldsArray,source) {
+				results[index] = tiddlerFieldsArray;
+				sources[index] = source;
+				if(--outstanding === 0) {
+					callback(Array.prototype.concat.apply([],results),sources);
+				}
+			};
 		};
 	for(var f=0; f<files.length; f++) {
-		this.readFile(files[f],$tw.utils.extend({},options,{callback: readFileCallback}));
+		this.readFile(files[f],$tw.utils.extend({},options,{callback: makeCallback(f)}));
 	}
 	return files.length;
 };
 
 /*
-Read a browser File object, invoking callback(tiddlerFieldsArray) with an array of tiddler fields objects
+Describe a browser File object as an import source, without reading it
 */
-exports.readFile = function(file,options) {
-	var callback;
-	if(typeof options === "function") {
-		callback = options;
-		options = {};
-	} else {
-		callback = options.callback;
-	}
+exports.describeFile = function(file) {
 	// Get the type, falling back to the filename extension
 	var type = file.type;
 	if(type === "" || !type) {
@@ -1673,52 +1762,91 @@ exports.readFile = function(file,options) {
 			}
 		}
 	}
-	// Figure out if we're reading a binary file
-	var contentTypeInfo = $tw.config.contentTypeInfo[type],
-		isBinary = contentTypeInfo ? contentTypeInfo.encoding === "base64" : false;
+	return {kind: "file", name: file.name, mimeType: type, size: file.size, file: file};
+};
+
+/*
+Whether there is nothing at all to import: every source is a file with no content
+*/
+exports.isEmptyImport = function(sources) {
+	return !!sources.length && sources.every(function(source) {
+		return source.size === 0;
+	});
+};
+
+/*
+Whether a file should be read as base64 for a given deserializer. The text deserializer passes the content through, so it follows the type of the file, as does the default choice of an unrecognised type
+*/
+function isBinaryImport(wiki,type,deserializer) {
+	var key = wiki.getDeserializerType(type,{deserializer: deserializer}),
+		contentTypeInfo = $tw.config.contentTypeInfo[key === "text/plain" ? type : key];
+	return !!contentTypeInfo && contentTypeInfo.encoding === "base64";
+}
+
+/*
+Parse a file source with a deserializer, or the default one if undefined. Invokes callback(source) with a copy of the source that has the tiddlers, and an error message if reading or parsing failed. The original source isn't changed, so it can be parsed again
+*/
+exports.parseSource = function(source,deserializer,callback) {
+	var self = this;
+	this.readFileContent(source.file,source.mimeType,isBinaryImport(this,source.mimeType,deserializer),deserializer,function(tiddlers,error) {
+		callback($tw.utils.extend({},source,{
+			tiddlers: tiddlers,
+			error: error,
+			deserializer: self.getDeserializerType(source.mimeType,{deserializer: deserializer})
+		}));
+	});
+};
+
+/*
+Read a browser File object, invoking callback(tiddlerFieldsArray,source) with an array of tiddler fields objects and the import source they came from
+*/
+exports.readFile = function(file,options) {
+	var callback;
+	if(typeof options === "function") {
+		callback = options;
+		options = {};
+	} else {
+		callback = options.callback;
+	}
+	var source = this.describeFile(file),
+		isBinary = isBinaryImport(this,source.mimeType,options.deserializer);
 	// Log some debugging information
 	if($tw.log.IMPORT) {
-		console.log("Importing file '" + file.name + "', type: '" + type + "', isBinary: " + isBinary);
+		console.log("Importing file '" + file.name + "', type: '" + source.mimeType + "', isBinary: " + isBinary);
 	}
 	// Give the hook a chance to process the drag
 	if($tw.hooks.invokeHook("th-importing-file",{
 		file: file,
-		type: type,
+		type: source.mimeType,
 		isBinary: isBinary,
-		callback: callback
+		callback: function(tiddlerFieldsArray) {
+			// The hook made these tiddlers, so they can't be parsed again
+			callback(tiddlerFieldsArray,{kind: "fixed", name: source.name, mimeType: source.mimeType, size: source.size, tiddlers: tiddlerFieldsArray});
+		}
 	}) !== true) {
-		this.readFileContent(file,type,isBinary,options.deserializer,callback);
+		this.parseSource(source,options.deserializer,function(result) {
+			callback(result.tiddlers,result);
+		});
 	}
 };
 
 /*
-Lower level utility to read the content of a browser File object, invoking callback(tiddlerFieldsArray) with an array of tiddler fields objects
+Read the raw content of a browser File object as text, or as base64 if isBinary. Invokes callback(text) or callback(null,error). Tests replace this to run without a FileReader
 */
-exports.readFileContent = function(file,type,isBinary,deserializer,callback) {
-	var self = this;
-	// Create the FileReader
+exports.readFileData = function(file,isBinary,callback) {
 	var reader = new FileReader();
-	// Onload
 	reader.onload = function(event) {
-		var text = event.target.result,
-			tiddlerFields = {title: file.name || "Untitled"};
+		var text = event.target.result;
 		if(isBinary) {
 			var commaPos = text.indexOf(",");
 			if(commaPos !== -1) {
 				text = text.substr(commaPos + 1);
 			}
 		}
-		// Check whether this is an encrypted TiddlyWiki file
-		var encryptedJson = $tw.utils.extractEncryptedStoreArea(text);
-		if(encryptedJson) {
-			// If so, attempt to decrypt it with the current password
-			$tw.utils.decryptStoreAreaInteractive(encryptedJson,function(tiddlers) {
-				callback(tiddlers);
-			});
-		} else {
-			// Otherwise, just try to deserialise any tiddlers in the file
-			callback(self.deserializeTiddlers(type,text,tiddlerFields,{deserializer: deserializer}));
-		}
+		callback(text);
+	};
+	reader.onerror = function() {
+		callback(null,String(reader.error));
 	};
 	// Kick off the read
 	if(isBinary) {
@@ -1726,6 +1854,212 @@ exports.readFileContent = function(file,type,isBinary,deserializer,callback) {
 	} else {
 		reader.readAsText(file);
 	}
+};
+
+/*
+Lower level utility to read the content of a browser File object, invoking callback(tiddlerFieldsArray,error) with an array of tiddler fields objects. Encrypted TiddlyWiki files are decrypted unless a deserializer other than "text/html" is given
+*/
+exports.readFileContent = function(file,type,isBinary,deserializer,callback) {
+	var self = this;
+	var fail = function(error) {
+		console.log("Error importing '" + file.name + "': " + error);
+		callback([],String(error));
+	};
+	this.readFileData(file,isBinary,function(text,readError) {
+		if(readError) {
+			fail(readError);
+			return;
+		}
+		var tiddlerFields = {title: file.name || "Untitled"},
+			encryptedJson,
+			tiddlers;
+		try {
+			// Check whether this is an encrypted TiddlyWiki file
+			encryptedJson = (!deserializer || deserializer === "text/html") && $tw.utils.extractEncryptedStoreArea(text);
+			if(!encryptedJson) {
+				// Otherwise, just try to deserialise any tiddlers in the file
+				tiddlers = self.deserializeTiddlers(type,text,tiddlerFields,{deserializer: deserializer});
+			}
+		} catch(e) {
+			fail(e);
+			return;
+		}
+		if(encryptedJson) {
+			// Attempt to decrypt it with the current password
+			$tw.utils.decryptStoreAreaInteractive(encryptedJson,function(tiddlers) {
+				callback(tiddlers);
+			},{onCancel: function() {
+				callback([],$tw.language.getString("Import/Listing/Sources/Cancelled"));
+			}});
+		} else {
+			callback(tiddlers);
+		}
+	});
+};
+
+/*
+The registry of sources of pending imports. It is held in memory only, so that the files can be parsed again, and an entry is dropped once its import tiddler is deleted or no longer pending. A temporary tiddler tells the user interface that the sources are available, and whether one is being read
+*/
+var IMPORT_STATE_PREFIX = "$:/temp/import-sources/";
+
+var getImportSessions = function(wiki) {
+	if(!wiki.importSessions) {
+		wiki.importSessions = Object.create(null);
+		wiki.addEventListener("change",function(changes) {
+			for(var title in changes) {
+				if(wiki.importSessions[title]) {
+					var tiddler = wiki.getTiddler(title);
+					if(!tiddler || tiddler.fields.status !== "pending") {
+						delete wiki.importSessions[title];
+						wiki.deleteTiddler(IMPORT_STATE_PREFIX + title);
+					}
+				}
+			}
+		});
+	}
+	return wiki.importSessions;
+};
+
+exports.setImportSources = function(importTitle,sources) {
+	getImportSessions(this)[importTitle] = {sources: sources, reading: 0, parses: []};
+	this.setImportState(importTitle);
+};
+
+/*
+Recover the sources of a pending import that are no longer in memory, for example after a reload. Their tiddlers can be kept but not parsed again
+*/
+exports.restoreImportSources = function(importTiddler) {
+	var data = $tw.utils.parseJSONSafe(importTiddler.fields.text,{}),
+		tiddlers = data.tiddlers || {},
+		owners = Object.create(null),
+		take = function(titles) {
+			return titles.map(function(title) {
+				return tiddlers[title];
+			}).filter(function(fields) {
+				// Suppressed tiddlers have no fields left
+				return !!fields && !!fields.title;
+			});
+		},
+		sources;
+	$tw.utils.each(data.sources,function(metadata) {
+		$tw.utils.each(metadata.titles,function(title) {
+			owners[title] = metadata;
+		});
+	});
+	sources = (data.sources || []).map(function(metadata) {
+		return {kind: "fixed", name: metadata.name, mimeType: metadata.mimeType, deserializer: metadata.deserializer, error: metadata.error, tiddlers: take(metadata.titles.filter(function(title) {
+			return owners[title] === metadata;
+		}))};
+	});
+	var others = take(Object.keys(tiddlers).filter(function(title) {
+		return !owners[title];
+	}));
+	if(others.length) {
+		sources.push({kind: "fixed", tiddlers: others});
+	}
+	return sources;
+};
+
+/*
+Add sources to the pending import of the given title, or start a new import if there is none. The option replace discards any pending import
+*/
+exports.addImportSources = function(importTitle,sources,options) {
+	options = options || {};
+	var tiddler = this.getTiddler(importTitle);
+	if(options.replace || !tiddler || tiddler.fields.status !== "pending") {
+		this.addTiddler(this.makeImportTiddler(importTitle,sources));
+		this.setImportSources(importTitle,sources.slice());
+		return;
+	}
+	// The session is extended rather than replaced, so that any parse in progress still applies
+	var sessions = getImportSessions(this),
+		session = sessions[importTitle] = sessions[importTitle] || {sources: this.restoreImportSources(tiddler), reading: 0, parses: []},
+		added = sources.map(function(source,index) {
+			return session.sources.length + index;
+		});
+	Array.prototype.push.apply(session.sources,sources);
+	this.addTiddler(this.rebuildImportTiddler(importTitle,session,added));
+	this.setImportState(importTitle);
+};
+
+exports.setImportState = function(importTitle) {
+	this.addTiddler({title: IMPORT_STATE_PREFIX + importTitle, reading: this.importSessions[importTitle].reading ? "yes" : "no"});
+};
+
+exports.getImportSources = function(importTitle) {
+	var session = this.importSessions && this.importSessions[importTitle];
+	return session && session.sources;
+};
+
+exports.isReadingImport = function(importTitle) {
+	var session = this.importSessions && this.importSessions[importTitle];
+	return !!session && session.reading > 0;
+};
+
+/*
+Parse one source of a pending import again with the specified deserializer, and rebuild the import tiddler. Returns false if the source can't be parsed again
+*/
+exports.reparseImportSource = function(importTitle,sourceId,deserializer) {
+	var self = this,
+		session = this.importSessions && this.importSessions[importTitle],
+		index = parseInt(sourceId,10) - 1,
+		source = session && session.sources[index],
+		isPending = function() {
+			var tiddler = self.getTiddler(importTitle);
+			return !!tiddler && tiddler.fields.status === "pending";
+		};
+	if(!source || source.kind !== "file" || !isPending()) {
+		return false;
+	}
+	// Choosing the default is the same as making no choice, which matters for encrypted files
+	if(deserializer === this.getDeserializerType(source.mimeType)) {
+		deserializer = undefined;
+	}
+	var parse = session.parses[index] = (session.parses[index] || 0) + 1;
+	session.reading++;
+	this.setImportState(importTitle);
+	this.parseSource(source,deserializer,function(result) {
+		session.reading--;
+		// The import may have been cancelled or replaced, or a newer choice made, while reading
+		if(self.importSessions[importTitle] !== session || !isPending()) {
+			return;
+		}
+		if(parse === session.parses[index]) {
+			session.sources[index] = result;
+			self.addTiddler(self.rebuildImportTiddler(importTitle,session,[index]));
+		}
+		self.setImportState(importTitle);
+	});
+	return true;
+};
+
+/*
+Make the import tiddler again after the sources at the given indexes have been added or changed, keeping the user's selections and renames of tiddlers from the other sources
+*/
+exports.rebuildImportTiddler = function(importTitle,session,indexes) {
+	var oldTiddler = this.getTiddler(importTitle),
+		oldSources = $tw.utils.parseJSONSafe(oldTiddler.fields.text,{}).sources || [],
+		newTiddler = this.makeImportTiddler(importTitle,session.sources),
+		changed = Object.create(null),
+		fields = Object.create(null),
+		choices = Object.create(null);
+	$tw.utils.each(indexes,function(index) {
+		$tw.utils.each(oldSources[index] && oldSources[index].titles,function(title) {
+			changed[title] = true;
+		});
+		$tw.utils.each(session.sources[index].tiddlers,function(tiddlerFields) {
+			changed[$tw.utils.trim(tiddlerFields.title)] = true;
+		});
+	});
+	$tw.utils.each(oldTiddler.fields,function(value,name) {
+		var match = /^(selection|rename|message|suppressed)-([\s\S]*)$/.exec(name);
+		if(!match) {
+			fields[name] = value;
+		} else if((match[1] === "selection" || match[1] === "rename") && !changed[match[2]] && !newTiddler.fields["suppressed-" + match[2]]) {
+			choices[name] = value;
+		}
+	});
+	return new $tw.Tiddler(fields,newTiddler.fields,choices);
 };
 
 /*
