@@ -171,6 +171,47 @@ exports.importDataTransfer = function(dataTransfer,fallbackTitle,callback) {
 	}
 };
 
+/*
+The data type that a drop imports when the user hasn't chosen one: the first in order of preference that has data, or null
+*/
+exports.getDefaultDataType = function(getData) {
+	for(var t=0; t<importDataTypes.length; t++) {
+		if(!$tw.browser || !$tw.browser.isIE || importDataTypes[t].IECompatible) {
+			var data = getData(importDataTypes[t].type);
+			if(data !== "" && data !== null && data !== undefined) {
+				return importDataTypes[t].type;
+			}
+		}
+	}
+	return null;
+};
+
+/*
+Whether any of the flavours of some data is a tiddler, for example one dragged from another wiki
+*/
+exports.containsTiddlerData = function(flavours) {
+	return Object.keys(flavours).some(function(type) {
+		return type === "text/vnd.tiddler" || (isUrlDataType(type) && /^data\:text\/vnd\.tiddler,/i.test($tw.utils.decodeURIComponentSafe(flavours[type])));
+	});
+};
+
+/*
+Make tiddlers from one flavour of dropped or pasted data. A pasted string that isn't a URL or a tiddler keeps its type
+*/
+exports.importDataToTiddlers = function(type,data,title,isPaste) {
+	var dataType = importDataTypes.filter(function(candidate) {
+		return candidate.type === type;
+	})[0];
+	if(isPaste && !isUrlDataType(type) && type !== "text/vnd.tiddler") {
+		return [{title: title, text: data, type: type}];
+	}
+	return dataType ? dataType.toTiddlerFieldsArray(data,title) : [{title: title, text: data}];
+};
+
+function isUrlDataType(type) {
+	return ["URL","text/x-moz-url","text/uri-list"].indexOf(type) !== -1;
+}
+
 exports.importPaste = function(item,fallbackTitle,callback) {
 	// Try each provided data type in turn
 	for(var t=0; t<importDataTypes.length; t++) {

@@ -521,4 +521,48 @@ describe("Import", function() {
 			expect(Object.keys(t.payload())).toEqual(["Two"]);
 		});
 	});
+
+	describe("pasted and dropped strings", function() {
+		var TITLE = "$:/Import";
+		var setup = function(isPaste,flavours,flavour) {
+			var wiki = new $tw.Wiki();
+			var source = wiki.parseStringSource({kind: "string", flavours: flavours, title: "Untitled", isPaste: isPaste},flavour);
+			wiki.addImportSources(TITLE,[source]);
+			return wiki;
+		};
+		var data = function(wiki) {
+			return JSON.parse(wiki.getTiddler(TITLE).fields.text);
+		};
+		var flavours = {"text/html": "<b>Hi</b>", "text/plain": "Hi"};
+
+		it("should switch format and back", function() {
+			var wiki = setup(true,flavours,"text/html"),
+				original = data(wiki);
+			expect(original.sources[0].flavours).toEqual(["text/html","text/plain"]);
+			wiki.reparseImportSource(TITLE,"1",undefined,"text/plain");
+			expect(data(wiki).tiddlers.Untitled).toEqual({title: "Untitled", text: "Hi", type: "text/plain"});
+			wiki.reparseImportSource(TITLE,"1",undefined,"text/html");
+			expect(data(wiki)).toEqual(original);
+		});
+
+		it("should not add a type to dropped data", function() {
+			var wiki = setup(false,flavours,"text/html");
+			expect(data(wiki).tiddlers.Untitled).toEqual({title: "Untitled", text: "<b>Hi</b>"});
+		});
+
+		it("should apply a deserializer, and reset it when the format changes", function() {
+			var wiki = setup(true,{"text/plain": "[{\"title\":\"A\"}]", "text/html": "x"},"text/plain");
+			wiki.reparseImportSource(TITLE,"1","application/json");
+			expect(Object.keys(data(wiki).tiddlers)).toEqual(["A"]);
+			wiki.addTiddler(new $tw.Tiddler(wiki.getTiddler(TITLE),{"deserializer-1": "application/json"}));
+			wiki.reparseImportSource(TITLE,"1","application/json","text/html");
+			expect(wiki.getTiddler(TITLE).fields["deserializer-1"]).toBeUndefined();
+			expect(data(wiki).sources[0].deserializer).toBe("");
+		});
+
+		it("should recognise tiddler data", function() {
+			expect($tw.utils.containsTiddlerData({"text/uri-list": "data:text/vnd.tiddler,%7B%7D"})).toBe(true);
+			expect($tw.utils.containsTiddlerData(flavours)).toBe(false);
+		});
+	});
 });

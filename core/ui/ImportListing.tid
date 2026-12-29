@@ -53,12 +53,28 @@ title: $:/core/ui/ImportListing
 <$action-sendmessage $message="tm-reparse-import" $param=<<currentTiddler>> source=<<sourceId>>/>
 \end
 
+\procedure flavourSelect()
+\whitespace trim
+<$let sourceId={{{ [<importJson>jsonget[sources],<sourceIndex>,[id]] }}}
+	stateTitle={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]] }}}
+	isDisabled={{{ [<stateTitle>get[reading]match[no]then[no]else[yes]] }}}>
+<$select class="tc-import-format" tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[flavour-]] }}} default={{{ [<importJson>jsonget[sources],<sourceIndex>,[flavour]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
+<$list filter="[<importJson>jsonget[sources],<sourceIndex>,[flavours]]" variable="flavour">
+<option value=<<flavour>>><$text text=<<flavour>>/></option>
+</$list>
+</$select>
+</$let>
+\end
+
 \procedure deserializerSelect()
 \whitespace trim
 <$let sourceId={{{ [<importJson>jsonget[sources],<sourceIndex>,[id]] }}}
 	stateTitle={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]] }}}
 	isDisabled={{{ [<stateTitle>get[reading]match[no]then[no]else[yes]] }}}>
-<$select tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[deserializer-]] }}} default={{{ [<importJson>jsonget[sources],<sourceIndex>,[deserializer]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
+<$select class="tc-import-deserializer" tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[deserializer-]] }}} default={{{ [<importJson>jsonget[sources],<sourceIndex>,[deserializer]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
+<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]match[string]] %>
+<option value=""><<lingo Listing/Sources/AsIs>></option>
+<%endif%>
 <optgroup label={{$:/language/Import/Listing/Sources/Suggested}}>
 <$list filter="[<importJson>jsonget[sources],<sourceIndex>,[suggested]]" variable="key">
 <option value=<<key>>><$text text=<<key>>/></option>
@@ -95,9 +111,15 @@ title: $:/core/ui/ImportListing
 <td class="tc-word-break">
 <%if [<sourceName>!is[blank]] %><$text text=<<sourceName>>/><%else%><<lingo Listing/Sources/OtherData>><%endif%>
 </td>
-<td class="tc-word-break"><$text text={{{ [<importJson>jsonget[sources],<sourceIndex>,[mimeType]] }}}/></td>
 <td class="tc-word-break">
-<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]match[file]] :filter[<tv-import-hide-deserializer>!match[yes]] %>
+<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]match[string]] :filter[<tv-import-hide-deserializer>!match[yes]] %>
+<<flavourSelect>>
+<%else%>
+<$text text={{{ [<importJson>jsonget[sources],<sourceIndex>,[mimeType]] }}}/>
+<%endif%>
+</td>
+<td class="tc-word-break">
+<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]regexp[^(file|string)$]] :filter[<tv-import-hide-deserializer>!match[yes]] %>
 <<deserializerSelect>>
 <%else%>
 <$text text={{{ [<importJson>jsonget[sources],<sourceIndex>,[deserializer]] }}}/>

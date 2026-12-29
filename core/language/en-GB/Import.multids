@@ -7,6 +7,7 @@ Listing/Cancel/Warning: Do you wish to cancel the import?
 Listing/Hint: These tiddlers are ready to import:
 Listing/Import/Caption: Import
 Listing/Select/Caption: Select
+Listing/Sources/AsIs: As is
 Listing/Sources/Cancelled: Decryption was cancelled
 Listing/Sources/Count/Caption: Tiddlers
 Listing/Sources/Deserializer/Caption: Deserializer

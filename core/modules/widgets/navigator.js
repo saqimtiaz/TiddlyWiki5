@@ -529,12 +529,13 @@ NavigatorWidget.prototype.handleImportTiddlersEvent = function(event) {
 };
 
 //
-// Parse a source of an import again with the deserializer that the user chose
+// Parse a source of an import again with the format or deserializer that the user chose
 NavigatorWidget.prototype.handleReparseImportEvent = function(event) {
 	var paramObject = event.paramObject || {},
 		importTiddler = this.wiki.getTiddler(event.param),
 		deserializer = paramObject.deserializer || (importTiddler && importTiddler.fields["deserializer-" + paramObject.source]);
-	this.wiki.reparseImportSource(event.param,paramObject.source,deserializer);
+	var flavour = importTiddler && importTiddler.fields["flavour-" + paramObject.source];
+	this.wiki.reparseImportSource(event.param,paramObject.source,deserializer,flavour);
 	return false;
 };
 

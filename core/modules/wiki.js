@@ -1671,6 +1671,11 @@ exports.makeImportTiddler = function(importTitle,sources) {
 		if(source.kind === "file") {
 			metadata.suggested = [self.getDeserializerType(source.mimeType)];
 			$tw.utils.pushTop(metadata.suggested,"text/plain");
+		} else if(source.kind === "string") {
+			metadata.flavour = source.flavour;
+			metadata.flavours = Object.keys(source.flavours);
+			metadata.suggested = [self.getDeserializerType(source.flavour)];
+			$tw.utils.pushTop(metadata.suggested,"text/plain");
 		}
 		sourceList.push(metadata);
 		// Process each tiddler
@@ -1694,7 +1699,7 @@ exports.makeImportTiddler = function(importTitle,sources) {
 		});
 	});
 	// Ready-made tiddlers have nothing to show or choose, so only record the sources if a file is involved
-	if($tw.utils.count(sources) && sources.some(function(source) {return !!source.name;})) {
+	if($tw.utils.count(sources) && sources.some(function(source) {return !!source.name || source.kind === "string" || !!source.listed;})) {
 		importData.sources = sourceList;
 	}
 	// Give the active upgrader modules a chance to process the incoming tiddlers
@@ -1795,6 +1800,27 @@ exports.parseSource = function(source,deserializer,callback) {
 			deserializer: self.getDeserializerType(source.mimeType,{deserializer: deserializer})
 		}));
 	});
+};
+
+/*
+Parse one flavour of a string source, returning a copy of the source that has the tiddlers. An undefined deserializer means the initial choice, and an empty one imports the data as it is
+*/
+exports.parseStringSource = function(source,flavour,deserializer) {
+	if(deserializer === undefined) {
+		deserializer = source.initialDeserializer || "";
+	}
+	var data = source.flavours[flavour],
+		tiddlers = [],
+		error;
+	try {
+		tiddlers = deserializer ?
+			this.deserializeTiddlers(null,data,{title: source.title},{deserializer: deserializer}) :
+			$tw.utils.importDataToTiddlers(flavour,data,source.title,source.isPaste);
+	} catch(e) {
+		console.log("Error importing '" + flavour + "' data: " + e);
+		error = String(e);
+	}
+	return $tw.utils.extend({},source,{flavour: flavour, mimeType: flavour, deserializer: deserializer, tiddlers: tiddlers, error: error});
 };
 
 /*
@@ -1947,7 +1973,7 @@ exports.restoreImportSources = function(importTiddler) {
 		});
 	});
 	sources = (data.sources || []).map(function(metadata) {
-		return {kind: "fixed", name: metadata.name, mimeType: metadata.mimeType, deserializer: metadata.deserializer, error: metadata.error, tiddlers: take(metadata.titles.filter(function(title) {
+		return {kind: "fixed", listed: true, name: metadata.name, mimeType: metadata.mimeType, deserializer: metadata.deserializer, error: metadata.error, tiddlers: take(metadata.titles.filter(function(title) {
 			return owners[title] === metadata;
 		}))};
 	});
@@ -1999,7 +2025,7 @@ exports.isReadingImport = function(importTitle) {
 /*
 Parse one source of a pending import again with the specified deserializer, and rebuild the import tiddler. Returns false if the source can't be parsed again
 */
-exports.reparseImportSource = function(importTitle,sourceId,deserializer) {
+exports.reparseImportSource = function(importTitle,sourceId,deserializer,flavour) {
 	var self = this,
 		session = this.importSessions && this.importSessions[importTitle],
 		index = parseInt(sourceId,10) - 1,
@@ -2008,7 +2034,22 @@ exports.reparseImportSource = function(importTitle,sourceId,deserializer) {
 			var tiddler = self.getTiddler(importTitle);
 			return !!tiddler && tiddler.fields.status === "pending";
 		};
-	if(!source || source.kind !== "file" || !isPending()) {
+	if(!source || !isPending()) {
+		return false;
+	}
+	if(source.kind === "string") {
+		if(flavour && flavour !== source.flavour) {
+			// A new format starts again with the initial deserializer
+			var fields = {};
+			fields["deserializer-" + sourceId] = undefined;
+			this.addTiddler(new $tw.Tiddler(this.getTiddler(importTitle),fields));
+			deserializer = undefined;
+		}
+		session.sources[index] = this.parseStringSource(source,flavour || source.flavour,deserializer);
+		this.addTiddler(this.rebuildImportTiddler(importTitle,session,[index]));
+		return true;
+	}
+	if(source.kind !== "file") {
 		return false;
 	}
 	// Choosing the default is the same as making no choice, which matters for encrypted files

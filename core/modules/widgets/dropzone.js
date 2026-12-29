@@ -194,6 +194,23 @@ DropZoneWidget.prototype.createImportBatch = function() {
 	};
 };
 
+/*
+Make an import source from the flavours of one dropped or pasted item, which must be captured during the event. Data holding a tiddler offers no choices
+*/
+DropZoneWidget.prototype.createStringSource = function(flavours,flavour,title,isPaste) {
+	var source = this.wiki.parseStringSource({
+			kind: "string",
+			flavours: flavours,
+			title: title,
+			isPaste: isPaste,
+			initialDeserializer: this.dropzoneDeserializer
+		},flavour);
+	if($tw.log.IMPORT) {
+		console.log("Importing data type '" + flavour + "', data: '" + flavours[flavour] + "'");
+	}
+	return $tw.utils.containsTiddlerData(flavours) ? {kind: "fixed", tiddlers: source.tiddlers} : source;
+};
+
 DropZoneWidget.prototype.handleDropEvent  = function(event) {
 	this.leaveDrag(event);
 	// Check for being over a TEXTAREA or INPUT
@@ -212,13 +229,7 @@ DropZoneWidget.prototype.handleDropEvent  = function(event) {
 	event.preventDefault();
 	// Stop the drop ripple up to any parent handlers
 	event.stopPropagation();
-	var batch = this.createImportBatch(),
-		deserializeString = function(item,fallbackTitle) {
-			var callback = batch.add();
-			item.getAsString(function(str) {
-				callback(self.wiki.deserializeTiddlers(null,str,{title: fallbackTitle},{deserializer: self.dropzoneDeserializer}));
-			});
-		};
+	var batch = this.createImportBatch();
 	// Import any files in the drop
 	var numFiles = 0;
 	// If we have type text/vnd.tiddlywiki then skip trying to import files
@@ -233,94 +244,82 @@ DropZoneWidget.prototype.handleDropEvent  = function(event) {
 	}
 	// Try to import the various data types we understand
 	if(numFiles === 0) {
-		var fallbackTitle = self.wiki.generateNewTitle("Untitled");
-		//Use the deserializer specified if any
+		var title = this.wiki.generateNewTitle("Untitled"),
+			flavours = getFlavours(dataTransfer),
+			addSource = function(flavour) {
+				var source = self.createStringSource(flavours,flavour,title,false);
+				batch.add()(source.tiddlers,source);
+			};
 		if(this.dropzoneDeserializer) {
-			for(var t= 0; t<dataTransfer.items.length; t++) {
-				if(dataTransfer.items[t].kind === "string") {
-					deserializeString(dataTransfer.items[t],fallbackTitle);
+			// The specified deserializer is applied to every string item
+			$tw.utils.each(dataTransfer.items,function(item) {
+				if(item.kind === "string") {
+					flavours[item.type] = dataTransfer.getData(item.type);
+					addSource(item.type);
 				}
-			}
-		} else {
-			// importDataTransfer doesn't call back if there is no usable data
-			var callback = batch.add(),
-				called = false;
-			$tw.utils.importDataTransfer(dataTransfer,fallbackTitle,function(tiddlerFieldsArray) {
-				called = true;
-				callback(tiddlerFieldsArray);
 			});
-			if(!called) {
-				callback([]);
+		} else {
+			var flavour = $tw.utils.getDefaultDataType(function(type) {return dataTransfer.getData(type);});
+			if(flavour) {
+				var data = dataTransfer.getData(flavour);
+				// "URL" and "Text" are aliases, so prefer the real flavour with the same data
+				var alias = {"URL": "text/uri-list", "Text": "text/plain"}[flavour];
+				if(alias && flavours[alias] === data) {
+					flavour = alias;
+				}
+				flavours[flavour] = data;
+				addSource(flavour);
 			}
 		}
 	}
 	batch.close();
 };
 
-DropZoneWidget.prototype.handlePasteEvent  = function(event) {
-	var self = this,
-		batch;
-	var getItem = function(type) {
-		type = type || "text/plain";
-		var callback = batch.add();
-		return function(str) {
-			// Use the deserializer specified if any
-			if(self.dropzoneDeserializer) {
-				tiddlerFields = self.wiki.deserializeTiddlers(null,str,{title: self.wiki.generateNewTitle("Untitled " + type)},{deserializer:self.dropzoneDeserializer});
-				callback(tiddlerFields);
-			} else {
-				tiddlerFields = {
-					title: self.wiki.generateNewTitle("Untitled " + type),
-					text: str,
-					type: type
-				};
-				if($tw.log.IMPORT) {
-					console.log("Importing string '" + str + "', type: '" + type + "'");
-				}
-				callback([tiddlerFields]);
-			}
-		};
-	};
-	// Let the browser handle it if we're in a textarea or input box
-	if(["TEXTAREA","INPUT"].indexOf(event.target.tagName) == -1 && !event.target.isContentEditable && !event.twEditor) {
-		var items = event.clipboardData.items;
-		// Tell the browser that we've handled the paste
-		event.stopPropagation();
-		event.preventDefault();
-		batch = this.createImportBatch();
-		// Enumerate the clipboard items
-		for(var t = 0; t<items.length; t++) {
-			var item = items[t];
-			if(item.kind === "file") {
-				// Import any files
-				this.wiki.readFile(item.getAsFile(),{
-					callback: batch.add(),
-					deserializer: this.dropzoneDeserializer
-				});
-			} else if(item.kind === "string" && !["text/html", "text/plain", "Text"].includes(item.type) && $tw.utils.itemHasValidDataType(item)) {
-				// Try to import the various data types we understand
-				var fallbackTitle = self.wiki.generateNewTitle("Untitled");
-				//Use the deserializer specified if any
-				if(this.dropzoneDeserializer) {
-					var callback = batch.add();
-					item.getAsString((function(callback,fallbackTitle) {
-						return function(str) {
-							callback(self.wiki.deserializeTiddlers(null,str,{title: fallbackTitle},{deserializer: self.dropzoneDeserializer}));
-						};
-					})(callback,fallbackTitle));
-				} else {
-					$tw.utils.importPaste(item,fallbackTitle,batch.add());
-				}
-			} else if(item.kind === "string") {
-				// Create tiddlers from string items
-				var tiddlerFields;
-				// It's important to give getAsString a closure with the right type
-				// So it can be added to the import queue
-				item.getAsString(getItem(item.type));
-			}
+/*
+Read every string flavour of a drop or paste. This is only possible during the event
+*/
+function getFlavours(dataTransfer) {
+	var flavours = {};
+	$tw.utils.each(dataTransfer.types,function(type) {
+		var data = type !== "Files" && dataTransfer.getData(type);
+		if(data) {
+			flavours[type] = data;
 		}
-		batch.close();
+	});
+	return flavours;
+}
+
+DropZoneWidget.prototype.handlePasteEvent  = function(event) {
+	// Let the browser handle it if we're in a textarea or input box
+	if(["TEXTAREA","INPUT"].indexOf(event.target.tagName) !== -1 || event.target.isContentEditable || event.twEditor) {
+		return;
 	}
+	var clipboardData = event.clipboardData,
+		items = clipboardData.items;
+	// Tell the browser that we've handled the paste
+	event.stopPropagation();
+	event.preventDefault();
+	var batch = this.createImportBatch(),
+		flavours = getFlavours(clipboardData);
+	// Each item of the clipboard becomes a source of its own
+	for(var t = 0; t<items.length; t++) {
+		var item = items[t];
+		if(item.kind === "file") {
+			this.wiki.readFile(item.getAsFile(),{
+				callback: batch.add(),
+				deserializer: this.dropzoneDeserializer
+			});
+		} else if(item.kind === "string") {
+			var type = item.type || "text/plain",
+				isText = ["text/html","text/plain","Text"].indexOf(type) !== -1,
+				// Recognised data types such as URLs don't have the type in their title
+				title = this.wiki.generateNewTitle(!isText && $tw.utils.itemHasValidDataType(item) ? "Untitled" : "Untitled " + type);
+			flavours[type] = clipboardData.getData(item.type);
+			var source = this.createStringSource(flavours,type,title,true);
+			batch.add()(source.tiddlers,source);
+		}
+	}
+	batch.close();
 };
 
 /*
