@@ -4,7 +4,7 @@ title: $:/core/ui/ImportListing
 
 \define messageField() message-$(payloadTiddler)$
 
-\define payloadTitleFilter() [<currentTiddler>get<renameField>minlength[1]else<payloadTiddler>]
+\define payloadTitleFilter() [<payloadTiddler>subtiddlerget<currentTiddler>,[title]] :else[<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>]
 
 \define overWriteWarning()
 \whitespace trim
@@ -33,19 +33,28 @@ title: $:/core/ui/ImportListing
 
 \define selectionField() selection-$(payloadTiddler)$
 
-\define renameField() rename-$(payloadTiddler)$
-
 \define suppressedField() suppressed-$(payloadTiddler)$
 
 \define previewPopupState() $(currentTiddler)$!!popup-$(payloadTiddler)$
 
 \define renameFieldState() $(currentTiddler)$!!state-rename-$(payloadTiddler)$
 
-\define select-all-actions()
+\procedure renameActions()
 \whitespace trim
-<$list filter="[all[current]plugintiddlers[]sort[title]]" variable="payloadTiddler">
-<$action-setfield $field={{{ [<payloadTiddler>addprefix[selection-]] }}} $value={{$:/state/import/select-all}}/>
-</$list>
+<$let newTitle={{{ [<actionValue>trim[]!is[blank]] :else[<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>] }}}>
+<$action-setfield $tiddler=<<importTitle>> text={{{ [<importTitle>get[text]jsonset[tiddlers],<payloadTiddler>,[title],<newTitle>] }}}/>
+</$let>
+\end
+
+\function tf.selectedWithSameTitle() [subfilter<payloadTitleFilter>subtiddlerfind<importTitle>,[title]] :map[<currentTiddler>addprefix[selection-]] :filter[<importTitle>get<currentTiddler>else[checked]match[checked]]
+
+\procedure duplicateWarning()
+\whitespace trim
+<%if [<importTitle>get<selectionField>else[checked]match[checked]] %>
+<%if [function[tf.selectedWithSameTitle]count[]compare:number:gt[1]] %>
+<div><<lingo Listing/Rename/DuplicateWarning>></div>
+<%endif%>
+<%endif%>
 \end
 
 \procedure reparseActions()
@@ -55,11 +64,11 @@ title: $:/core/ui/ImportListing
 
 \procedure flavourSelect()
 \whitespace trim
-<$let sourceId={{{ [<importJson>jsonget[sources],<sourceIndex>,[id]] }}}
+<$let sourceId={{{ [<sourceJson>jsonget[id]] }}}
 	stateTitle={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]] }}}
 	isDisabled={{{ [<stateTitle>get[reading]match[no]then[no]else[yes]] }}}>
-<$select class="tc-import-format" tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[flavour-]] }}} default={{{ [<importJson>jsonget[sources],<sourceIndex>,[flavour]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
-<$list filter="[<importJson>jsonget[sources],<sourceIndex>,[flavours]]" variable="flavour">
+<$select class="tc-import-format" tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[flavour-]] }}} default={{{ [<sourceJson>jsonget[flavour]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
+<$list filter="[<sourceJson>jsonget[flavours]]" variable="flavour">
 <option value=<<flavour>>><$text text=<<flavour>>/></option>
 </$list>
 </$select>
@@ -68,20 +77,20 @@ title: $:/core/ui/ImportListing
 
 \procedure deserializerSelect()
 \whitespace trim
-<$let sourceId={{{ [<importJson>jsonget[sources],<sourceIndex>,[id]] }}}
+<$let sourceId={{{ [<sourceJson>jsonget[id]] }}}
 	stateTitle={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]] }}}
 	isDisabled={{{ [<stateTitle>get[reading]match[no]then[no]else[yes]] }}}>
-<$select class="tc-import-deserializer" tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[deserializer-]] }}} default={{{ [<importJson>jsonget[sources],<sourceIndex>,[deserializer]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
-<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]match[string]] %>
+<$select class="tc-import-deserializer" tiddler=<<currentTiddler>> field={{{ [<sourceId>addprefix[deserializer-]] }}} default={{{ [<sourceJson>jsonget[deserializer]] }}} disabled=<<isDisabled>> actions=<<reparseActions>>>
+<%if [<sourceJson>jsonget[kind]match[string]] %>
 <option value=""><<lingo Listing/Sources/AsIs>></option>
 <%endif%>
 <optgroup label={{$:/language/Import/Listing/Sources/Suggested}}>
-<$list filter="[<importJson>jsonget[sources],<sourceIndex>,[suggested]]" variable="key">
+<$list filter="[<sourceJson>jsonget[suggested]]" variable="key">
 <option value=<<key>>><$text text=<<key>>/></option>
 </$list>
 </optgroup>
 <optgroup label={{$:/language/Import/Listing/Sources/Others}}>
-<$list filter="[deserializers[]] -[[(DOM)]] -[<importJson>jsonget[sources],<sourceIndex>,[suggested]] +[sort[]]" variable="key">
+<$list filter="[deserializers[]] -[[(DOM)]] -[<sourceJson>jsonget[suggested]] +[sort[]]" variable="key">
 <option value=<<key>>><$text text=<<key>>/></option>
 </$list>
 </optgroup>
@@ -89,67 +98,179 @@ title: $:/core/ui/ImportListing
 </$let>
 \end
 
-\procedure importSources()
+\procedure renamedFrom()
 \whitespace trim
-<$let importJson={{{ [<currentTiddler>get[text]] }}}>
-<%if [<importJson>jsonindexes[sources]] %>
-<div class="tc-table-wrapper">
-<table class="tc-import-sources">
-<tbody>
-<tr>
-<th align="left"><<lingo Listing/Sources/Name/Caption>></th>
-<th align="left"><<lingo Listing/Sources/Type/Caption>></th>
-<th align="left"><<lingo Listing/Sources/Deserializer/Caption>></th>
-<th align="left"><<lingo Listing/Sources/Count/Caption>></th>
-<th align="left"><<lingo Listing/Status/Caption>></th>
-</tr>
-<$list filter="[<importJson>jsonindexes[sources]]" variable="sourceIndex">
-<$let sourceName={{{ [<importJson>jsonget[sources],<sourceIndex>,[name]] }}}
-	sourceError={{{ [<importJson>jsonget[sources],<sourceIndex>,[error]] }}}
-	tiddlerCount={{{ [<importJson>jsonindexes[sources],<sourceIndex>,[titles]count[]] }}}>
-<tr class={{{ [<sourceError>!is[blank]then[tc-row-warning]] :else[<tiddlerCount>match[0]then[tc-row-warning]] }}}>
-<td class="tc-word-break">
-<%if [<sourceName>!is[blank]] %><$text text=<<sourceName>>/><%else%><<lingo Listing/Sources/OtherData>><%endif%>
-</td>
-<td class="tc-word-break">
-<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]match[string]] :filter[<tv-import-hide-deserializer>!match[yes]] %>
-<<flavourSelect>>
-<%else%>
-<$text text={{{ [<importJson>jsonget[sources],<sourceIndex>,[mimeType]] }}}/>
-<%endif%>
-</td>
-<td class="tc-word-break">
-<%if [<importJson>jsonget[sources],<sourceIndex>,[kind]regexp[^(file|string)$]] :filter[<tv-import-hide-deserializer>!match[yes]] %>
-<<deserializerSelect>>
-<%else%>
-<$text text={{{ [<importJson>jsonget[sources],<sourceIndex>,[deserializer]] }}}/>
-<%endif%>
-</td>
-<td><<tiddlerCount>></td>
-<td class="tc-word-break">
-<%if [<sourceError>!is[blank]] %>
-<div><<lingo Listing/Sources/Error>>&#32;<$text text=<<sourceError>>/></div>
-<%elseif [<tiddlerCount>match[0]] %>
-<div><<lingo Listing/Sources/Empty>></div>
-<%endif%>
-<%if [<importJson>jsonindexes[sources],<sourceIndex>,[replaced]] %>
-<div>
-<<lingo Listing/Sources/Replaced>>&#32;<$list filter="[<importJson>jsonget[sources],<sourceIndex>,[replaced]]" variable="replacedTitle" join=", "><$text text=<<replacedTitle>>/></$list>
-</div>
-<%endif%>
-</td>
-</tr>
-</$let>
-</$list>
-</tbody>
-</table>
-</div>
+<$let original={{{ [<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>] }}}>
+<%if [<payloadTiddler>subtiddlerget<currentTiddler>,[title]] :filter[!match<original>] %>
+<div class="tc-import-note"><<lingo Listing/Rename/RenamedFrom>>&#32;<$text text=<<original>>/></div>
 <%endif%>
 </$let>
 \end
 
+\procedure importRow()
 \whitespace trim
-<<importSources>>
+<$let renameInput={{{ [<importTitle>addprefix[$:/temp/import-rename/]addsuffix[/]addsuffix<payloadTiddler>] }}}>
+<tr class={{{[<currentTiddler>has<suppressedField>then[tc-row-disabled]] ~[subfilter<payloadTitleFilter>is[tiddler]then[tc-row-warning]] }}}>
+<td>
+<$checkbox field=<<selectionField>> checked="checked" unchecked="unchecked" default="checked" disabled={{{[<currentTiddler>has<suppressedField>then[yes]else[no]]}}}/>
+</td>
+<td>
+<$reveal type="nomatch" state=<<renameFieldState>> text="yes" tag="div" class="tc-flex">
+<div class="tc-flex-grow-1">
+<$reveal type="nomatch" state=<<previewPopupState>> text="yes" tag="div" class="tc-flex">
+<$button class="tc-btn-invisible tc-btn-dropdown tc-flex-grow-1 tc-word-break" set=<<previewPopupState>> setTo="yes" disabled={{{[<currentTiddler>has<suppressedField>then[yes]else[no]]}}}>
+<span class="tc-small-gap-right">{{$:/core/images/right-arrow}}</span><$text text={{{[subfilter<payloadTitleFilter>]}}}/>
+</$button>
+</$reveal>
+<$reveal type="match" state=<<previewPopupState>> text="yes" tag="div">
+<$button class="tc-btn-invisible tc-btn-dropdown" set=<<previewPopupState>> setTo="no">
+<span class="tc-small-gap-right">{{$:/core/images/down-arrow}}</span><$text text={{{[subfilter<payloadTitleFilter>]}}}/>
+</$button>
+</$reveal>
+</div>
+<$list filter="[<currentTiddler>!has<suppressedField>]">
+<$button class="tc-btn-invisible" tooltip={{{[<lingo-base>addsuffix[Listing/Rename/Tooltip]get[text]]}}}>
+<$action-setfield $tiddler=<<renameInput>> text={{{ [subfilter<payloadTitleFilter>] }}}/>
+<$action-setfield $tiddler=<<importTitle>> $field={{{ [<payloadTiddler>addprefix[state-rename-]] }}} $value="yes"/>
+{{$:/core/images/edit-button}}
+</$button>
+</$list>
+</$reveal>
+<$reveal type="match" state=<<renameFieldState>> text="yes" tag="div" class="tc-flex">
+<$edit-text tiddler=<<renameInput>> default=<<payloadTiddler>> tag="input" class="tc-import-rename tc-flex-grow-1" focus="yes" inputActions=<<renameActions>>/>
+<$button class="tc-btn-invisible tc-import-rename-done" tooltip={{{[<lingo-base>addsuffix[Listing/Rename/Done/Tooltip]get[text]]}}}>
+<$action-setfield $tiddler=<<importTitle>> $field={{{ [<payloadTiddler>addprefix[state-rename-]] }}} $value="no"/>
+<$action-deletetiddler $tiddler=<<renameInput>>/>
+{{$:/core/images/done-button}}
+</$button>
+</$reveal>
+</td>
+<td>
+<<selectionInfo>>
+&#32;
+<<libraryInfo>>
+&#32;
+<<overWriteWarning>>
+<<duplicateWarning>>
+<<renamedFrom>>
+</td>
+</tr>
+<$reveal type="match" text="yes" state=<<previewPopupState>> tag="tr">
+<td colspan="3">
+<$let selectedPreview={{{ [{$:/state/importpreviewtype}!is[blank]] :else[[$:/core/ui/ImportPreviews/Text]] }}}>
+<div class="tc-import-preview-types" role="group" aria-label={{$:/language/Import/Listing/Preview}}>
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/ImportPreview]!has[draft.of]]" variable="previewType">
+<$button set="$:/state/importpreviewtype" setTo=<<previewType>> class={{{ tc-import-pill [<previewType>match<selectedPreview>then[tc-selected]] +[join[ ]] }}} aria-pressed={{{ [<previewType>match<selectedPreview>then[true]else[false]] }}}>
+<$transclude $tiddler=<<previewType>> $field="caption" $mode="inline"/>
+</$button>
+</$list>
+</div>
+<div>
+<$transclude tiddler=<<selectedPreview>>/>
+</div>
+</$let>
+</td>
+</$reveal>
+</$let>
+\end
+
+\procedure importRows(keys)
+\whitespace trim
+<div class="tc-table-wrapper">
+<table class="tc-import-table">
+<tbody>
+<$list filter="[enlist<keys>sort[]]" variable="payloadTiddler">
+<<importRow>>
+</$list>
+</tbody>
+</table>
+</div>
+\end
+
+\procedure selectSource(value)
+\whitespace trim
+<$list filter="[enlist<keys>]" variable="payloadTiddler">
+<%if [<importTitle>!has<suppressedField>] %>
+<$action-setfield $tiddler=<<importTitle>> $field={{{ [<payloadTiddler>addprefix[selection-]] }}} $value=<<value>>/>
+<%endif%>
+</$list>
+\end
+
+\procedure selectSourceCheckbox()
+\whitespace trim
+<$checkbox field={{{ [<sourceIndex>addprefix[select-source-]] }}} checked="checked" unchecked="unchecked" default="checked" checkactions="""<<selectSource "checked">>""" uncheckactions="""<<selectSource "unchecked">>""" aria-label={{$:/language/Import/Listing/Select/Caption}}/>
+\end
+
+\procedure sourceCard()
+\whitespace trim
+<$let sourceJson={{{ [<currentTiddler>get[text]jsonextract[sources],<sourceIndex>] }}}
+	sourceName={{{ [<sourceJson>jsonget[name]] }}}
+	sourceKind={{{ [<sourceJson>jsonget[kind]] }}}
+	sourceError={{{ [<sourceJson>jsonget[error]] }}}
+	readAs={{{ [<sourceJson>jsonget[deserializer]] }}}
+	defaultReadAs={{{ [<sourceKind>match[file]] :map[<sourceJson>jsonget[suggested]first[]] }}}
+	keys={{{ [<sourceJson>jsonget[keys]format:titlelist[]join[ ]] }}}
+	tiddlerCount={{{ [<sourceJson>jsonget[keys]count[]] }}}
+	advancedField={{{ [<sourceIndex>addprefix[state-advanced-]] }}}
+	advancedDefault={{{ [<sourceError>!is[blank]then[yes]] :else[<tiddlerCount>match[0]then[yes]] :else[[no]] }}}
+	hasAdvanced={{{ [<sourceKind>regexp[^(file|string)$]] :filter[<tv-import-hide-deserializer>!match[yes]] :map[[yes]] }}}>
+<section class={{{ tc-import-source [<sourceError>!is[blank]then[tc-row-warning]] :else[<tiddlerCount>match[0]then[tc-row-warning]] +[join[ ]] }}}>
+<div class="tc-import-source-header">
+<%if [<tiddlerCount>!match[0]] %><<selectSourceCheckbox>><%endif%>
+<strong class="tc-word-break"><%if [<sourceName>!is[blank]] %><$text text=<<sourceName>>/><%else%><<lingo Listing/Sources/OtherData>><%endif%></strong>
+<span class="tc-import-note">
+<%if [<sourceJson>jsonget[mimeType]!is[blank]] %><$text text={{{ [<sourceJson>jsonget[mimeType]] }}}/>&#32;·&#32;<%endif%>
+<<tiddlerCount>>&#32;<%if [<tiddlerCount>match[1]] %><<lingo Listing/Sources/Tiddler>><%else%><<lingo Listing/Sources/Tiddlers>><%endif%>
+<%if [<hasAdvanced>match[yes]] :filter[<readAs>!is[blank]] :filter[<readAs>!match<defaultReadAs>] %>&#32;·&#32;<<lingo Listing/Sources/ReadAs>>&#32;<$text text=<<readAs>>/><%endif%>
+</span>
+<%if [<hasAdvanced>match[yes]] %>
+<$let isOpen={{{ [<currentTiddler>get<advancedField>] :else[<advancedDefault>] }}}>
+<$button class="tc-import-pill tc-import-advanced-button" setTitle=<<currentTiddler>> setField=<<advancedField>> setTo={{{ [<isOpen>match[yes]then[no]else[yes]] }}} aria-expanded={{{ [<isOpen>match[yes]then[true]else[false]] }}}>
+<<lingo Listing/Sources/Advanced>>&#32;<%if [<isOpen>match[yes]] %>{{$:/core/images/chevron-up}}<%else%>{{$:/core/images/chevron-down}}<%endif%>
+</$button>
+</$let>
+<%endif%>
+</div>
+<%if [<hasAdvanced>match[yes]] %>
+<$reveal type="match" stateTitle=<<currentTiddler>> stateField=<<advancedField>> text="yes" default=<<advancedDefault>> animate="yes" tag="div">
+<div class="tc-import-drawer">
+<%if [<sourceKind>match[string]] %>
+<label><<lingo Listing/Sources/Format>>&#32;<<flavourSelect>></label>
+<%endif%>
+<label><<lingo Listing/Sources/ReadItAs>>&#32;<<deserializerSelect>></label>
+</div>
+</$reveal>
+<%endif%>
+<%if [<sourceError>!is[blank]] %>
+<div class="tc-import-message"><<lingo Listing/Sources/Error>>&#32;<$text text=<<sourceError>>/></div>
+<%elseif [<tiddlerCount>match[0]] %>
+<div class="tc-import-message"><<lingo Listing/Sources/Empty>></div>
+<%endif%>
+<$transclude $variable="importRows" keys=<<keys>>/>
+</section>
+</$let>
+\end
+
+\function tf.listedKeys() [<importTitle>get[text]jsonindexes[sources]] :map:flat[<importTitle>get[text]jsonget[sources],<currentTiddler>,[keys]]
+
+\function tf.otherKeys() [<importTitle>plugintiddlers[]] -[function[tf.listedKeys]] +[format:titlelist[]join[ ]]
+
+\whitespace trim
+<$let importTitle=<<currentTiddler>> originals={{{ [<currentTiddler>get[text]jsonextract[originals]] }}}>
+<$list filter="[<importTitle>get[text]jsonindexes[sources]]" variable="sourceIndex">
+<<sourceCard>>
+</$list>
+<%if [function[tf.otherKeys]!is[blank]] %>
+<section class="tc-import-source">
+<$let keys={{{ [function[tf.otherKeys]] }}} sourceIndex="other">
+<div class="tc-import-source-header">
+<<selectSourceCheckbox>>
+<strong><<lingo Listing/Sources/OtherData>></strong>
+</div>
+<$transclude $variable="importRows" keys=<<keys>>/>
+</$let>
+</section>
+<%endif%>
 <%if [all[shadows+tiddlers]tag[$:/tags/ImportOptions]limit[1]] %>
 	<$reveal type="nomatch" state="$:/state/import/options" text="yes" tag="div">
 		<$button class="tc-btn-invisible tc-btn-dropdown" set="$:/state/import/options" setTo="yes" aria-label={{$:/language/Import/Listing/ImportOptions/Caption}} aria-expanded="false">
@@ -184,71 +305,4 @@ title: $:/core/ui/ImportListing
 	</$reveal>
 <%endif%>
 
-<div class="tc-table-wrapper">
-<table class="tc-import-table">
-<tbody>
-<tr>
-<th align="left">
-<$checkbox tiddler="$:/state/import/select-all" field="text" checked="checked" unchecked="unchecked" default="checked" actions=<<select-all-actions>>>
-&#32;
-<<lingo Listing/Select/Caption>>
-</$checkbox>
-</th>
-<th>
-<<lingo Listing/Title/Caption>>
-</th>
-<th>
-<<lingo Listing/Status/Caption>>
-</th>
-</tr>
-<$list filter="[all[current]plugintiddlers[]sort[title]]" variable="payloadTiddler">
-<tr class={{{[<currentTiddler>has<suppressedField>then[tc-row-disabled]] ~[subfilter<payloadTitleFilter>is[tiddler]then[tc-row-warning]] }}}>
-<td>
-<$checkbox field=<<selectionField>> checked="checked" unchecked="unchecked" default="checked" disabled={{{[<currentTiddler>has<suppressedField>then[yes]else[no]]}}}/>
-</td>
-<td>
-<$reveal type="nomatch" state=<<renameFieldState>> text="yes" tag="div">
-<$reveal type="nomatch" state=<<previewPopupState>> text="yes" tag="div" class="tc-flex">
-<$button class="tc-btn-invisible tc-btn-dropdown tc-flex-grow-1 tc-word-break" set=<<previewPopupState>> setTo="yes" disabled={{{[<currentTiddler>has<suppressedField>then[yes]else[no]]}}}>
-<span class="tc-small-gap-right">{{$:/core/images/right-arrow}}</span><$text text={{{[subfilter<payloadTitleFilter>]}}}/>
-</$button>
-<$list filter="[<currentTiddler>!has<suppressedField>]"><$button class="tc-btn-invisible" set=<<renameFieldState>> setTo="yes" tooltip={{{[<lingo-base>addsuffix[Listing/Rename/Tooltip]get[text]]}}}>{{$:/core/images/edit-button}}</$button></$list>
-</$reveal>
-<$reveal type="match" state=<<previewPopupState>> text="yes" tag="div">
-<$button class="tc-btn-invisible tc-btn-dropdown" set=<<previewPopupState>> setTo="no">
-<span class="tc-small-gap-right">{{$:/core/images/down-arrow}}</span><$text text={{{[subfilter<payloadTitleFilter>]}}}/>
-</$button>
-</$reveal>
-</$reveal>
-<$reveal type="match" state=<<renameFieldState>> text="yes" tag="div">
-<$text text={{{[<lingo-base>addsuffix[Listing/Rename/Prompt]get[text]]}}}/>
-</$reveal>
-</td>
-<td>
-<<selectionInfo>>
-&#32;
-<<libraryInfo>>
-&#32;
-<<overWriteWarning>>
-</td>
-</tr>
-<$reveal type="match" state=<<renameFieldState>> text="yes" tag="tr">
-	<td colspan="3">
-		<div class="tc-flex">
-			<$edit-text field=<<renameField>> default={{{[<payloadTiddler>]}}} tag="input" class="tc-import-rename tc-flex-grow-1"/>
-		</div>
-	</td>
-</$reveal>
-<$reveal type="match" text="yes" state=<<previewPopupState>> tag="tr">
-<td colspan="3">
-<$list filter="[{$:/state/importpreviewtype}has[text]]" variable="listItem" emptyMessage={{$:/core/ui/ImportPreviews/Text}}>
-	<div>
-		<$transclude tiddler={{$:/state/importpreviewtype}}/>
-	</div>
-</$list>
-</td>
-</$reveal>
-</$list>
-</tbody>
-</table>
-</div>
+</$let>

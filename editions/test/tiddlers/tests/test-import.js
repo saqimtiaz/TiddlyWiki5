@@ -9,6 +9,12 @@ Characterisation tests for the import process. They record how it behaves now, s
 
 "use strict";
 
+var rename = function(wiki,key,title) {
+	var data = JSON.parse(wiki.getTiddlerText("$:/Import"));
+	data.tiddlers[key].title = title;
+	wiki.addTiddler(new $tw.Tiddler(wiki.getTiddler("$:/Import"),{text: JSON.stringify(data)}));
+};
+
 describe("Import", function() {
 
 	describe("default deserializer selection", function() {
@@ -195,12 +201,12 @@ describe("Import", function() {
 				]),
 				data = JSON.parse(tiddler.fields.text);
 			expect(data.sources).toEqual([
-				{id: "1", kind: "file", name: "a.json", mimeType: "application/json", deserializer: "application/json", titles: ["One"], replaced: ["One"], suggested: ["application/json","text/plain"]},
-				{id: "2", kind: "fixed", titles: ["One","Two"]}
+				{id: "1", kind: "file", name: "a.json", mimeType: "application/json", deserializer: "application/json", keys: ["One"], suggested: ["application/json","text/plain"]},
+				{id: "2", kind: "fixed", keys: ["One#2","Two"]}
 			]);
 		});
 
-		it("should note which tiddlers of a source a later one replaced", function() {
+		it("should give each source its own keys for repeated titles", function() {
 			var wiki = $tw.test.wiki(),
 				tiddler = wiki.makeImportTiddler("$:/Import",[
 					{kind: "file", name: "a", tiddlers: [{title: "X"},{title: "X"},{title: "Y"}]},
@@ -208,10 +214,7 @@ describe("Import", function() {
 					{kind: "file", name: "c", tiddlers: []}
 				]),
 				sources = JSON.parse(tiddler.fields.text).sources;
-			expect(sources[0].titles).toEqual(["X","Y"]);
-			expect(sources[0].replaced).toEqual(["X"]);
-			expect(sources[1].replaced).toBeUndefined();
-			expect(sources[2].titles).toEqual([]);
+			expect(sources.map(function(source) {return source.keys;})).toEqual([["X","Y"],["X#2"],[]]);
 		});
 
 		it("should leave the payload of ready-made tiddlers as it was", function() {
@@ -280,12 +283,12 @@ describe("Import", function() {
 		it("should keep the choices made for other sources only", function() {
 			var wiki = setup();
 			wiki.setText("$:/Import","selection-T",null,"unchecked");
-			wiki.setText("$:/Import","rename-T",null,"Renamed");
+			rename(wiki,"T","Renamed");
 			wiki.setText("$:/Import","selection-J1",null,"unchecked");
 			wiki.reparseImportSource("$:/Import","1","application/json");
 			var fields = wiki.getTiddler("$:/Import").fields;
 			expect(fields["selection-T"]).toBe("unchecked");
-			expect(fields["rename-T"]).toBe("Renamed");
+			expect(JSON.parse(fields.text).tiddlers.T.title).toBe("Renamed");
 			expect(fields["selection-J1"]).toBeUndefined();
 		});
 
@@ -451,16 +454,16 @@ describe("Import", function() {
 			expect(Object.keys(t.payload("$:/Custom"))).toEqual(["One"]);
 		});
 
-		it("should merge into a pending import, the later title winning", function() {
+		it("should merge into a pending import, keeping repeated titles", function() {
 			var t = setup();
 			t.importTiddlers([{title: "One", text: "old"},{title: "Two"}]);
 			t.wiki.setText("$:/Import","selection-Two",null,"unchecked");
-			t.wiki.setText("$:/Import","rename-Two",null,"Renamed");
+			rename(t.wiki,"Two","Renamed");
 			t.importTiddlers([{title: "One", text: "new"},{title: "Three"}]);
-			expect(Object.keys(t.payload())).toEqual(["One","Two","Three"]);
-			expect(t.payload().One.text).toBe("new");
+			expect(Object.keys(t.payload())).toEqual(["One","Two","One#2","Three"]);
+			expect(t.payload()["One#2"].text).toBe("new");
 			expect(t.field("selection-Two")).toBe("unchecked");
-			expect(t.field("rename-Two")).toBe("Renamed");
+			expect(t.payload().Two.title).toBe("Renamed");
 		});
 
 		it("should apply each drop's content types filter", function() {
@@ -492,7 +495,7 @@ describe("Import", function() {
 			var t = setup();
 			t.importTiddlers([{title: "One", text: "1"},{title: "Two", text: "2"},{title: "Three", text: "3"}]);
 			t.wiki.setText("$:/Import","selection-Two",null,"unchecked");
-			t.wiki.setText("$:/Import","rename-Three",null,"Renamed");
+			rename(t.wiki,"Three","Renamed");
 			t.performImport();
 			expect(t.wiki.getTiddlerText("One")).toBe("1");
 			expect(t.wiki.tiddlerExists("Two")).toBe(false);
@@ -563,6 +566,49 @@ describe("Import", function() {
 		it("should recognise tiddler data", function() {
 			expect($tw.utils.containsTiddlerData({"text/uri-list": "data:text/vnd.tiddler,%7B%7D"})).toBe(true);
 			expect($tw.utils.containsTiddlerData(flavours)).toBe(false);
+		});
+	});
+
+	describe("repeated titles", function() {
+		var setup = function() {
+			var wiki = new $tw.Wiki();
+			wiki.addImportSources("$:/Import",[{kind: "fixed", tiddlers: [{title: "image.png", text: "one"}]}]);
+			return wiki;
+		};
+		var add = function(wiki,text) {
+			wiki.addImportSources("$:/Import",[{kind: "fixed", tiddlers: [{title: "image.png", text: text}]}]);
+			return JSON.parse(wiki.getTiddlerText("$:/Import"));
+		};
+
+		it("should keep both, under different keys", function() {
+			var data = add(setup(),"two");
+			expect(Object.keys(data.tiddlers)).toEqual(["image.png","image.png#2"]);
+			expect(data.originals).toEqual({"image.png#2": "image.png"});
+		});
+
+		it("should not apply an earlier rename to a later tiddler", function() {
+			var wiki = setup();
+			rename(wiki,"image.png","myimage.png");
+			var data = add(wiki,"two");
+			expect(data.tiddlers["image.png"].title).toBe("myimage.png");
+			expect(data.tiddlers["image.png#2"].title).toBe("image.png");
+		});
+
+		it("should keep keys and renames after the sources are restored", function() {
+			var wiki = setup();
+			add(wiki,"two");
+			rename(wiki,"image.png#2","other.png");
+			delete wiki.importSessions["$:/Import"];
+			var data = add(wiki,"three");
+			expect(data.tiddlers["image.png#2"]).toEqual({title: "other.png", text: "two"});
+			expect(data.tiddlers["image.png#3"].text).toBe("three");
+		});
+
+		it("should look up subtiddlers by field", function() {
+			var wiki = setup();
+			add(wiki,"two");
+			expect(wiki.filterTiddlers("[[image.png]subtiddlerfind[$:/Import],[title]]")).toEqual(["image.png","image.png#2"]);
+			expect(wiki.filterTiddlers("[[image.png#2]subtiddlerget[$:/Import],[title]]")).toEqual(["image.png"]);
 		});
 	});
 });

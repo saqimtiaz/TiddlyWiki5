@@ -552,20 +552,18 @@ NavigatorWidget.prototype.handlePerformImportEvent = function(event) {
 	// If you need to modify the import tiddler payload then consider th-importing-tiddler instead
 	importTiddler = $tw.hooks.invokeHook("th-before-importing",importTiddler);
 	importData = this.wiki.getTiddlerDataCached(event.param,{tiddlers: {}}),
-	$tw.utils.each(importData.tiddlers,function(tiddlerFields) {
+	// The payload is keyed by row, in the order of the sources, so of two tiddlers with the same title the later one wins
+	// TODO: revisit whether to block the import instead, until one is renamed or unselected
+	$tw.utils.each(importData.tiddlers,function(tiddlerFields,key) {
 		var title = tiddlerFields.title;
-		if(title && importTiddler && importTiddler.fields["selection-" + title] !== "unchecked") {
-			if($tw.utils.hop(importTiddler.fields,["rename-" + title])) {
-				var tiddler = new $tw.Tiddler(tiddlerFields,{title : importTiddler.fields["rename-" + title]});
-			} else {
-				var tiddler = new $tw.Tiddler(tiddlerFields);
-			}
+		if(title && importTiddler && importTiddler.fields["selection-" + key] !== "unchecked") {
+			var tiddler = new $tw.Tiddler(tiddlerFields);
 			// th-importing-tiddler doesn't allow user interaction by default
 			// If you want to use the default UI then use: $:/core/modules/upgraders/ instead
 			tiddler = $tw.hooks.invokeHook("th-importing-tiddler",tiddler);
 			// Add the tiddlers to the store
 			self.wiki.addTiddler(tiddler);
-			importReport.push("# [[" + tiddler.fields.title + "]]");
+			$tw.utils.pushTop(importReport,"# [[" + tiddler.fields.title + "]]");
 		}
 	});
 	// Replace the $:/Import tiddler with an import report

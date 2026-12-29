@@ -11,23 +11,20 @@ title: $:/core/ui/ViewTemplate/body/import
 </$action-confirm>
 \end
 
+\function tf.selectedKeys() [<currentTiddler>plugintiddlers[]addprefix[selection-]] :filter[<importTitle>get<currentTiddler>else[checked]match[checked]]
+
 \define buttons()
 \whitespace trim
 <$button actions=<<confirmCancel>> ><<lingo Listing/Cancel/Caption>></$button>
 &#32;
-<$button message="tm-perform-import" param=<<currentTiddler>> disabled={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]get[reading]else[no]] }}}><<lingo Listing/Import/Caption>></$button>
-&#32;
-<<lingo Listing/Preview>>&#32;<$select tiddler="$:/state/importpreviewtype" default="$:/core/ui/ImportPreviews/Text">
-<$list filter="[all[shadows+tiddlers]tag[$:/tags/ImportPreview]!has[draft.of]]">
-<option value=<<currentTiddler>>>{{!!caption}}</option>
-</$list>
-</$select>
+<$button message="tm-perform-import" param=<<currentTiddler>> disabled={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]get[reading]else[no]] }}}><<lingo Listing/Import/Caption>>&#32;<$let importCount={{{ [function[tf.selectedKeys]count[]] }}}><<importCount>>&#32;<%if [<importCount>match[1]] %><<lingo Listing/Sources/Tiddler>><%else%><<lingo Listing/Sources/Tiddlers>><%endif%></$let></$button>
 \end
 \whitespace trim
 
 <$list filter="[all[current]field:plugin-type[import]]">
 
 <div class="tc-import">
+<$let importTitle=<<currentTiddler>>>
 
 <<lingo Listing/Hint>>
 
@@ -37,6 +34,7 @@ title: $:/core/ui/ViewTemplate/body/import
 
 <<buttons>>
 
+</$let>
 </div>
 
 </$list>

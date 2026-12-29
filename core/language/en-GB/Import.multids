@@ -7,18 +7,19 @@ Listing/Cancel/Warning: Do you wish to cancel the import?
 Listing/Hint: These tiddlers are ready to import:
 Listing/Import/Caption: Import
 Listing/Select/Caption: Select
+Listing/Sources/Advanced: Advanced
+Listing/Sources/Format: Format
+Listing/Sources/ReadAs: read as
+Listing/Sources/ReadItAs: Read it as
+Listing/Sources/Tiddler: tiddler
+Listing/Sources/Tiddlers: tiddlers
 Listing/Sources/AsIs: As is
 Listing/Sources/Cancelled: Decryption was cancelled
-Listing/Sources/Count/Caption: Tiddlers
-Listing/Sources/Deserializer/Caption: Deserializer
 Listing/Sources/Empty: No tiddlers found.
 Listing/Sources/Error: Could not be read:
-Listing/Sources/Name/Caption: File
 Listing/Sources/OtherData: Pasted or dropped data
 Listing/Sources/Others: Other
-Listing/Sources/Replaced: Replaced by a later file:
 Listing/Sources/Suggested: Suggested
-Listing/Sources/Type/Caption: Type
 Listing/Status/Caption: Status
 Listing/Title/Caption: Title
 Listing/Preview: Preview:
@@ -29,8 +30,10 @@ Listing/Preview/Diff: Diff
 Listing/Preview/DiffFields: Diff (Fields)
 Listing/ImportOptions/Caption: Import options
 Listing/ImportOptions/NoMatch: No import options apply to these files.
+Listing/Rename/Done/Tooltip: Finish renaming
+Listing/Rename/DuplicateWarning: Another selected tiddler has this title. The one from the later source will be kept
+Listing/Rename/RenamedFrom: Renamed from
 Listing/Rename/Tooltip: Rename tiddler before importing
-Listing/Rename/Prompt: Rename to:
 Listing/Rename/ConfirmRename: Rename tiddler
 Listing/Rename/CancelRename: Cancel
 Listing/Rename/OverwriteWarning: A tiddler with this title already exists.

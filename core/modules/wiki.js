@@ -1644,9 +1644,11 @@ exports.filterImportTiddlers = function(tiddlers,contentTypesFilter,widget) {
 };
 
 /*
-Make a pending import tiddler from an array of sources, each with a tiddlers array and optionally a contentTypesFilter. The tiddlers of a later source win. The tiddler is returned without being added to the store
+Make a pending import tiddler from an array of sources, each with a tiddlers array and optionally a contentTypesFilter. The tiddler is returned without being added to the store
+
+The payload is keyed by row: the key is normally the title of the tiddler, with a suffix if an earlier source has the same title. Renaming changes only the title field, and the original titles of keys that differ from them are listed in "originals". The optional previousKeys gives, for each source, an object mapping original titles to the keys to keep
 */
-exports.makeImportTiddler = function(importTitle,sources) {
+exports.makeImportTiddler = function(importTitle,sources,previousKeys) {
 	var self = this;
 	var importData = {tiddlers: {}},
 		sourceList = [],
@@ -1656,8 +1658,35 @@ exports.makeImportTiddler = function(importTitle,sources) {
 			"plugin-type": "import",
 			"status": "pending"
 		},
-		incomingTiddlers = [],
-		titleOwners = Object.create(null);
+		// The nth layer maps titles to the keys of the nth tiddler of that title
+		layers = [],
+		used = Object.create(null),
+		originals = Object.create(null),
+		addKey = function(title,key) {
+			var n = 0;
+			while(layers[n] && layers[n][title]) {
+				n++;
+			}
+			layers[n] = layers[n] || Object.create(null);
+			layers[n][title] = key;
+			if(key !== title) {
+				originals[key] = title;
+			}
+		},
+		makeKey = function(title) {
+			var key = title,
+				n = 1;
+			while(used[key]) {
+				key = title + "#" + (++n);
+			}
+			used[key] = true;
+			return key;
+		};
+	$tw.utils.each(previousKeys,function(keys) {
+		$tw.utils.each(keys,function(key) {
+			used[key] = true;
+		});
+	});
 	$tw.utils.each(sources,function(source,index) {
 		var metadata = {
 			id: String(index + 1),
@@ -1665,7 +1694,7 @@ exports.makeImportTiddler = function(importTitle,sources) {
 			name: source.name,
 			mimeType: source.mimeType,
 			deserializer: source.deserializer,
-			titles: [],
+			keys: [],
 			error: source.error
 		};
 		if(source.kind === "file") {
@@ -1678,6 +1707,9 @@ exports.makeImportTiddler = function(importTitle,sources) {
 			$tw.utils.pushTop(metadata.suggested,"text/plain");
 		}
 		sourceList.push(metadata);
+		// Within one source, a later tiddler replaces an earlier one of the same title
+		var keys = Object.create(null),
+			previous = (previousKeys && previousKeys[index]) || {};
 		// Process each tiddler
 		$tw.utils.each(self.filterImportTiddlers(source.tiddlers,source.contentTypesFilter,source.filterWidget),function(incomingFields) {
 			// Copy the fields so that the caller's objects aren't changed
@@ -1685,25 +1717,43 @@ exports.makeImportTiddler = function(importTitle,sources) {
 			tiddlerFields.title = $tw.utils.trim(tiddlerFields.title);
 			var title = tiddlerFields.title;
 			if(title) {
-				$tw.utils.pushTop(metadata.titles,title);
-				// Note on an earlier source that its tiddler of this title isn't the one being imported
-				var owner = titleOwners[title];
-				if(owner && owner !== metadata) {
-					owner.replaced = owner.replaced || [];
-					$tw.utils.pushTop(owner.replaced,title);
+				var key = keys[title];
+				if(!key) {
+					key = keys[title] = $tw.utils.hop(previous,title) ? previous[title] : makeKey(title);
+					metadata.keys.push(key);
+					addKey(title,key);
 				}
-				titleOwners[title] = metadata;
-				$tw.utils.pushTop(incomingTiddlers,title);
-				importData.tiddlers[title] = tiddlerFields;
+				importData.tiddlers[key] = tiddlerFields;
 			}
 		});
 	});
-	// Ready-made tiddlers have nothing to show or choose, so only record the sources if a file is involved
-	if($tw.utils.count(sources) && sources.some(function(source) {return !!source.name || source.kind === "string" || !!source.listed;})) {
+	// Ready-made tiddlers have nothing to show or choose, so only record the sources if a file is involved, or if a title is repeated and they must be told apart
+	if($tw.utils.count(sources) && (layers.length > 1 || sources.some(function(source) {return !!source.name || source.kind === "string" || !!source.listed;}))) {
 		importData.sources = sourceList;
 	}
-	// Give the active upgrader modules a chance to process the incoming tiddlers
-	var messages = this.invokeUpgraders(incomingTiddlers,importData.tiddlers);
+	// Give the active upgrader modules a chance to process the incoming tiddlers. They work with titles, so each layer is processed separately
+	var messages = Object.create(null);
+	$tw.utils.each(layers,function(layer) {
+		var tiddlers = {};
+		$tw.utils.each(layer,function(key,title) {
+			tiddlers[title] = importData.tiddlers[key];
+		});
+		var layerMessages = self.invokeUpgraders(Object.keys(layer),tiddlers);
+		// Upgraders can replace tiddlers and add new ones
+		$tw.utils.each(tiddlers,function(fields,title) {
+			layer[title] = layer[title] || makeKey(title);
+			if(layer[title] !== title) {
+				originals[layer[title]] = title;
+			}
+			importData.tiddlers[layer[title]] = fields;
+		});
+		$tw.utils.each(layerMessages,function(message,title) {
+			messages[layer[title] || title] = message;
+		});
+	});
+	if(Object.keys(originals).length) {
+		importData.originals = originals;
+	}
 	// Deselect any disabled, but _not_ suppressed tiddlers
 	var systemMessage = $tw.language.getString("Import/Upgrader/Tiddler/Unselected");
 	$tw.utils.each(messages,function(message,title) {
@@ -1957,28 +2007,26 @@ Recover the sources of a pending import that are no longer in memory, for exampl
 exports.restoreImportSources = function(importTiddler) {
 	var data = $tw.utils.parseJSONSafe(importTiddler.fields.text,{}),
 		tiddlers = data.tiddlers || {},
-		owners = Object.create(null),
-		take = function(titles) {
-			return titles.map(function(title) {
-				return tiddlers[title];
-			}).filter(function(fields) {
+		originals = data.originals || {},
+		listed = Object.create(null),
+		// Restored tiddlers have their original titles, and renames are applied again when rebuilding
+		take = function(keys) {
+			return keys.filter(function(key) {
 				// Suppressed tiddlers have no fields left
-				return !!fields && !!fields.title;
+				return !!tiddlers[key] && !!tiddlers[key].title;
+			}).map(function(key) {
+				return $tw.utils.extend({},tiddlers[key],{title: originals[key] || key});
 			});
 		},
 		sources;
-	$tw.utils.each(data.sources,function(metadata) {
-		$tw.utils.each(metadata.titles,function(title) {
-			owners[title] = metadata;
-		});
-	});
 	sources = (data.sources || []).map(function(metadata) {
-		return {kind: "fixed", listed: true, name: metadata.name, mimeType: metadata.mimeType, deserializer: metadata.deserializer, error: metadata.error, tiddlers: take(metadata.titles.filter(function(title) {
-			return owners[title] === metadata;
-		}))};
+		$tw.utils.each(metadata.keys,function(key) {
+			listed[key] = true;
+		});
+		return {kind: "fixed", listed: true, name: metadata.name, mimeType: metadata.mimeType, deserializer: metadata.deserializer, error: metadata.error, tiddlers: take(metadata.keys)};
 	});
-	var others = take(Object.keys(tiddlers).filter(function(title) {
-		return !owners[title];
+	var others = take(Object.keys(tiddlers).filter(function(key) {
+		return !listed[key];
 	}));
 	if(others.length) {
 		sources.push({kind: "fixed", tiddlers: others});
@@ -2075,32 +2123,53 @@ exports.reparseImportSource = function(importTitle,sourceId,deserializer,flavour
 };
 
 /*
-Make the import tiddler again after the sources at the given indexes have been added or changed, keeping the user's selections and renames of tiddlers from the other sources
+Make the import tiddler again after the sources at the given indexes have been added or changed, keeping renames, and the selections of tiddlers from the other sources
 */
 exports.rebuildImportTiddler = function(importTitle,session,indexes) {
 	var oldTiddler = this.getTiddler(importTitle),
-		oldSources = $tw.utils.parseJSONSafe(oldTiddler.fields.text,{}).sources || [],
-		newTiddler = this.makeImportTiddler(importTitle,session.sources),
+		oldData = $tw.utils.parseJSONSafe(oldTiddler.fields.text,{}),
+		oldSources = oldData.sources || [],
+		oldOriginals = oldData.originals || {},
+		previousKeys = oldSources.map(function(metadata) {
+			var keys = Object.create(null);
+			$tw.utils.each(metadata.keys,function(key) {
+				keys[oldOriginals[key] || key] = key;
+			});
+			return keys;
+		}),
+		newTiddler = this.makeImportTiddler(importTitle,session.sources,previousKeys),
+		newData = JSON.parse(newTiddler.fields.text),
+		newOriginals = newData.originals || {},
 		changed = Object.create(null),
 		fields = Object.create(null),
 		choices = Object.create(null);
 	$tw.utils.each(indexes,function(index) {
-		$tw.utils.each(oldSources[index] && oldSources[index].titles,function(title) {
-			changed[title] = true;
-		});
-		$tw.utils.each(session.sources[index].tiddlers,function(tiddlerFields) {
-			changed[$tw.utils.trim(tiddlerFields.title)] = true;
+		$tw.utils.each([oldSources[index],newData.sources && newData.sources[index]],function(metadata) {
+			$tw.utils.each(metadata && metadata.keys,function(key) {
+				changed[key] = true;
+			});
 		});
 	});
 	$tw.utils.each(oldTiddler.fields,function(value,name) {
-		var match = /^(selection|rename|message|suppressed)-([\s\S]*)$/.exec(name);
-		if(!match) {
+		var match = /^(selection|message|suppressed)-([\s\S]*)$/.exec(name);
+		var selectSource = /^select-source-(\d+)$/.exec(name);
+		if(selectSource && indexes.indexOf(parseInt(selectSource[1],10) - 1) !== -1) {
+			// The header checkbox of a changed source starts again
+		} else if(!match) {
 			fields[name] = value;
-		} else if((match[1] === "selection" || match[1] === "rename") && !changed[match[2]] && !newTiddler.fields["suppressed-" + match[2]]) {
+		} else if(match[1] === "selection" && !changed[match[2]] && !newTiddler.fields["suppressed-" + match[2]]) {
 			choices[name] = value;
 		}
 	});
-	return new $tw.Tiddler(fields,newTiddler.fields,choices);
+	// A rename stays while the key still stands for the same original title
+	$tw.utils.each(oldData.tiddlers,function(oldFields,key) {
+		var original = oldOriginals[key] || key,
+			newFields = newData.tiddlers[key];
+		if(oldFields.title && oldFields.title !== original && newFields && newFields.title && (newOriginals[key] || key) === original) {
+			newFields.title = oldFields.title;
+		}
+	});
+	return new $tw.Tiddler(fields,newTiddler.fields,choices,{text: JSON.stringify(newData,null,$tw.config.preferences.jsonSpaces)});
 };
 
 /*

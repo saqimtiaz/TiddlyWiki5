@@ -2536,29 +2536,105 @@ html body.tc-body.tc-single-tiddler-window {
 	border-radius: 4px;
 }
 
-.tc-import-table,
-.tc-import-sources {
+.tc-import-source {
+	margin: 0.8em 0;
+	border: 1px solid <<colour table-border>>;
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+.tc-import-source-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.7em;
+	padding: 0.5em 0.8em;
+	background: <<colour tab-background>>;
+}
+
+.tc-import-source.tc-row-warning .tc-import-source-header {
+	border-left: 4px solid <<colour alert-highlight>>;
+}
+
+.tc-import-note {
+	font-size: 0.9em;
+	opacity: 0.75;
+}
+
+button.tc-import-pill {
+	padding: 0.25em 0.9em;
+	border: 1px solid <<colour table-border>>;
+	border-radius: 2em;
+	background: <<colour background>>;
+	color: <<colour foreground>>;
+}
+
+button.tc-import-pill svg {
+	width: 0.8em;
+	height: 0.8em;
+	fill: currentColor;
+}
+
+button.tc-import-pill.tc-selected {
+	background: <<colour primary>>;
+	border-color: <<colour primary>>;
+	color: <<colour background>>;
+}
+
+button.tc-import-advanced-button {
+	margin-left: auto;
+}
+
+.tc-import-drawer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.5em;
+	padding: 0.8em;
+	background: <<colour message-background>>;
+	box-shadow: inset 0 4px 6px -4px rgba(0,0,0,0.3);
+}
+
+.tc-editor-importpopup .tc-import-source button.tc-btn-invisible {
+	background: none;
+}
+
+.tc-import-message {
+	padding: 0.5em 0.8em;
+}
+
+.tc-import-preview-types {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4em;
+	margin-bottom: 0.6em;
+}
+
+.tc-import-source .tc-table-wrapper {
+	margin: 0;
+}
+
+.tc-import-source table.tc-import-table {
 	width: 100%;
+	margin: 0;
+	border: none;
+	table-layout: fixed;
 }
 
-.tc-import-sources {
-	margin-bottom: 1em;
+.tc-import-table td {
+	border-width: 1px 0 0;
 }
 
-.tc-import-sources .tc-row-warning {
-	background: <<colour diff-delete-background>>50;
+.tc-import-table td:first-of-type {
+	width: 2.5em;
+	text-align: center;
+}
+
+.tc-import-table td:nth-of-type(3) {
+	width: 35%;
 }
 
 .tc-import-table svg.tc-image-edit-button {
 	max-width: unset;
-}
-
-.tc-import-table th:first-of-type {
-	width: 10%;
-}
-
-.tc-import-table th:last-of-type {
-	width: 30%;
 }
 
 .tc-import-table .tc-row-disabled {
