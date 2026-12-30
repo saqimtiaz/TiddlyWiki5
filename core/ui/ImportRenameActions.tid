@@ -1,0 +1,32 @@
+title: $:/core/ui/ImportRenameActions
+tags: $:/tags/Global
+
+<!-- Apply the rename box of one row, identified by the variables importTitle and payloadTiddler -->
+\procedure importCommitRename()
+\whitespace trim
+<$let renameInput={{{ [<importTitle>addprefix[$:/temp/import-rename/]addsuffix[/]addsuffix<payloadTiddler>] }}}
+	renameField={{{ [<payloadTiddler>addprefix[rename-]] }}}>
+<!-- Without its temporary tiddler, for example after a reload, the box is only closed -->
+<%if [<renameInput>is[tiddler]] %>
+<$let newTitle={{{ [<renameInput>get[text]trim[]] }}}
+	payloadTitle={{{ [<payloadTiddler>subtiddlerget<importTitle>,[title]] }}}>
+<%if [<newTitle>!is[blank]!match<payloadTitle>] %>
+<$action-setfield $tiddler=<<importTitle>> $field=<<renameField>> $value=<<newTitle>>/>
+<%else%>
+<$action-deletefield $tiddler=<<importTitle>> $field=<<renameField>>/>
+<%endif%>
+</$let>
+<%endif%>
+<$action-setfield $tiddler=<<importTitle>> $field={{{ [<payloadTiddler>addprefix[state-rename-]] }}} $value="no"/>
+<$action-deletetiddler $tiddler=<<renameInput>>/>
+</$let>
+\end
+
+<!-- Apply any rename boxes still open, then import -->
+\procedure importPerform()
+\whitespace trim
+<$list filter="[<importTitle>fields[]prefix[state-rename-]] :filter[<importTitle>get<currentTiddler>match[yes]] +[removeprefix[state-rename-]]" variable="payloadTiddler">
+<<importCommitRename>>
+</$list>
+<$action-sendmessage $message="tm-perform-import" $param=<<importTitle>>/>
+\end

@@ -10,9 +10,7 @@ Characterisation tests for the import process. They record how it behaves now, s
 "use strict";
 
 var rename = function(wiki,key,title) {
-	var data = JSON.parse(wiki.getTiddlerText("$:/Import"));
-	data.tiddlers[key].title = title;
-	wiki.addTiddler(new $tw.Tiddler(wiki.getTiddler("$:/Import"),{text: JSON.stringify(data)}));
+	wiki.setText("$:/Import","rename-" + key,null,title);
 };
 
 describe("Import", function() {
@@ -288,7 +286,7 @@ describe("Import", function() {
 			wiki.reparseImportSource("$:/Import","1","application/json");
 			var fields = wiki.getTiddler("$:/Import").fields;
 			expect(fields["selection-T"]).toBe("unchecked");
-			expect(JSON.parse(fields.text).tiddlers.T.title).toBe("Renamed");
+			expect(fields["rename-T"]).toBe("Renamed");
 			expect(fields["selection-J1"]).toBeUndefined();
 		});
 
@@ -463,7 +461,7 @@ describe("Import", function() {
 			expect(Object.keys(t.payload())).toEqual(["One","Two","One#2","Three"]);
 			expect(t.payload()["One#2"].text).toBe("new");
 			expect(t.field("selection-Two")).toBe("unchecked");
-			expect(t.payload().Two.title).toBe("Renamed");
+			expect(t.field("rename-Two")).toBe("Renamed");
 		});
 
 		it("should apply each drop's content types filter", function() {
@@ -590,7 +588,7 @@ describe("Import", function() {
 			var wiki = setup();
 			rename(wiki,"image.png","myimage.png");
 			var data = add(wiki,"two");
-			expect(data.tiddlers["image.png"].title).toBe("myimage.png");
+			expect(wiki.getTiddler("$:/Import").fields["rename-image.png"]).toBe("myimage.png");
 			expect(data.tiddlers["image.png#2"].title).toBe("image.png");
 		});
 
@@ -600,7 +598,8 @@ describe("Import", function() {
 			rename(wiki,"image.png#2","other.png");
 			delete wiki.importSessions["$:/Import"];
 			var data = add(wiki,"three");
-			expect(data.tiddlers["image.png#2"]).toEqual({title: "other.png", text: "two"});
+			expect(data.tiddlers["image.png#2"]).toEqual({title: "image.png", text: "two"});
+			expect(wiki.getTiddler("$:/Import").fields["rename-image.png#2"]).toBe("other.png");
 			expect(data.tiddlers["image.png#3"].text).toBe("three");
 		});
 

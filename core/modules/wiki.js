@@ -1988,6 +1988,9 @@ var getImportSessions = function(wiki) {
 					if(!tiddler || tiddler.fields.status !== "pending") {
 						delete wiki.importSessions[title];
 						wiki.deleteTiddler(IMPORT_STATE_PREFIX + title);
+						$tw.utils.each(wiki.filterTiddlers("[prefix[$:/temp/import-rename/" + title + "/]]"),function(temp) {
+							wiki.deleteTiddler(temp);
+						});
 					}
 				}
 			}
@@ -2009,7 +2012,7 @@ exports.restoreImportSources = function(importTiddler) {
 		tiddlers = data.tiddlers || {},
 		originals = data.originals || {},
 		listed = Object.create(null),
-		// Restored tiddlers have their original titles, and renames are applied again when rebuilding
+		// Restored tiddlers have their original titles, and renames are kept in fields, not here
 		take = function(keys) {
 			return keys.filter(function(key) {
 				// Suppressed tiddlers have no fields left
@@ -2150,20 +2153,19 @@ exports.rebuildImportTiddler = function(importTitle,session,indexes) {
 			});
 		});
 	});
+	// Renames and open rename boxes stay while the key still stands for the same original title
+	var isSameRow = function(key) {
+		var newFields = newData.tiddlers[key];
+		return !!(newFields && newFields.title) && (newOriginals[key] || key) === (oldOriginals[key] || key);
+	};
 	$tw.utils.each(oldTiddler.fields,function(value,name) {
-		var match = /^(selection|message|suppressed)-([\s\S]*)$/.exec(name);
+		var match = /^(selection|message|suppressed|rename|state-rename)-([\s\S]*)$/.exec(name);
 		if(!match) {
 			fields[name] = value;
 		} else if(match[1] === "selection" && !changed[match[2]] && !newTiddler.fields["suppressed-" + match[2]]) {
 			choices[name] = value;
-		}
-	});
-	// A rename stays while the key still stands for the same original title
-	$tw.utils.each(oldData.tiddlers,function(oldFields,key) {
-		var original = oldOriginals[key] || key,
-			newFields = newData.tiddlers[key];
-		if(oldFields.title && oldFields.title !== original && newFields && newFields.title && (newOriginals[key] || key) === original) {
-			newFields.title = oldFields.title;
+		} else if((match[1] === "rename" || match[1] === "state-rename") && isSameRow(match[2])) {
+			choices[name] = value;
 		}
 	});
 	return new $tw.Tiddler(fields,newTiddler.fields,choices,{text: JSON.stringify(newData,null,$tw.config.preferences.jsonSpaces)});

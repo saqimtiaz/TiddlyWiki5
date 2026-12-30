@@ -4,12 +4,14 @@ title: $:/core/ui/ImportListing
 
 \define messageField() message-$(payloadTiddler)$
 
-\define payloadTitleFilter() [<payloadTiddler>subtiddlerget<currentTiddler>,[title]] :else[<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>]
+\define payloadTitleFilter() [<currentTiddler>get<renameField>minlength[1]] :else[<payloadTiddler>subtiddlerget<currentTiddler>,[title]] :else[<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>]
+
+\define renameField() rename-$(payloadTiddler)$
 
 \define overWriteWarning()
 \whitespace trim
 <$list filter="[<currentTiddler>!has<suppressedField>]">
-<$text text={{{[subfilter<payloadTitleFilter>!is[tiddler]then[]] ~[<lingo-base>addsuffix[Listing/Rename/OverwriteWarning]get[text]]}}}/>
+<$text text={{{[function[tf.liveTitle]!is[tiddler]then[]] ~[<lingo-base>addsuffix[Listing/Rename/OverwriteWarning]get[text]]}}}/>
 </$list>
 \end
 
@@ -39,14 +41,21 @@ title: $:/core/ui/ImportListing
 
 \define renameFieldState() $(currentTiddler)$!!state-rename-$(payloadTiddler)$
 
-\procedure renameActions()
-\whitespace trim
-<$let newTitle={{{ [<actionValue>trim[]!is[blank]] :else[<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>] }}}>
-<$action-setfield $tiddler=<<importTitle>> text={{{ [<importTitle>get[text]jsonset[tiddlers],<payloadTiddler>,[title],<newTitle>] }}}/>
-</$let>
-\end
+\function tf.payloadTitle() [<payloadTiddler>subtiddlerget<importTitle>,[title]] :else[<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>]
 
-\function tf.selectedWithSameTitle() [subfilter<payloadTitleFilter>subtiddlerfind<importTitle>,[title]] :map[<currentTiddler>addprefix[selection-]] :filter[<importTitle>get<currentTiddler>else[checked]match[checked]]
+<!-- The title as it is being typed while the rename box is open, otherwise the title that will be imported -->
+\function tf.liveTitle() [<importTitle>get<renameStateName>match[yes]] :map[<renameInput>get[text]trim[]!is[blank]else<tf.payloadTitle>] :else[subfilter<payloadTitleFilter>]
+
+\define renameStateName() state-rename-$(payloadTiddler)$
+
+<!-- Rows that will have the given title: unrenamed ones from the payload, and renamed ones from their fields -->
+\function tf.unrenamedWithTitle(wanted) [<wanted>subtiddlerfind<importTitle>,[title]] :map[<currentTiddler>addprefix[rename-]] :filter[<importTitle>!has<currentTiddler>] +[removeprefix[rename-]]
+
+\function tf.renamedToTitle(wanted) [<importTitle>fields[]prefix[rename-]] :filter[<importTitle>get<currentTiddler>match<wanted>] +[removeprefix[rename-]]
+
+\function tf.keysWithTitle(wanted) [function[tf.unrenamedWithTitle],<wanted>] [function[tf.renamedToTitle],<wanted>]
+
+\function tf.selectedWithSameTitle() [subfilter<payloadTitleFilter>] :map:flat[function[tf.keysWithTitle],<currentTiddler>] +[addprefix[selection-]] :filter[<importTitle>get<currentTiddler>else[checked]match[checked]]
 
 \procedure duplicateWarning()
 \whitespace trim
@@ -106,7 +115,7 @@ title: $:/core/ui/ImportListing
 \procedure renamedFrom()
 \whitespace trim
 <$let original={{{ [<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>] }}}>
-<%if [<payloadTiddler>subtiddlerget<currentTiddler>,[title]] :filter[!match<original>] %>
+<%if [<currentTiddler>get<renameField>!is[blank]!match<original>] %>
 <div class="tc-import-note"><<lingo Listing/Rename/RenamedFrom>>&#32;<$text text=<<original>>/></div>
 <%endif%>
 </$let>
@@ -130,7 +139,7 @@ title: $:/core/ui/ImportListing
 \procedure importRow()
 \whitespace trim
 <$let renameInput={{{ [<importTitle>addprefix[$:/temp/import-rename/]addsuffix[/]addsuffix<payloadTiddler>] }}}>
-<div class={{{ [<currentTiddler>has<suppressedField>then[tc-row-disabled]] :else[subfilter<payloadTitleFilter>is[tiddler]then[tc-row-warning]] tc-import-row +[join[ ]] }}}>
+<div class={{{ [<currentTiddler>has<suppressedField>then[tc-row-disabled]] :else[function[tf.liveTitle]is[tiddler]then[tc-row-warning]] tc-import-row +[join[ ]] }}}>
 <div class="tc-import-cell-select">
 <$checkbox field=<<selectionField>> checked="checked" unchecked="unchecked" default="checked" disabled={{{[<currentTiddler>has<suppressedField>then[yes]else[no]]}}}/>
 </div>
@@ -158,10 +167,10 @@ title: $:/core/ui/ImportListing
 </$list>
 </$reveal>
 <$reveal type="match" state=<<renameFieldState>> text="yes" tag="div" class="tc-flex">
-<$edit-text tiddler=<<renameInput>> default=<<payloadTiddler>> tag="input" class="tc-import-rename tc-flex-grow-1" focus="yes" inputActions=<<renameActions>>/>
-<$button class="tc-btn-invisible tc-import-rename-done" tooltip={{{[<lingo-base>addsuffix[Listing/Rename/Done/Tooltip]get[text]]}}}>
-<$action-setfield $tiddler=<<importTitle>> $field={{{ [<payloadTiddler>addprefix[state-rename-]] }}} $value="no"/>
-<$action-deletetiddler $tiddler=<<renameInput>>/>
+<$keyboard key="((input-accept))" actions=<<importCommitRename>> class="tc-flex tc-flex-grow-1">
+<$edit-text tiddler=<<renameInput>> default={{{ [subfilter<payloadTitleFilter>] }}} tag="input" class="tc-import-rename tc-flex-grow-1" focus="yes"/>
+</$keyboard>
+<$button class="tc-btn-invisible tc-import-rename-done" actions=<<importCommitRename>> tooltip={{{[<lingo-base>addsuffix[Listing/Rename/Done/Tooltip]get[text]]}}}>
 {{$:/core/images/done-button}}
 </$button>
 </$reveal>

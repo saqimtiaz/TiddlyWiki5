@@ -38,7 +38,7 @@ Drag another file here, or click, to replace the one below
 
 <$reveal state="$:/Import!!status" type="match" text="pending">
 
-The following tiddlers will be included in the upgrade <$button message="tm-perform-import" param="$:/Import">Upgrade</$button>
+The following tiddlers will be included in the upgrade <$let importTitle="$:/Import"><$button actions=<<importPerform>>>Upgrade</$button></$let>
 
 <$let tv-import-hide-deserializer="yes">
 

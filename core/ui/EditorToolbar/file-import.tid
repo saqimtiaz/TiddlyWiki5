@@ -34,11 +34,20 @@ condition: [<targetTiddler>filter{$:/config/Editor/EnableImportFilter}]
 <<closePopupActions>>
 \end postImportActions
 
+\procedure performAndInsert()
+\whitespace trim
+<<importPerform>>
+<!-- The links are only known once the import has happened, so they are worked out again at that point -->
+<$set name="tv-action-refresh-policy" value="always">
+<<postImportActions>>
+</$set>
+\end performAndInsert
+
 \procedure buttons()
 \whitespace trim
 <$button class="tc-btn-invisible" actions=<<closePopupActions>> ><<lingo Listing/Cancel/Caption>></$button>
 &#32;
-<$button class="tc-btn-invisible" message="tm-perform-import" param=<<importTitle>> actions=<<postImportActions>> ><<lingo Listing/Import/Caption>></$button>
+<$button class="tc-btn-invisible" actions=<<performAndInsert>> ><<lingo Listing/Import/Caption>></$button>
 \end buttons
 
 \whitespace trim

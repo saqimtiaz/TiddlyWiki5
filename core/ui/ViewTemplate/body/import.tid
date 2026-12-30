@@ -17,7 +17,7 @@ title: $:/core/ui/ViewTemplate/body/import
 \whitespace trim
 <$button actions=<<confirmCancel>> ><<lingo Listing/Cancel/Caption>></$button>
 &#32;
-<$button message="tm-perform-import" param=<<currentTiddler>> disabled={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]get[reading]else[no]] }}}><<lingo Listing/Import/Caption>>&#32;<$let importCount={{{ [function[tf.selectedKeys]count[]] }}}><<importCount>>&#32;<%if [<importCount>match[1]] %><<lingo Listing/Sources/Tiddler>><%else%><<lingo Listing/Sources/Tiddlers>><%endif%></$let></$button>
+<$button actions=<<importPerform>> disabled={{{ [<currentTiddler>addprefix[$:/temp/import-sources/]get[reading]else[no]] }}}><<lingo Listing/Import/Caption>>&#32;<$let importCount={{{ [function[tf.selectedKeys]count[]] }}}><<importCount>>&#32;<%if [<importCount>match[1]] %><<lingo Listing/Sources/Tiddler>><%else%><<lingo Listing/Sources/Tiddlers>><%endif%></$let></$button>
 \end
 \whitespace trim
 

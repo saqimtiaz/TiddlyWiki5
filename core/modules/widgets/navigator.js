@@ -557,7 +557,8 @@ NavigatorWidget.prototype.handlePerformImportEvent = function(event) {
 	$tw.utils.each(importData.tiddlers,function(tiddlerFields,key) {
 		var title = tiddlerFields.title;
 		if(title && importTiddler && importTiddler.fields["selection-" + key] !== "unchecked") {
-			var tiddler = new $tw.Tiddler(tiddlerFields);
+			var rename = importTiddler.fields["rename-" + key],
+				tiddler = new $tw.Tiddler(tiddlerFields,rename ? {title: rename} : {});
 			// th-importing-tiddler doesn't allow user interaction by default
 			// If you want to use the default UI then use: $:/core/modules/upgraders/ instead
 			tiddler = $tw.hooks.invokeHook("th-importing-tiddler",tiddler);
