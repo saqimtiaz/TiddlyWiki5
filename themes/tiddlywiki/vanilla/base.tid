@@ -2552,9 +2552,16 @@ html body.tc-body.tc-single-tiddler-window {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.7em;
 	padding: 0.5em 0.8em;
 	background: <<colour page-background>>;
+}
+
+.tc-import-source-header > * {
+	margin-right: 0.7em;
+}
+
+.tc-import-source-header > :last-child {
+	margin-right: 0;
 }
 
 .tc-import-source.tc-row-warning .tc-import-source-header {
@@ -2618,10 +2625,13 @@ button.tc-import-advanced-link {
 .tc-import-drawer {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 1.5em;
 	padding: 0.8em;
 	background: <<colour message-background>>;
 	box-shadow: inset 0 4px 6px -4px rgba(0,0,0,0.3);
+}
+
+.tc-import-drawer > label {
+	margin-right: 1.5em;
 }
 
 .tc-editor-importpopup .tc-import-source button.tc-btn-invisible {
@@ -2635,14 +2645,47 @@ button.tc-import-advanced-link {
 .tc-import-preview-types {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.4em;
-	margin-bottom: 0.6em;
+	padding-top: 0.4em;
+	margin-bottom: 0.2em;
+}
+
+.tc-import-preview-types > button {
+	margin: 0 0.4em 0.4em 0;
 }
 
 .tc-import-row {
 	display: grid;
-	grid-template-columns: 2.5em minmax(0, 1fr) 35%;
+	grid-template-columns: 2.5em minmax(0, 1fr);
 	align-items: center;
+}
+
+/*
+The messages sit beside the title, and wrap below it when the listing is narrower than the two flex-basis widths together
+*/
+.tc-import-row > .tc-import-cell-body {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	padding: 0;
+}
+
+.tc-import-cell-title,
+.tc-import-cell-status {
+	box-sizing: border-box;
+	min-width: 0;
+	padding: 0 7px;
+}
+
+.tc-import-cell-title {
+	flex: 1000 1 18em;
+}
+
+.tc-import-cell-status {
+	flex: 1 1 14em;
+}
+
+.tc-import-cell-title .tc-flex > button:last-child {
+	margin-left: 0.5em;
 }
 
 .tc-import-row,

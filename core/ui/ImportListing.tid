@@ -134,6 +134,7 @@ title: $:/core/ui/ImportListing
 <div class="tc-import-cell-select">
 <$checkbox field=<<selectionField>> checked="checked" unchecked="unchecked" default="checked" disabled={{{[<currentTiddler>has<suppressedField>then[yes]else[no]]}}}/>
 </div>
+<div class="tc-import-cell-body">
 <div class="tc-import-cell-title">
 <$reveal type="nomatch" state=<<renameFieldState>> text="yes" tag="div" class="tc-flex">
 <div class="tc-flex-grow-1">
@@ -174,6 +175,7 @@ title: $:/core/ui/ImportListing
 <<duplicateWarning>>
 <<renamedFrom>>
 <<sourceNote>>
+</div>
 </div>
 </div>
 <$reveal type="match" text="yes" state=<<previewPopupState>> tag="div">
@@ -292,7 +294,7 @@ title: $:/core/ui/ImportListing
 	sourceError={{{ [<sourceJson>jsonget[error]] }}}
 	keys={{{ [<sourceJson>jsonget[keys]format:titlelist[]join[ ]] }}}
 	tiddlerCount={{{ [<sourceJson>jsonget[keys]count[]] }}}>
-<section class={{{ tc-import-source [<sourceError>!is[blank]then[tc-row-warning]] :else[<tiddlerCount>match[0]then[tc-row-warning]] +[join[ ]] }}}>
+<section class={{{ [<sourceError>!is[blank]then[tc-row-warning]] :else[<tiddlerCount>match[0]then[tc-row-warning]] tc-import-source +[join[ ]] }}}>
 <div class="tc-import-source-header">
 <%if [<tiddlerCount>!match[0]] %><<selectKeysCheckbox>><%endif%>
 <strong class="tc-word-break"><<sourceName>></strong>
