@@ -2587,6 +2587,32 @@ button.tc-import-pill.tc-selected {
 	color: <<colour background>>;
 }
 
+div.tc-import-sort {
+	margin-left: auto;
+}
+
+.tc-import-sort button {
+	margin-right: 0.4em;
+}
+
+.tc-import-source-header .tc-import-sort + button.tc-import-advanced-button {
+	margin-left: 0;
+}
+
+.tc-import-group-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	padding: 0.3em 0.8em;
+	border-top: 1px solid <<colour table-border>>;
+	background: <<colour table-header-background>>;
+	color: <<colour foreground>>;
+}
+
+.tc-import-group-header > * {
+	margin-right: 0.7em;
+}
+
 button.tc-import-advanced-button {
 	margin-left: auto;
 	padding: 0.2em 1.2em;

@@ -212,7 +212,7 @@ title: $:/core/ui/ImportListing
 \procedure importRows(keys)
 \whitespace trim
 <div class="tc-import-rows">
-<$list filter="[enlist<keys>sort[]]" variable="payloadTiddler">
+<$list filter="[enlist<keys>] :sort:string:caseinsensitive[function[tf.titleOfKey],<currentTiddler>]" variable="payloadTiddler">
 <<importRow>>
 </$list>
 </div>
@@ -261,13 +261,53 @@ title: $:/core/ui/ImportListing
 <%endif%>
 \end
 
+<!-- The title that a row will be imported with -->
+\function tf.titleOfKey(key) [<key>addprefix[rename-]] :filter[<importTitle>has<currentTiddler>] :map[<importTitle>get<currentTiddler>] :else[<key>subtiddlerget<importTitle>,[title]] :else[<key>]
+
+\function tf.blockedKeys() [enlist<keys>addprefix[suppressed-]] :filter[<importTitle>has<currentTiddler>] +[removeprefix[suppressed-]]
+
+\function tf.existingKeys() [enlist<keys>] -[function[tf.blockedKeys]] :filter[function[tf.titleOfKey],<currentTiddler>is[tiddler]]
+
+\function tf.readyKeys() [enlist<keys>] -[function[tf.blockedKeys]] -[function[tf.existingKeys]]
+
+\procedure sortPill(value, caption)
+\whitespace trim
+<$let isSelected={{{ [<importTitle>get[view-sort]else[grouped]match<value>then[yes]else[no]] }}}>
+<$button class={{{ tc-import-pill [<isSelected>match[yes]then[tc-selected]] +[join[ ]] }}} setTitle=<<importTitle>> setField="view-sort" setTo=<<value>> aria-pressed={{{ [<isSelected>match[yes]then[true]else[false]] }}}>
+<$transclude $variable="lingo" title=<<caption>>/>
+</$button>
+</$let>
+\end
+
+\procedure groupSection(heading)
+\whitespace trim
+<%if [<keys>!is[blank]] %>
+<div class="tc-import-group-header">
+<%if [function[tf.selectableKeys]!is[blank]] %>
+<<selectKeysCheckbox>>
+<%else%>
+<$checkbox disabled="yes" aria-label={{$:/language/Import/Listing/Select/Caption}}/>
+<%endif%>
+<strong><$transclude $variable="lingo" title=<<heading>>/></strong>
+<span class="tc-import-note"><$text text={{{ [enlist<keys>count[]] }}}/></span>
+</div>
+<$transclude $variable="importRows" keys=<<keys>>/>
+<%endif%>
+\end
+
 \procedure listHeader()
 \whitespace trim
 <$let keys={{{ [<importTitle>plugintiddlers[]format:titlelist[]join[ ]] }}}
 	tiddlerCount={{{ [<importTitle>plugintiddlers[]count[]] }}}>
 <div class="tc-import-source-header">
-<%if [<tiddlerCount>!match[0]] %><<selectKeysCheckbox>><%endif%>
+<%if [<tiddlerCount>!match[0]] :filter[<showSort>!match[yes]] %><<selectKeysCheckbox>><%endif%>
 <strong><<tiddlerCount>>&#32;<%if [<tiddlerCount>match[1]] %><<lingo Listing/Sources/Tiddler>><%else%><<lingo Listing/Sources/Tiddlers>><%endif%></strong>
+<%if [<showSort>match[yes]] :filter[<tiddlerCount>!match[0]] %>
+<div class="tc-import-sort">
+<<sortPill "grouped" "Listing/Sort/Grouped">>
+<<sortPill "alphabetical" "Listing/Sort/Alphabetical">>
+</div>
+<%endif%>
 <<advancedButton>>
 </div>
 </$let>
@@ -276,7 +316,9 @@ title: $:/core/ui/ImportListing
 \procedure simpleView()
 \whitespace trim
 <section class="tc-import-source">
+<$let showSort="yes">
 <<listHeader>>
+</$let>
 <$list filter="[<importTitle>get[text]jsonindexes[sources]]" variable="sourceIndex">
 <$let sourceJson={{{ [<importTitle>get[text]jsonextract[sources],<sourceIndex>] }}}
 	sourceName={{{ [<sourceJson>jsonget[name]] }}}
@@ -293,7 +335,23 @@ title: $:/core/ui/ImportListing
 <$let keys={{{ [<importTitle>plugintiddlers[]format:titlelist[]join[ ]] }}}
 	showSource="yes"
 	clashes={{{ [<originals>jsonindexes[]] :map[<originals>jsonget<currentTiddler>] +[format:titlelist[]join[ ]] }}}>
-<$transclude $variable="importRows" keys=<<keys>>/>
+<%if [<importTitle>get[view-sort]match[alphabetical]] %>
+<%if [<keys>!is[blank]] %>
+<$transclude $variable="groupSection" heading="Listing/Groups/All"/>
+<%endif%>
+<%else%>
+<$let allKeys=<<keys>>>
+<$let keys={{{ [function[tf.blockedKeys]format:titlelist[]join[ ]] }}}>
+<$transclude $variable="groupSection" heading="Listing/Groups/Blocked"/>
+</$let>
+<$let keys={{{ [function[tf.existingKeys]format:titlelist[]join[ ]] }}}>
+<$transclude $variable="groupSection" heading="Listing/Groups/Existing"/>
+</$let>
+<$let keys={{{ [function[tf.readyKeys]format:titlelist[]join[ ]] }}}>
+<$transclude $variable="groupSection" heading="Listing/Groups/Ready"/>
+</$let>
+</$let>
+<%endif%>
 </$let>
 </section>
 \end
