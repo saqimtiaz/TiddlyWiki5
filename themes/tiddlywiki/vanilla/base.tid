@@ -2590,12 +2590,12 @@ button.tc-import-advanced-button {
 	padding: 0.4em 0.8em;
 }
 
-.tc-import-table input.tc-import-rename {
+.tc-import-rows input.tc-import-rename {
 	min-width: 0;
 	padding: 0.4em 0.7em;
 }
 
-.tc-import-table .tc-import-rename-done {
+.tc-import-rows .tc-import-rename-done {
 	flex-shrink: 0;
 	margin-left: 0.7em;
 }
@@ -2639,45 +2639,41 @@ button.tc-import-advanced-link {
 	margin-bottom: 0.6em;
 }
 
-.tc-import-source .tc-table-wrapper {
-	margin: 0;
+.tc-import-row {
+	display: grid;
+	grid-template-columns: 2.5em minmax(0, 1fr) 35%;
+	align-items: center;
 }
 
-.tc-import-source table.tc-import-table {
-	width: 100%;
-	margin: 0;
-	border: none;
-	table-layout: fixed;
+.tc-import-row,
+.tc-import-preview {
+	border-top: 1px solid <<colour table-border>>;
 }
 
-.tc-import-table td {
-	border-width: 1px 0 0;
+.tc-import-row > div,
+.tc-import-preview {
+	min-width: 0;
+	padding: 0 7px;
 }
 
-.tc-import-table td:first-of-type {
-	width: 2.5em;
+.tc-import-cell-select {
 	text-align: center;
 }
 
-.tc-import-table td.tc-import-preview {
-	width: auto;
-	text-align: start;
+.tc-import-preview {
+	overflow-x: auto;
 }
 
-.tc-import-table td:nth-of-type(3) {
-	width: 35%;
-}
-
-.tc-import-table svg.tc-image-edit-button {
+.tc-import-rows svg.tc-image-edit-button {
 	max-width: unset;
 }
 
-.tc-import-table .tc-row-disabled {
+.tc-import-rows .tc-row-disabled {
 	background: <<colour very-muted-foreground>>10;
 	opacity: 0.8;
 }
 
-.tc-import-table .tc-row-warning {
+.tc-import-rows .tc-row-warning {
 	background: <<colour diff-delete-background>>50;
 }
 

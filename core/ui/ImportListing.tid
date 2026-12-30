@@ -130,11 +130,11 @@ title: $:/core/ui/ImportListing
 \procedure importRow()
 \whitespace trim
 <$let renameInput={{{ [<importTitle>addprefix[$:/temp/import-rename/]addsuffix[/]addsuffix<payloadTiddler>] }}}>
-<tr class={{{[<currentTiddler>has<suppressedField>then[tc-row-disabled]] ~[subfilter<payloadTitleFilter>is[tiddler]then[tc-row-warning]] }}}>
-<td>
+<div class={{{ [<currentTiddler>has<suppressedField>then[tc-row-disabled]] :else[subfilter<payloadTitleFilter>is[tiddler]then[tc-row-warning]] tc-import-row +[join[ ]] }}}>
+<div class="tc-import-cell-select">
 <$checkbox field=<<selectionField>> checked="checked" unchecked="unchecked" default="checked" disabled={{{[<currentTiddler>has<suppressedField>then[yes]else[no]]}}}/>
-</td>
-<td>
+</div>
+<div class="tc-import-cell-title">
 <$reveal type="nomatch" state=<<renameFieldState>> text="yes" tag="div" class="tc-flex">
 <div class="tc-flex-grow-1">
 <$reveal type="nomatch" state=<<previewPopupState>> text="yes" tag="div" class="tc-flex">
@@ -164,8 +164,8 @@ title: $:/core/ui/ImportListing
 {{$:/core/images/done-button}}
 </$button>
 </$reveal>
-</td>
-<td>
+</div>
+<div class="tc-import-cell-status">
 <<selectionInfo>>
 &#32;
 <<libraryInfo>>
@@ -174,10 +174,10 @@ title: $:/core/ui/ImportListing
 <<duplicateWarning>>
 <<renamedFrom>>
 <<sourceNote>>
-</td>
-</tr>
-<$reveal type="match" text="yes" state=<<previewPopupState>> tag="tr">
-<td class="tc-import-preview" colspan="3">
+</div>
+</div>
+<$reveal type="match" text="yes" state=<<previewPopupState>> tag="div">
+<div class="tc-import-preview">
 <$let selectedPreview={{{ [{$:/state/importpreviewtype}!is[blank]] :else[[$:/core/ui/ImportPreviews/Text]] }}}>
 <div class="tc-import-preview-types" role="group" aria-label={{$:/language/Import/Listing/Preview}}>
 <$list filter="[all[shadows+tiddlers]tag[$:/tags/ImportPreview]!has[draft.of]]" variable="previewType">
@@ -190,21 +190,17 @@ title: $:/core/ui/ImportListing
 <$transclude tiddler=<<selectedPreview>>/>
 </div>
 </$let>
-</td>
+</div>
 </$reveal>
 </$let>
 \end
 
 \procedure importRows(keys)
 \whitespace trim
-<div class="tc-table-wrapper">
-<table class="tc-import-table">
-<tbody>
+<div class="tc-import-rows">
 <$list filter="[enlist<keys>sort[]]" variable="payloadTiddler">
 <<importRow>>
 </$list>
-</tbody>
-</table>
 </div>
 \end
 
