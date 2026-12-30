@@ -167,14 +167,17 @@ title: $:/core/ui/ImportListing
 </$reveal>
 </div>
 <div class="tc-import-cell-status">
-<<selectionInfo>>
+<div class="tc-import-status-item"><<selectionInfo>></div>
 &#32;
-<<libraryInfo>>
+<div class="tc-import-status-item"><<libraryInfo>></div>
 &#32;
-<<overWriteWarning>>
-<<duplicateWarning>>
-<<renamedFrom>>
-<<sourceNote>>
+<div class="tc-import-status-item"><<overWriteWarning>></div>
+&#32;
+<div class="tc-import-status-item"><<duplicateWarning>></div>
+&#32;
+<div class="tc-import-status-item"><<renamedFrom>></div>
+&#32;
+<div class="tc-import-status-item"><<sourceNote>></div>
 </div>
 </div>
 </div>

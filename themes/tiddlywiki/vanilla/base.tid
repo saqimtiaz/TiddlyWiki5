@@ -2684,7 +2684,7 @@ The messages sit beside the title, and wrap below it when the listing is narrowe
 	flex: 1 1 14em;
 }
 
-.tc-import-cell-title .tc-flex > button:last-child {
+.tc-import-cell-title > .tc-flex > button:last-child:not(.tc-import-rename-done) {
 	margin-left: 0.5em;
 }
 
@@ -2718,6 +2718,46 @@ The messages sit beside the title, and wrap below it when the listing is narrowe
 
 .tc-import-rows .tc-row-warning {
 	background: <<colour diff-delete-background>>50;
+}
+
+.tc-import-status-item {
+	display: inline;
+}
+
+/*
+Narrow screens, where the messages wrap below the title
+*/
+@media (max-width: 640px) {
+	.tc-import-row {
+		align-items: start;
+		padding: 0.6em 0;
+	}
+
+	.tc-import-row > .tc-import-cell-body {
+		align-items: flex-start;
+	}
+
+	.tc-import-cell-title button {
+		line-height: 2;
+	}
+
+	.tc-import-status-item {
+		display: block;
+		margin-top: 0.4em;
+		padding: 0.2em 0.6em;
+		border-radius: 4px;
+		background: <<colour page-background>>;
+		font-size: 0.9em;
+		line-height: 1.6;
+	}
+
+	.tc-import-status-item:empty {
+		display: none;
+	}
+
+	.tc-import-rows .tc-row-warning .tc-import-status-item {
+		background: <<colour tiddler-background>>;
+	}
 }
 
 /*
