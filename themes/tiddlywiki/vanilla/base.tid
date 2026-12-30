@@ -2536,8 +2536,13 @@ html body.tc-body.tc-single-tiddler-window {
 	border-radius: 4px;
 }
 
+.tc-import,
 .tc-import-source {
-	margin: 0.8em 0;
+	line-height: 2;
+}
+
+.tc-import-source {
+	margin: 1.5em 0;
 	border: 1px solid <<colour table-border>>;
 	border-radius: 6px;
 	overflow: hidden;
@@ -2549,7 +2554,7 @@ html body.tc-body.tc-single-tiddler-window {
 	align-items: center;
 	gap: 0.7em;
 	padding: 0.5em 0.8em;
-	background: <<colour tab-background>>;
+	background: <<colour page-background>>;
 }
 
 .tc-import-source.tc-row-warning .tc-import-source-header {
@@ -2569,12 +2574,6 @@ button.tc-import-pill {
 	color: <<colour foreground>>;
 }
 
-button.tc-import-pill svg {
-	width: 0.8em;
-	height: 0.8em;
-	fill: currentColor;
-}
-
 button.tc-import-pill.tc-selected {
 	background: <<colour primary>>;
 	border-color: <<colour primary>>;
@@ -2583,6 +2582,37 @@ button.tc-import-pill.tc-selected {
 
 button.tc-import-advanced-button {
 	margin-left: auto;
+	padding: 0.2em 1.2em;
+}
+
+.tc-import-drawer select {
+	margin-left: 0.4em;
+	padding: 0.4em 0.8em;
+}
+
+.tc-import-table input.tc-import-rename {
+	min-width: 0;
+	padding: 0.4em 0.7em;
+}
+
+.tc-import-table .tc-import-rename-done {
+	flex-shrink: 0;
+	margin-left: 0.7em;
+}
+
+.tc-import-message.tc-row-warning {
+	background: <<colour diff-delete-background>>50;
+}
+
+button.tc-import-advanced-link {
+	margin-left: 0.7em;
+	color: <<colour primary>>;
+	text-decoration: underline;
+}
+
+.tc-import-preview pre,
+.tc-import-preview code {
+	line-height: inherit;
 }
 
 .tc-import-drawer {
@@ -2627,6 +2657,11 @@ button.tc-import-advanced-button {
 .tc-import-table td:first-of-type {
 	width: 2.5em;
 	text-align: center;
+}
+
+.tc-import-table td.tc-import-preview {
+	width: auto;
+	text-align: start;
 }
 
 .tc-import-table td:nth-of-type(3) {

@@ -2152,10 +2152,7 @@ exports.rebuildImportTiddler = function(importTitle,session,indexes) {
 	});
 	$tw.utils.each(oldTiddler.fields,function(value,name) {
 		var match = /^(selection|message|suppressed)-([\s\S]*)$/.exec(name);
-		var selectSource = /^select-source-(\d+)$/.exec(name);
-		if(selectSource && indexes.indexOf(parseInt(selectSource[1],10) - 1) !== -1) {
-			// The header checkbox of a changed source starts again
-		} else if(!match) {
+		if(!match) {
 			fields[name] = value;
 		} else if(match[1] === "selection" && !changed[match[2]] && !newTiddler.fields["suppressed-" + match[2]]) {
 			choices[name] = value;

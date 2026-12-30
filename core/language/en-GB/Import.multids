@@ -7,12 +7,11 @@ Listing/Cancel/Warning: Do you wish to cancel the import?
 Listing/Hint: These tiddlers are ready to import:
 Listing/Import/Caption: Import
 Listing/Select/Caption: Select
-Listing/Sources/Advanced: Advanced
 Listing/Sources/Format: Format
-Listing/Sources/ReadAs: read as
 Listing/Sources/ReadItAs: Read it as
 Listing/Sources/Tiddler: tiddler
 Listing/Sources/Tiddlers: tiddlers
+Listing/Sources/Advanced: Advanced
 Listing/Sources/AsIs: As is
 Listing/Sources/Cancelled: Decryption was cancelled
 Listing/Sources/Empty: No tiddlers found.

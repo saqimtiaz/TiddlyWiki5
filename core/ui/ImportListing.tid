@@ -85,9 +85,14 @@ title: $:/core/ui/ImportListing
 <option value=""><<lingo Listing/Sources/AsIs>></option>
 <%endif%>
 <optgroup label={{$:/language/Import/Listing/Sources/Suggested}}>
+<%if [<sourceJson>jsonget[kind]match[file]] :filter[<sourceJson>jsonget[suggested]first[]match[text/plain]] :filter[<sourceJson>jsonget[mimeType]!is[blank]!match[text/plain]] %>
+<!-- Without a parser of its own, the file is passed through by text/plain and keeps its type -->
+<option value="text/plain"><<lingo Listing/Sources/AsIs>>&#32;(<$text text={{{ [<sourceJson>jsonget[mimeType]] }}}/>)</option>
+<%else%>
 <$list filter="[<sourceJson>jsonget[suggested]]" variable="key">
 <option value=<<key>>><$text text=<<key>>/></option>
 </$list>
+<%endif%>
 </optgroup>
 <optgroup label={{$:/language/Import/Listing/Sources/Others}}>
 <$list filter="[deserializers[]] -[[(DOM)]] -[<sourceJson>jsonget[suggested]] +[sort[]]" variable="key">
@@ -105,6 +110,21 @@ title: $:/core/ui/ImportListing
 <div class="tc-import-note"><<lingo Listing/Rename/RenamedFrom>>&#32;<$text text=<<original>>/></div>
 <%endif%>
 </$let>
+\end
+
+\procedure sourceNote()
+\whitespace trim
+<%if [<showSource>match[yes]] %>
+<$let original={{{ [<originals>jsonget<payloadTiddler>] :else[<payloadTiddler>] }}}>
+<%if [enlist<clashes>match<original>] %>
+<$list filter="[<importTitle>get[text]jsonindexes[sources]] :filter[<importTitle>get[text]jsonget[sources],<currentTiddler>,[keys]match<payloadTiddler>]" variable="index">
+<$let name={{{ [<importTitle>get[text]jsonget[sources],<index>,[name]] }}}>
+<div class="tc-import-note"><%if [<name>!is[blank]] %><$text text=<<name>>/><%else%><<lingo Listing/Sources/OtherData>><%endif%></div>
+</$let>
+</$list>
+<%endif%>
+</$let>
+<%endif%>
 \end
 
 \procedure importRow()
@@ -153,10 +173,11 @@ title: $:/core/ui/ImportListing
 <<overWriteWarning>>
 <<duplicateWarning>>
 <<renamedFrom>>
+<<sourceNote>>
 </td>
 </tr>
 <$reveal type="match" text="yes" state=<<previewPopupState>> tag="tr">
-<td colspan="3">
+<td class="tc-import-preview" colspan="3">
 <$let selectedPreview={{{ [{$:/state/importpreviewtype}!is[blank]] :else[[$:/core/ui/ImportPreviews/Text]] }}}>
 <div class="tc-import-preview-types" role="group" aria-label={{$:/language/Import/Listing/Preview}}>
 <$list filter="[all[shadows+tiddlers]tag[$:/tags/ImportPreview]!has[draft.of]]" variable="previewType">
@@ -196,55 +217,104 @@ title: $:/core/ui/ImportListing
 </$list>
 \end
 
-\procedure selectSourceCheckbox()
+\function tf.selectableKeys() [enlist<keys>addprefix[suppressed-]] :filter[<importTitle>!has<currentTiddler>] +[removeprefix[suppressed-]]
+
+\function tf.selectedCount() [function[tf.selectableKeys]addprefix[selection-]] :filter[<importTitle>get<currentTiddler>else[checked]match[checked]] +[count[]]
+
+\procedure selectKeysCheckbox()
 \whitespace trim
-<$checkbox field={{{ [<sourceIndex>addprefix[select-source-]] }}} checked="checked" unchecked="unchecked" default="checked" checkactions="""<<selectSource "checked">>""" uncheckactions="""<<selectSource "unchecked">>""" aria-label={{$:/language/Import/Listing/Select/Caption}}/>
+<$let total={{{ [function[tf.selectableKeys]count[]] }}} selected={{{ [function[tf.selectedCount]] }}}>
+<$checkbox filter="[<selected>match<total>then[checked]] :else[<selected>match[0]then[unchecked]]" checked="checked" unchecked="unchecked" indeterminate="yes" checkactions="""<<selectSource "checked">>""" uncheckactions="""<<selectSource "unchecked">>""" aria-label={{$:/language/Import/Listing/Select/Caption}}/>
+</$let>
+\end
+
+\procedure sourceName()
+\whitespace trim
+<%if [<sourceName>!is[blank]] %><$text text=<<sourceName>>/><%else%><<lingo Listing/Sources/OtherData>><%endif%>
+\end
+
+\procedure sourceProblem()
+\whitespace trim
+<%if [<sourceError>!is[blank]] %>
+<<lingo Listing/Sources/Error>>&#32;<$text text=<<sourceError>>/>
+<%else%>
+<<lingo Listing/Sources/Empty>>
+<%endif%>
+\end
+
+\procedure advancedButton()
+\whitespace trim
+<%if [<hasAdvanced>match[yes]] %>
+<$button class={{{ tc-import-pill tc-import-advanced-button [<isAdvanced>match[yes]then[tc-selected]] +[join[ ]] }}} setTitle=<<importTitle>> setField="view-advanced" setTo={{{ [<isAdvanced>match[yes]then[no]else[yes]] }}} aria-pressed={{{ [<isAdvanced>match[yes]then[true]else[false]] }}}>
+<<lingo Listing/Sources/Advanced>>
+</$button>
+<%endif%>
+\end
+
+\procedure listHeader()
+\whitespace trim
+<$let keys={{{ [<importTitle>plugintiddlers[]format:titlelist[]join[ ]] }}}
+	tiddlerCount={{{ [<importTitle>plugintiddlers[]count[]] }}}>
+<div class="tc-import-source-header">
+<%if [<tiddlerCount>!match[0]] %><<selectKeysCheckbox>><%endif%>
+<strong><<tiddlerCount>>&#32;<%if [<tiddlerCount>match[1]] %><<lingo Listing/Sources/Tiddler>><%else%><<lingo Listing/Sources/Tiddlers>><%endif%></strong>
+<<advancedButton>>
+</div>
+</$let>
+\end
+
+\procedure simpleView()
+\whitespace trim
+<section class="tc-import-source">
+<<listHeader>>
+<$list filter="[<importTitle>get[text]jsonindexes[sources]]" variable="sourceIndex">
+<$let sourceJson={{{ [<importTitle>get[text]jsonextract[sources],<sourceIndex>] }}}
+	sourceName={{{ [<sourceJson>jsonget[name]] }}}
+	sourceError={{{ [<sourceJson>jsonget[error]] }}}>
+<%if [<sourceError>!is[blank]] :else[<sourceJson>jsonget[keys]count[]match[0]] %>
+<div class="tc-import-message tc-row-warning"><strong class="tc-word-break"><<sourceName>></strong>:&#32;<<sourceProblem>>
+<%if [<hasAdvanced>match[yes]] %>
+<$button class="tc-btn-invisible tc-import-advanced-link" setTitle=<<importTitle>> setField="view-advanced" setTo="yes"><<lingo Listing/Sources/Advanced>></$button>
+<%endif%>
+</div>
+<%endif%>
+</$let>
+</$list>
+<$let keys={{{ [<importTitle>plugintiddlers[]format:titlelist[]join[ ]] }}}
+	showSource="yes"
+	clashes={{{ [<originals>jsonindexes[]] :map[<originals>jsonget<currentTiddler>] +[format:titlelist[]join[ ]] }}}>
+<$transclude $variable="importRows" keys=<<keys>>/>
+</$let>
+</section>
 \end
 
 \procedure sourceCard()
 \whitespace trim
-<$let sourceJson={{{ [<currentTiddler>get[text]jsonextract[sources],<sourceIndex>] }}}
+<$let sourceJson={{{ [<importTitle>get[text]jsonextract[sources],<sourceIndex>] }}}
 	sourceName={{{ [<sourceJson>jsonget[name]] }}}
 	sourceKind={{{ [<sourceJson>jsonget[kind]] }}}
 	sourceError={{{ [<sourceJson>jsonget[error]] }}}
-	readAs={{{ [<sourceJson>jsonget[deserializer]] }}}
-	defaultReadAs={{{ [<sourceKind>match[file]] :map[<sourceJson>jsonget[suggested]first[]] }}}
 	keys={{{ [<sourceJson>jsonget[keys]format:titlelist[]join[ ]] }}}
-	tiddlerCount={{{ [<sourceJson>jsonget[keys]count[]] }}}
-	advancedField={{{ [<sourceIndex>addprefix[state-advanced-]] }}}
-	advancedDefault={{{ [<sourceError>!is[blank]then[yes]] :else[<tiddlerCount>match[0]then[yes]] :else[[no]] }}}
-	hasAdvanced={{{ [<sourceKind>regexp[^(file|string)$]] :filter[<tv-import-hide-deserializer>!match[yes]] :map[[yes]] }}}>
+	tiddlerCount={{{ [<sourceJson>jsonget[keys]count[]] }}}>
 <section class={{{ tc-import-source [<sourceError>!is[blank]then[tc-row-warning]] :else[<tiddlerCount>match[0]then[tc-row-warning]] +[join[ ]] }}}>
 <div class="tc-import-source-header">
-<%if [<tiddlerCount>!match[0]] %><<selectSourceCheckbox>><%endif%>
-<strong class="tc-word-break"><%if [<sourceName>!is[blank]] %><$text text=<<sourceName>>/><%else%><<lingo Listing/Sources/OtherData>><%endif%></strong>
+<%if [<tiddlerCount>!match[0]] %><<selectKeysCheckbox>><%endif%>
+<strong class="tc-word-break"><<sourceName>></strong>
 <span class="tc-import-note">
 <%if [<sourceJson>jsonget[mimeType]!is[blank]] %><$text text={{{ [<sourceJson>jsonget[mimeType]] }}}/>&#32;·&#32;<%endif%>
 <<tiddlerCount>>&#32;<%if [<tiddlerCount>match[1]] %><<lingo Listing/Sources/Tiddler>><%else%><<lingo Listing/Sources/Tiddlers>><%endif%>
-<%if [<hasAdvanced>match[yes]] :filter[<readAs>!is[blank]] :filter[<readAs>!match<defaultReadAs>] %>&#32;·&#32;<<lingo Listing/Sources/ReadAs>>&#32;<$text text=<<readAs>>/><%endif%>
 </span>
-<%if [<hasAdvanced>match[yes]] %>
-<$let isOpen={{{ [<currentTiddler>get<advancedField>] :else[<advancedDefault>] }}}>
-<$button class="tc-import-pill tc-import-advanced-button" setTitle=<<currentTiddler>> setField=<<advancedField>> setTo={{{ [<isOpen>match[yes]then[no]else[yes]] }}} aria-expanded={{{ [<isOpen>match[yes]then[true]else[false]] }}}>
-<<lingo Listing/Sources/Advanced>>&#32;<%if [<isOpen>match[yes]] %>{{$:/core/images/chevron-up}}<%else%>{{$:/core/images/chevron-down}}<%endif%>
-</$button>
-</$let>
-<%endif%>
 </div>
-<%if [<hasAdvanced>match[yes]] %>
-<$reveal type="match" stateTitle=<<currentTiddler>> stateField=<<advancedField>> text="yes" default=<<advancedDefault>> animate="yes" tag="div">
+<%if [<sourceKind>regexp[^(file|string)$]] :filter[<tv-import-hide-deserializer>!match[yes]] %>
 <div class="tc-import-drawer">
 <%if [<sourceKind>match[string]] %>
 <label><<lingo Listing/Sources/Format>>&#32;<<flavourSelect>></label>
 <%endif%>
 <label><<lingo Listing/Sources/ReadItAs>>&#32;<<deserializerSelect>></label>
 </div>
-</$reveal>
 <%endif%>
-<%if [<sourceError>!is[blank]] %>
-<div class="tc-import-message"><<lingo Listing/Sources/Error>>&#32;<$text text=<<sourceError>>/></div>
-<%elseif [<tiddlerCount>match[0]] %>
-<div class="tc-import-message"><<lingo Listing/Sources/Empty>></div>
+<%if [<sourceError>!is[blank]] :else[<tiddlerCount>match[0]] %>
+<div class="tc-import-message"><<sourceProblem>></div>
 <%endif%>
 <$transclude $variable="importRows" keys=<<keys>>/>
 </section>
@@ -253,24 +323,36 @@ title: $:/core/ui/ImportListing
 
 \function tf.listedKeys() [<importTitle>get[text]jsonindexes[sources]] :map:flat[<importTitle>get[text]jsonget[sources],<currentTiddler>,[keys]]
 
+\function tf.parsableSources() [<importTitle>get[text]jsonindexes[sources]] :filter[<importTitle>get[text]jsonget[sources],<currentTiddler>,[kind]regexp[^(file|string)$]]
+
 \function tf.otherKeys() [<importTitle>plugintiddlers[]] -[function[tf.listedKeys]] +[format:titlelist[]join[ ]]
 
 \whitespace trim
 <$let importTitle=<<currentTiddler>> originals={{{ [<currentTiddler>get[text]jsonextract[originals]] }}}>
+<$let hasAdvanced={{{ [function[tf.parsableSources]limit[1]] :filter[<tv-import-hide-deserializer>!match[yes]] :map[[yes]] }}}
+	isAdvanced={{{ [<hasAdvanced>match[yes]] :filter[<importTitle>get[view-advanced]match[yes]] :map[[yes]] }}}>
+<%if [<isAdvanced>match[yes]] %>
+<section class="tc-import-source">
+<<listHeader>>
+</section>
 <$list filter="[<importTitle>get[text]jsonindexes[sources]]" variable="sourceIndex">
 <<sourceCard>>
 </$list>
 <%if [function[tf.otherKeys]!is[blank]] %>
 <section class="tc-import-source">
-<$let keys={{{ [function[tf.otherKeys]] }}} sourceIndex="other">
+<$let keys={{{ [function[tf.otherKeys]] }}}>
 <div class="tc-import-source-header">
-<<selectSourceCheckbox>>
+<<selectKeysCheckbox>>
 <strong><<lingo Listing/Sources/OtherData>></strong>
 </div>
 <$transclude $variable="importRows" keys=<<keys>>/>
 </$let>
 </section>
 <%endif%>
+<%else%>
+<<simpleView>>
+<%endif%>
+</$let>
 <%if [all[shadows+tiddlers]tag[$:/tags/ImportOptions]limit[1]] %>
 	<$reveal type="nomatch" state="$:/state/import/options" text="yes" tag="div">
 		<$button class="tc-btn-invisible tc-btn-dropdown" set="$:/state/import/options" setTo="yes" aria-label={{$:/language/Import/Listing/ImportOptions/Caption}} aria-expanded="false">
