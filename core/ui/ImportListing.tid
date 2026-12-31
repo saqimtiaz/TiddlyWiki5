@@ -51,17 +51,23 @@ title: $:/core/ui/ImportListing
 <!-- Rows that will have the given title: unrenamed ones from the payload, and renamed ones from their fields -->
 \function tf.unrenamedWithTitle(wanted) [<wanted>subtiddlerfind<importTitle>,[title]] :map[<currentTiddler>addprefix[rename-]] :filter[<importTitle>!has<currentTiddler>] +[removeprefix[rename-]]
 
-\function tf.renamedToTitle(wanted) [<importTitle>fields[]prefix[rename-]] :filter[<importTitle>get<currentTiddler>match<wanted>] +[removeprefix[rename-]]
+\function tf.renamedToTitle(wanted) [enlist<renameFields>] :filter[<importTitle>get<currentTiddler>match<wanted>] +[removeprefix[rename-]]
 
 \function tf.keysWithTitle(wanted) [function[tf.unrenamedWithTitle],<wanted>] [function[tf.renamedToTitle],<wanted>]
 
 \function tf.selectedWithSameTitle() [subfilter<payloadTitleFilter>] :map:flat[function[tf.keysWithTitle],<currentTiddler>] +[addprefix[selection-]] :filter[<importTitle>get<currentTiddler>else[checked]match[checked]]
 
+\function tf.clashTitles() [<originals>jsonindexes[]] :map[<originals>jsonget<currentTiddler>]
+
+\function tf.renameTargets() [enlist<renameFields>] :map[<importTitle>get<currentTiddler>]
+
 \procedure duplicateWarning()
 \whitespace trim
+<%if [subfilter<payloadTitleFilter>] :intersection[enlist<sharedTitles>] %>
 <%if [<importTitle>get<selectionField>else[checked]match[checked]] %>
 <%if [function[tf.selectedWithSameTitle]count[]compare:number:gt[1]] %>
 <div><<lingo Listing/Rename/DuplicateWarning>></div>
+<%endif%>
 <%endif%>
 <%endif%>
 \end
@@ -396,7 +402,10 @@ title: $:/core/ui/ImportListing
 \function tf.otherKeys() [<importTitle>plugintiddlers[]] -[function[tf.listedKeys]] +[format:titlelist[]join[ ]]
 
 \whitespace trim
-<$let importTitle=<<currentTiddler>> originals={{{ [<currentTiddler>get[text]jsonextract[originals]] }}}>
+<$let importTitle=<<currentTiddler>> originals={{{ [<currentTiddler>get[text]jsonextract[originals]] :else[[{}]] }}}>
+<!-- Worked out once for all rows: only clashing and renamed titles can be shared by two rows -->
+<$let renameFields={{{ [<importTitle>fields[]prefix[rename-]format:titlelist[]join[ ]] }}}>
+<$let sharedTitles={{{ [function[tf.clashTitles]] [function[tf.renameTargets]] +[format:titlelist[]join[ ]] }}}>
 <$let hasAdvanced={{{ [function[tf.parsableSources]limit[1]] :filter[<tv-import-hide-deserializer>!match[yes]] :map[[yes]] }}}
 	isAdvanced={{{ [<hasAdvanced>match[yes]] :filter[<importTitle>get[view-advanced]match[yes]] :map[[yes]] }}}>
 <%if [<isAdvanced>match[yes]] %>
@@ -420,6 +429,8 @@ title: $:/core/ui/ImportListing
 <%else%>
 <<simpleView>>
 <%endif%>
+</$let>
+</$let>
 </$let>
 <%if [all[shadows+tiddlers]tag[$:/tags/ImportOptions]limit[1]] %>
 	<$reveal type="nomatch" state="$:/state/import/options" text="yes" tag="div">
