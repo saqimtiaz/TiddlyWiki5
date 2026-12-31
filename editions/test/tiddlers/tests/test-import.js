@@ -500,8 +500,22 @@ describe("Import", function() {
 			expect(t.wiki.tiddlerExists("Three")).toBe(false);
 			expect(t.wiki.getTiddlerText("Renamed")).toBe("3");
 			expect(t.field("status")).toBe("complete");
-			expect(t.field("text")).toContain("# [[One]]\n# [[Renamed]]");
+			expect(t.wiki.filterTiddlers("[[$:/Import]links[]]")).toEqual(["One","Renamed"]);
+			expect(t.field("imported-titles")).toBe("One Renamed");
 			expect(rootWidget.dispatchEvent).toHaveBeenCalledWith({type: "tm-auto-save-wiki"});
+		});
+
+		it("should report overwritten tiddlers first and link exactly the imported titles", function() {
+			var t = setup(),
+				titles = ["Old","New One","a|b","ends]","http://example.com/x","CamelCase"];
+			t.wiki.addTiddler({title: "Old", text: "before"});
+			t.importTiddlers([{title: "New One"},{title: "a|b"},{title: "ends]"},{title: "http://example.com/x"},{title: "Old"},{title: "FromHere"}]);
+			rename(t.wiki,"FromHere","CamelCase");
+			t.performImport();
+			var links = t.wiki.filterTiddlers("[[$:/Import]links[]]");
+			expect(links[0]).toBe("Old");
+			expect(links.slice().sort()).toEqual(titles.slice().sort());
+			expect($tw.utils.parseStringArray(t.field("imported-titles")).sort()).toEqual(titles.slice().sort());
 		});
 
 		it("should invoke the import hooks", function() {

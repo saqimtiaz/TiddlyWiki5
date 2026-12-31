@@ -3,6 +3,10 @@ title: $:/language/Import/
 Editor/Import/Heading: Import images and insert them into the editor.
 Imported/Hint: The following tiddlers were imported:
 Listing/Cancel/Caption: Cancel
+Report/New: New
+Report/Overwritten: Overwritten
+Report/Tiddler: tiddler imported
+Report/Tiddlers: tiddlers imported
 Listing/Cancel/Warning: Do you wish to cancel the import?
 Listing/Groups/All: All tiddlers
 Listing/Groups/Blocked: Blocked

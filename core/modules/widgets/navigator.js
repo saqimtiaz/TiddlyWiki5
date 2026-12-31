@@ -539,6 +539,49 @@ NavigatorWidget.prototype.handleReparseImportEvent = function(event) {
 	return false;
 };
 
+// A value quoted as a widget attribute, or null if no quoting can hold it
+function quoteAttribute(value) {
+	var quote = ['"',"'",'"""'].find(function(quote) {
+		return (value + quote).indexOf(quote) === value.length;
+	});
+	return quote ? quote + value + quote : null;
+}
+
+function makeText(value) {
+	var quoted = quoteAttribute(value);
+	return quoted ? "<$text text=" + quoted + "/>" : $tw.utils.htmlEncode(value);
+}
+
+// A link that the links[] operator finds. The [[title]] form is kept for titles that it can express
+function makeReportLink(title) {
+	if(title.indexOf("|") === -1 && title.indexOf("]]") === -1 && title.slice(-1) !== "]" && !$tw.utils.isLinkExternal(title)) {
+		return "[[" + title + "]]";
+	}
+	var quoted = quoteAttribute(title);
+	return quoted ? "<$link to=" + quoted + ">" + makeText(title) + "</$link>" : makeText(title);
+}
+
+// The wikitext of the report shown once an import is done: overwritten tiddlers first, then new ones
+function makeImportReport(imported) {
+	var getString = function(name) {
+			return $tw.language.getString("Import/Report/" + name);
+		},
+		report = ["''" + imported.size + " " + getString(imported.size === 1 ? "Tiddler" : "Tiddlers") + "''"];
+	$tw.utils.each([true,false],function(overwritten) {
+		var rows = [];
+		imported.forEach(function(entry,title) {
+			if(entry.overwritten === overwritten) {
+				var note = entry.renamedFrom ? " <span class=\"tc-import-note\">" + $tw.language.getString("Import/Listing/Rename/RenamedFrom") + " " + makeText(entry.renamedFrom) + "</span>" : "";
+				rows.push("* " + makeReportLink(title) + note);
+			}
+		});
+		if(rows.length > 0) {
+			report.push("\n!! " + getString(overwritten ? "Overwritten" : "New") + " (" + rows.length + ")\n",rows.join("\n"));
+		}
+	});
+	return report.join("\n");
+}
+
 NavigatorWidget.prototype.handlePerformImportEvent = function(event) {
 	// Don't import while a source is being parsed again
 	if(this.wiki.isReadingImport(event.param)) {
@@ -547,8 +590,8 @@ NavigatorWidget.prototype.handlePerformImportEvent = function(event) {
 	var self = this,
 		importTiddler = this.wiki.getTiddler(event.param),
 		importData,
-		importReport = [];
-	importReport.push($tw.language.getString("Import/Imported/Hint") + "\n");
+		// What happened to each imported title, in import order
+		imported = new Map();
 	// If you need to modify the import tiddler payload then consider th-importing-tiddler instead
 	importTiddler = $tw.hooks.invokeHook("th-before-importing",importTiddler);
 	importData = this.wiki.getTiddlerDataCached(event.param,{tiddlers: {}}),
@@ -562,15 +605,20 @@ NavigatorWidget.prototype.handlePerformImportEvent = function(event) {
 			// th-importing-tiddler doesn't allow user interaction by default
 			// If you want to use the default UI then use: $:/core/modules/upgraders/ instead
 			tiddler = $tw.hooks.invokeHook("th-importing-tiddler",tiddler);
+			// Note whether the title was taken before this import, not by an earlier row of it
+			var entry = imported.get(tiddler.fields.title) || {overwritten: self.wiki.tiddlerExists(tiddler.fields.title)};
+			// Of rows sharing a title the later one wins, so it decides what the report says
+			entry.renamedFrom = rename && rename !== title ? title : null;
+			imported.set(tiddler.fields.title,entry);
 			// Add the tiddlers to the store
 			self.wiki.addTiddler(tiddler);
-			$tw.utils.pushTop(importReport,"# [[" + tiddler.fields.title + "]]");
 		}
 	});
 	// Replace the $:/Import tiddler with an import report
 	this.wiki.addTiddler(new $tw.Tiddler({
 		title: event.param,
-		text: importReport.join("\n"),
+		text: makeImportReport(imported),
+		"imported-titles": $tw.utils.stringifyList(Array.from(imported.keys())),
 		"status": "complete"
 	}));
 	// Navigate to the $:/Import tiddler

@@ -24,7 +24,7 @@ condition: [<targetTiddler>filter{$:/config/Editor/EnableImportFilter}]
 
 \procedure postImportActions()
 \whitespace trim
-<$list filter="[<importTitle>links[]] :reduce[get.link.template[]substitute[]addprefix<accumulator>]" variable="imageTitle">
+<$list filter="[<importTitle>get[imported-titles]enlist-input[]] :reduce[get.link.template[]substitute[]addprefix<accumulator>]" variable="imageTitle">
 <$action-sendmessage
 	$message="tm-edit-text-operation"
 	$param="insert-text"
