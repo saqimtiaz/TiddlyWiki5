@@ -2643,9 +2643,16 @@ button.tc-import-advanced-link {
 	text-decoration: underline;
 }
 
+.tc-import-preview th,
+.tc-import-preview td {
+	overflow-wrap: anywhere;
+}
+
 .tc-import-preview pre,
 .tc-import-preview code {
 	line-height: inherit;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .tc-import-drawer {
@@ -2737,9 +2744,20 @@ The messages sit beside the title, and wrap below it when the listing is narrowe
 	max-width: unset;
 }
 
+/* Blocked rows: hatched, with a bar down the side. The message stays at full strength, as it says why */
 .tc-import-rows .tc-row-disabled {
-	background: <<colour very-muted-foreground>>10;
-	opacity: 0.8;
+	background: repeating-linear-gradient(135deg, <<colour very-muted-foreground>>30 0, <<colour very-muted-foreground>>30 6px, transparent 6px, transparent 12px);
+	box-shadow: inset 4px 0 0 <<colour muted-foreground>>;
+}
+
+.tc-import-rows .tc-row-disabled .tc-import-cell-title {
+	color: <<colour muted-foreground>>;
+}
+
+.tc-import-rows .tc-row-disabled .tc-import-cell-title button:disabled {
+	color: <<colour foreground>>;
+	fill: <<colour muted-foreground>>;
+	opacity: 1;
 }
 
 .tc-import-rows .tc-row-warning {
